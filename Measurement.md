@@ -44,10 +44,12 @@ Each entry in `series` represents a coherent dataset and must contain:
     *   `name`: (String) e.g., "energy", "time".
     *   `unit`: (String) e.g., "eV", "s".
     *   *Example (2D)*: `[{"name": "energy", "unit": "eV"}, {"name": "delay", "unit": "ps"}]` for time-resolved spectra.
+    *   **`values`**: (List<Number>, Optional) The curated data vector.
 *   **`channels`**: (List<Object>, Required) Defines the dependent variables.
     *   `name`: (String) e.g., "absorption", "current_density".
     *   `unit`: (String) e.g., "mu", "mA/cm2".
     *   `role`: (Enum) **Closed Vocabulary** (see Section 4).
+    *   **`values`**: (List<Number>, Optional) The curated data vector.
 
 **Unit Rule**: `unit` values must come from a shared unit vocabulary. Enforcement may be soft in v1.0, but hard in v1.x. Free-text units remain semantically invalid even if temporarily tolerated. Unit strings are semantic identifiers, not display labels.
 
@@ -85,10 +87,10 @@ The `role` field in `measurement.series.channels` defines the semantic purpose o
 
 To maintain semantic stability, the Measurement block **must not contain**:
 
-1.  **Arrays or Bulk Data**: `measurement.series` defines the *structure* (metadata), not the *values*. Large arrays belong in **Assets**. Small key-value scalars belong in **Descriptors**.
+1.  **Raw/Bulk Data**: Massive raw binary dumps or instrument logs belong in **Assets**. However, **Production-Level Data** (the final, curated, normalized vectors) **must** be embedded in `measurement.series` via the `values` field to enable immediate AI usage.
 2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
 3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**.
-4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block only defines "There is an Energy vs Absorption spectrum here."
+4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block contains the data itself.
 
 ## 6. Shared Abstraction for Comparison
 
