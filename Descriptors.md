@@ -1,0 +1,124 @@
+# Descriptors Definition
+
+## 1. Conceptual Framing
+
+A **Descriptor** is a discrete scientific claim extracted from a record. A descriptor represents an asserted scientific claim, not a raw or intermediate observation. It represents interpreted knowledge—a property, a classification, or a derived parameter—that is decoupled from the raw data used to generate it.
+
+Descriptors are distinct from metadata. Metadata describes context (temperature, date); Descriptors assert findings (band gap, reaction rate, phase identity).
+
+**Rule**: If a quantity can be directly used in reasoning, comparison, or modeling without further processing, it belongs in a descriptor.
+
+Descriptors are the primary unit of belief used by autonomous agents. Payloads support inspection; descriptors support reasoning. Descriptors **MUST NOT** duplicate raw vectors or payload data.
+
+## 2. Descriptor Envelope
+
+Every descriptor must adhere to a strict structural envelope. The following fields are **mandatory**:
+
+*   `name`: Unique identifier string (lowercase, dot-delimited).
+*   `kind`: Enumerated type classification (see Section 3).
+*   `value`: The asserted quantity. Allowed types are:
+    *   **scalar numeric**
+    *   **scalar string** (categorical)
+    *   **boolean**
+    *   **small fixed-length numeric vectors** (model parameters only)
+    Nested JSON objects are **forbidden** inside `value`.
+*   `unit`: Physical unit (Required for all numeric values).
+*   `definition`: Operational definition of the quantity (not narrative).
+*   `source`: Origin type (`auto` | `manual` | `imported`).
+*   `generated_utc`: Timestamp of generation (ISO 8601).
+*   `generated_by`: Identity of the agent or human author, including version/affiliation.
+*   `uncertainty`: Quantitative confidence or error bounds (see Section 4).
+
+**Constraint**: Descriptors without explicit uncertainty are invalid.
+
+## 3. Descriptor Kinds
+
+The `kind` field must be one of the following enumerated values:
+
+### `absolute`
+Intrinsic quantitative properties of the system.
+*   **Value Type**: Numeric.
+*   **Example**: `edge_position`, `turnover_frequency`, `mass`.
+
+### `differential`
+Quantities defined relative to a specific reference state or record.
+*   **Value Type**: Numeric.
+*   **Required Field**: `relative_to` object containing:
+    *   `record_id`: UUID of the reference record (Required).
+    *   `descriptor_name`: Name of the specific descriptor in the reference record (Optional).
+    *   `operation`: The comparison operation (e.g., `subtract`, `ratio`, `delta`).
+*   **Constraint**: Ambiguous references (e.g., "baseline") without an explicit `record_id` are **prohibited**.
+
+### `categorical`
+Discrete classifications or labels assigned to the system.
+*   **Value Type**: String (from controlled vocabulary).
+*   **Example**: `oxidation_state_proxy`, `coordination_geometry`.
+
+### `similarity`
+Claims about distance, similarity, or nearest neighbors in a feature space.
+*   **Value Type**: Numeric [0-1] or Distance metric.
+*   **Required Field**: `reference_target` containing `record_id` (UUID).
+*   **Required Field**: `metric` (e.g., `cosine`, `euclidean`).
+*   **Required Field**: `feature_space` or `method` definition.
+*   **Constraint**: Similarity descriptors without declared metric semantics are **prohibited**.
+
+### `model`
+Parameters derived from fitting physical or statistical models.
+*   **Value Type**: Numeric or Vector.
+*   **Required Field**: `model_id` (pointer to model definition).
+*   **Example**: `coordination_number_fit`, `diffusion_coefficient`.
+
+## 4. Uncertainty Model
+
+Uncertainty is **mandatory** for all descriptors. "Unknown" or omitted uncertainty is not allowed. The representation depends on the nature of the claim:
+
+### Numeric
+*   `sigma`: Standard deviation (normal distribution assumption).
+*   `confidence_interval`: Explicit lower/upper bounds at a stated confidence level (e.g., 95%).
+*   `bounds`: Hard physical limits (min/max).
+
+### Categorical
+*   `confidence`: Probability score [0.0 - 1.0] for the assigned label.
+*   `distribution`: Optional map of probabilities for alternative labels.
+
+### Model
+*   `covariance`: Covariance matrix for coupled parameters.
+
+Qualitative descriptors (e.g., manual classification) require an estimated confidence score.
+
+## 5. Provenance and Method
+
+Traceability is enforced via the `generated_by` field and an optional `method` block.
+
+*   `generated_by`: Must identify the specific agent version (e.g., `isaac_xas_agent_v1.2`) or human reviewer.
+*   `method`: A descriptive summary of the extraction logic. This block is **descriptive**, not executable.
+
+Code, scripts, and workflows are never embedded in the descriptor. They must be referenced via `asset_ids` in the parent record if reproducibility is required.
+
+## 6. Naming Policy
+
+Descriptor names must follow a strict policy to ensure cross-record queryability:
+1.  **Format**: Lowercase, dot-delimited (e.g., `xanes.edge_position`).
+2.  **No Free Text**: Names must be structured keys, not sentences.
+3.  **Tiers**:
+    *   **Canonical**: Standard names defined in the ISAAC core glossary (e.g., `mass`, `temperature`).
+    *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
+4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
+
+## 7. Descriptor Outputs and Versioning
+
+Descriptors are grouped into **Descriptor Outputs**.
+*   Each output represents a single generation pass (e.g., "Auto-Analysis Run 1", "Expert Review 2").
+*   Descriptors are **immutable** once published.
+*   Corrections or improved analyses must appear as **new descriptors** in a new Descriptor Output.
+*   Historical descriptors are never deleted or overwritten.
+*   Descriptor names must be unique *within* a single output block.
+
+## 8. Explicit Prohibitions
+
+To maintain integrity and performance, Descriptors **must not contain**:
+1.  **Raw Data**: No signals, images, or spectra.
+2.  **Large Vectors**: No arrays exceeding ~32 elements. Use Payloads for data.
+3.  **Embedded Binaries**: No encoded objects.
+4.  **Free-Text Interpretations**: No unstructured paragraphs without a keyed value.
+5.  **Hardware Details**: No motor positions or valve states (metadata, not descriptors).
