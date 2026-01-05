@@ -8,6 +8,10 @@ Descriptors are distinct from metadata. Metadata describes context (temperature,
 
 **Rule**: If a quantity can be directly used in reasoning, comparison, or modeling without further processing, it belongs in a descriptor.
 
+**Claim Grounding**: Every descriptor implicitly asserts a claim grounded in either the current record’s Measurement or an explicit cross-record reference. Descriptors must not exist without a grounding path, even if that path is implicit.
+*   **Grounding Pathways**: Satisfied by (1) Implicit grounding in the current record's **Measurement** (default), (2) Explicit grounding via cross-record references (`relative_to`, `reference_target`), or (3) Imported grounding when `source = imported` (e.g., literature).
+*   **Note**: Grounding does not require a pointer to raw data, only to an interpreted Measurement context.
+
 Descriptors are the primary unit of belief used by autonomous agents. Payloads support inspection; descriptors support reasoning. Descriptors **MUST NOT** duplicate raw vectors or payload data.
 
 ## 2. Descriptor Envelope
@@ -47,11 +51,12 @@ Quantities defined relative to a specific reference state or record.
     *   `record_id`: UUID of the reference record (Required).
     *   `descriptor_name`: Name of the specific descriptor in the reference record (Optional).
     *   `operation`: The comparison operation (e.g., `subtract`, `ratio`, `delta`).
-*   **Constraint**: Ambiguous references (e.g., "baseline") without an explicit `record_id` are **prohibited**.
+*   **Constraint**: Must represent a mathematically defined operation between this record and a specific reference record (no abstract similarity). Ambiguous references (e.g., "baseline") without an explicit `record_id` are **prohibited**.
 
 ### `categorical`
 Discrete classifications or labels assigned to the system.
 *   **Value Type**: String (from controlled vocabulary).
+*   **Vocabulary Rule**: Values must come from either a **Canonical ISAAC Vocabulary** or an **Explicitly Declared Namespaced Vocabulary**. If no canonical vocabulary exists, the descriptor name itself must be namespaced (e.g., `group_x.oxidation_state_proxy`).
 *   **Example**: `oxidation_state_proxy`, `coordination_geometry`.
 
 ### `similarity`
@@ -60,7 +65,7 @@ Claims about distance, similarity, or nearest neighbors in a feature space.
 *   **Required Field**: `reference_target` containing `record_id` (UUID).
 *   **Required Field**: `metric` (e.g., `cosine`, `euclidean`).
 *   **Required Field**: `feature_space` or `method` definition.
-*   **Constraint**: Similarity descriptors without declared metric semantics are **prohibited**.
+*   **Constraint**: Must represent a distance or similarity metric in a declared feature space (no simple numeric deltas). Similarity descriptors without declared metric semantics are **prohibited**.
 
 ### `model`
 Parameters derived from fitting physical or statistical models.
@@ -71,6 +76,8 @@ Parameters derived from fitting physical or statistical models.
 ## 4. Uncertainty Model
 
 Uncertainty is **mandatory** for all descriptors. "Unknown" or omitted uncertainty is not allowed. The representation depends on the nature of the claim:
+
+**Constraint**: Exactly one uncertainty representation is required per descriptor (sigma OR confidence_interval OR bounds, not multiple). Uncertainty represents confidence in the descriptor value, not raw measurement noise.
 
 ### Numeric
 *   `sigma`: Standard deviation (normal distribution assumption).
@@ -122,3 +129,4 @@ To maintain integrity and performance, Descriptors **must not contain**:
 3.  **Embedded Binaries**: No encoded objects.
 4.  **Free-Text Interpretations**: No unstructured paragraphs without a keyed value.
 5.  **Hardware Details**: No motor positions or valve states (metadata, not descriptors).
+6.  **Ungrounded Claims**: Encoding `edge_position = 8980 eV` without uncertainty or grounding is invalid.

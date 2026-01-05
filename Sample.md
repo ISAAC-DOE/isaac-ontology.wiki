@@ -1,77 +1,119 @@
-# Sample Definition
+# Sample Definition v1.0
 
-## 1. Purpose and Scope
+## 1. Definition and Scope
 
-The **Sample Block** defines the physical or theoretical entity that is the subject of the record. It establishes the *identity* of the material system being investigated, strictly separated from the methods used to probe it or the conditions under which it exists.
+### 1.1 Definition
+The **Sample Block** defines the material identity and how that identity is instantiated for measurement. It answers the question: *What is being measured?*
 
-This definition applies universally to:
-*   **Physical Specimens**: (e.g., powders, pellets, electrodes, thin films).
-*   **Computational Models**: (e.g., periodic slabs, isolated clusters, crystal unit cells).
-*   **Literature Entities**: (e.g., materials described in a cited paper).
-*   **Operando Components**: The material component (e.g., catalyst layer) situated within a working device or system. The Sample block does not describe the full system or environment.
+### 1.2 Separation of Concerns
+The Sample block is strictly separated from other domains:
+*   **Identity (Sample)**: What the material is.
+*   **State (Context)**: What environment it is in (Temperature, Pressure, Potentials).
+*   **Execution (System)**: What hardware/code is probing it.
+*   **Evidence (Assets)**: The files containing the data.
 
-## 2. Core Concepts: Identity vs. Realization
+**Normative Rule**: A valid Sample block must define both a **Material Identity** and a **Realization Form**. Omission of either renders the sample definition ambiguous and invalid.
 
-To reconcile physical and theoretical entities, the Sample block distinguishes between **Identity** and **Realization**.
+## 2. Normative Object Structure
 
-### 2.1 Sample Identity ("The What")
-The intrinsic definition of the material, independent of how it is prepared, measured, or modeled.
-*   **Constraint**: Identity must not encode oxidation state, adsorbate coverage, electrochemical bias, or dynamic state. These properties belong in the **Descriptors** (if measured/derived) or **Context** (if setpoints).
-*   **Clarification**: `material.provenance` may be provided to disambiguate the origin of the identity definition but does not change the chemical identity.
-*   **Phases**: Phase is allowed in identity only when it is an intended defining polymorph label (e.g., "Anatase"). If phase can evolve under conditions, it should be represented as a descriptor (measured/derived) or captured as an explicit nominal/as-prepared label in the realized form.
-*   *Concept*: What is this chemical substance?
-*   *Scope*: Composition, Intrinsic Formula, Defining Phase.
-*   *Example*: "Copper(II) Oxide", "CuO", "Pt/C Catalyst".
+The sample object is composed of two mandatory sub-blocks: `material` (Identity) and `sample_form` (Realization), with optional realization-level descriptors (`composition`, `geometry`).
 
-### 2.2 Sample Realization ("The Manifestation")
-The specific form in which the identity is manifested for the purpose of the measurement or calculation.
-*   *Concept*: How is this material presented to the probe?
-*   *Scope*: Morphology, Geometry, Support, Model Type.
-*   *Example (Physical)*: "Pressed pellet", "Nanoparticles on Carbon Paper", "Single Crystal".
-*   *Example (Theoretical)*: "4x4 Slab Supercell", "13-atom Icosahedral Cluster", "Bulk Unit Cell".
+### 2.1 `sample.material` (Identity)
+Defines the intrinsic chemical identity of the substance.
 
-## 3. The Sample Block Structure (Normative)
+*   **`name`**: (String, Required) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab").
+    *   *Constraint*: If no conventional name exists, use a concise intent-based label (e.g., "Cu slab model").
+    *   *Phase Rule*: Phase names (e.g., "Anatase", "Rutile") may appear here **only if** they are intended defining polymorphs. If the phase is expected to evolve, coexist, or be uncertain during measurement, it must not be encoded in Identity; use Descriptors instead.
+*   **`formula`**: (String, Required) A semantic composition label (e.g., "Pt/C", "LiFePO4", "NiFeOx").
+    *   *Constraint*: Represents a conventional or community-accepted composition label. Must **not** be interpreted as an exact stoichiometric ratio unless explicitly stated elsewhere.
+*   **`identifiers`**: (List<Object>, Optional) External references for cross-linking.
+    *   `scheme`: (Enum) `doi`, `inchi`, `cas`, `materials_project`, `internal`.
+    *   `value`: (String) The identifier string.
+    *   *Note*: Identifiers are references, not assertions of strict equivalence. Absence does not invalidate the record.
+*   **`provenance`**: (Enum, Optional) `commercial`, `synthesized`, `theoretical`, `literature`, `natural`.
+    *   *Constraint*: Do not include synthesis parameters (temperatures, precursors) here. Use **Links** or **Assets** for extensive history.
 
-A valid Sample block must provide sufficient information to identify the material and understand its realized form.
+### 2.2 `sample.sample_form` (Realization)
+Defines the physical or logical manifestation of the specimen.
 
-### 3.1 Sample Identity Fields
-*   **`material.name`**: (Recommended) Human-readable name of the substance (e.g., "Anatase TiO2").
-    *   *Note*: Automated ingestion and theoretical models may not always have a stable human-readable name.
-*   **`material.formula`**: (Required) Chemical formula or standardized composition string (e.g., "TiO2", "Pt/C").
-    *   *Exception*: When no conventional single formula exists (alloys, supported catalysts, doped compositions), use a standardized composition string (e.g., "Pt/C", "NiFeOx") and ensure the intent is captured in `material.name`.
-*   **`material.classification`**: (Optional) High-level classes (e.g., "Oxide", "Perovskite").
-*   **`material.provenance`**: (Optional) Hint describing the origin of the material definition.
-    *   *Semantics*: Distinguishes the source of the object (e.g. bought vs synthesized), not the method of study. Do not conflate with `record_domain`.
-    *   *Values*: `commercial`, `synthesized`, `theoretical` (purely hypothetical construct), `literature`, `natural` (naturally occurring geological/biological/environmental specimen).
+*   **Type**: Enum (**Mandatory** for all records).
+*   **Values**:
+    *   `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal` (Physical)
+    *   `slab_model`, `cluster_model`, `unit_cell` (Computational)
+*   **Consistency Rule**: `sample.sample_form` must be logically compatible with `system.domain`. Incompatible combinations (e.g., `slab_model` with `system.domain = experimental`) are invalid.
+*   **Constraint**: If `system.domain = computational`, `sample_form` must be one of `slab_model`, `cluster_model`, or `unit_cell`.
 
-### 3.2 Sample Realization Fields
-*   **`sample_form`**: (Required) The physical or logical form of the specimen.
-    *   *Controlled Vocabulary*: `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `slab_model`, `cluster_model`, `unit_cell`.
-*   **`composition`**: (Optional) For composite realizations, describing loading or support ratios.
-*   **`geometry`**: (Optional) First-order geometric descriptors required to set up the problem or interpret the data (e.g., "nominal_thickness_nm", "nominal_particle_size_nm", "vacuum_gap").
-    *   *Constraint*: Must be first-order inputs. Optimized structures, relaxed coordinates, or state-dependent geometric changes are **Assets** or **Computation Results**, not Sample geometry.
+### 2.3 `sample.composition` (Realization-Level)
+Defines uniform loading or ratios specific to this realization.
 
-## 4. Computational Samples (Abstraction Rule)
+*   **Structure**: `composition` is a flat object containing scalar, unit-qualified fields (e.g., `loading_wt_percent`).
+*   **Rule**: `composition` describes material ratios or loadings; `geometry` describes physical dimensions or normalization areas. No field may appear in both.
+*   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
 
-In the `simulation` domain, the "Sample" is the **Model System** itself—conventionally defined by the input structure file (e.g., the POSCAR or initial XYZ coordinates).
+### 2.4 `sample.geometry`
+Defines macroscopic physical dimensions relevant to the measurement normalization.
 
-*   **Identity**: Represents the chemical intent (e.g., "Cu(111) Surface with CO").
-*   **Realization**: Represents the approximation strategy (e.g., "slab_model").
-*   **Geometry**: Defines model constraints (e.g., supercell size, vacuum gap).
+*   **Allowed**:
+    *   `loading_mg_cm2`
+    *   `geometric_area_cm2`
+    *   `thickness_um`
+    *   `particle_size_nominal_nm`
+*   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
 
-*Note*: The *Electronic Structure* (charge density, wavefunction) is the **Result** (Computation), not the **Sample**. The Sample is the atomic arrangement defined *before* the SCF cycle begins.
+## 3. Computational Samples
 
-## 5. Sample vs. Record
+For records where `system.domain = "computational"`:
 
-*   **One Sample, Many Records**: A single unique physical sample or theoretical model geometry may be the subject of dozens of records (XAS, XRD, DFT, MD).
-*   **Reference Relationship**: Records *reference* a sample identity. The Sample definition does not "contain" the records; rather, records contain a snapshot description of the sample they investigated.
-*   **Local Definition**: The Sample block is a record-local description. It is not a globally registered or versioned object in the ISAAC schema. Identity consistency across records is achieved by convention and external registries, not by schema enforcement.
+*   **Identity**: Describes the *intent* of the simulation (e.g., "Cu(111) Surface").
+*   **Authoritative Definition**: The actual atomic coordinates are defined in the **Assets** block (e.g., `input_structure` pointing to a POSCAR file).
+*   **Sample Block Role**: Provides the searchable abstractions (Formula, Form) that agents use to group simulations with experiments.
 
-## 6. Prohibitions (What Does Not Belong)
+## 4. Prohibitions
 
-The Sample block is strictly structural and identifying. It must not leak:
+To maintain semantic clarity, the Sample block **must not contain**:
 
-1.  **Synthesis Protocols**: "Calcined at 400C" is metadata for a Synthesis Record, not the Sample block. (Use `material.provenance` or link to a synthesis record).
-2.  **Measurement Conditions**: `Temperature`, `Pressure`, `Applied Bias` belong in the **Context** block.
-3.  **Simulation Parameters**: Basis sets, functionals, and cutoffs belong in the **Computation Method** block.
-4.  **Device Details**: The cell, electrolyzer, or beamline setup belongs in the **Device** or **System** block.
+1.  **Synthesis Parameters**: "Calcined at 400C" belongs in **material.provenance**, **Links** (lineage), or **Assets** (documentation), not Identity.
+2.  **Environmental Conditions**: "In 0.1M KOH" is **Context**, not Sample.
+3.  **Global Registries**: Do not assume or require a global sample registry for validity.
+4.  **Anti-pattern**: Encoding "CuO under CO2 at -0.6 V vs RHE" in Sample is invalid; bias and environment belong in **Context**.
+
+## 5. Minimal Example
+
+### Example 1: Computational Slab
+```json
+"sample": {
+  "material": {
+    "name": "Cu(111) Surface",
+    "formula": "Cu",
+    "provenance": "theoretical",
+    "identifiers": [
+      {
+        "scheme": "materials_project",
+        "value": "mp-30"
+      }
+    ]
+  },
+  "sample_form": "slab_model"
+  // Model dimensions are defined in the input_structure asset.
+}
+```
+
+### Example 2: Experimental Catalyst Film
+```json
+"sample": {
+  "material": {
+    "name": "Platinum on Carbon",
+    "formula": "Pt/C",
+    "provenance": "commercial",
+    "notes": "TKK 40% wt standard catalyst."
+  },
+  "sample_form": "film",
+  "composition": {
+    "loading_wt_percent": 40.0
+  },
+  "geometry": {
+    "geometric_area_cm2": 1.0,
+    "loading_mg_cm2": 0.5
+  }
+}
+```

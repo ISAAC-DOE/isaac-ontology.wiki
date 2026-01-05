@@ -1,62 +1,162 @@
-# Measurement Block Definition
+# Measurement Definition v1.0
 
 ## 1. Definition
 
-The **Measurement Block** is a semantic container representing a quantitative observation of a physical system. It encapsulates the *interpreted* outcome of an experimental procedure, decoupling the scientific result from the specific detectors, hardware protocols, or file formats used to acquire it. It serves as the primary interface for reporting experimental evidence within an ISAAC Record.
+The **Measurement Block** is a semantic container representing a quantitative observation of a physical system. It encapsulates the *interpreted outcome* of an experimental or computational procedure, decoupling the scientific result from the specific detectors, hardware protocols, or file formats used to acquire it.
+
+It serves as the shared abstraction for both **Experiment** and **Simulation**, enabling direct quantitative comparison (e.g., Simulated Spectrum vs Experimental Spectrum).
 
 ## 2. Role and Scope
 
+### 2.1 Role
 The role of the Measurement block is to provide a machine-readable, physically meaningful report of the scientific outcome. It acts as a normalization layer, transforming instrument-specific raw data into domain-specific scientific quantities.
 
-It is distinct from the **Acquisition Source**, which describes *where* the data came from, and the **Entity** (Sample/Device), which describes *what* was measured. The Measurement block describes *what* quantitative values were extracted as the final outcome. Procedural execution details, instrument control parameters, and acquisition mechanics belong outside the Measurement block.
+### 2.2 Separations
+*   **Distinct from Acquisition**: It does not describe *where* the data came from (Sources/Assets).
+*   **Distinct from Sample**: It does not describe *what* was measured (Sample Identity).
+*   **Distinct from System**: It does not describe *with what instrument* it was measured (System Configuration).
+*   **Distinct from Descriptors**: It describes the **Observed Signal** (data), not the **Claim** (conclusion).
 
-## 3. The Raw Data Boundary
+**Normative Rule**: The Measurement block contains only **Interpreted Observables**—quantities that have been reduced, calibrated, or averaged to have physical meaning.
 
-A strict architectural boundary exists between the Measurement block and raw acquisition data:
+## 3. Normative Object Structure
 
-*   **Raw Data** (e.g., TIFF images, HDF5 archives, voltage logs) resides in external, immutable storage. It is never embedded in the record.
-*   **Measurement Block** contains only **Interpreted Observables**: quantities that have been reduced, calibrated, or averaged to have physical meaning (e.g., "Temperature," "Absorbance," "Current Density").
+The Measurement block must adhere to the following structure:
 
-The Measurement block references raw data via **Asset Pointers**, maintaining traceability without polluting the semantic graph with high-bandwidth streams.
+```json
+"measurement": {
+  "series": [ ... ],
+  "processing": { ... },
+  "qc": { ... }
+}
+```
 
-## 4. Valid Payload
+### 3.1 `measurement.series` (Mandatory)
+The `series` array defines the observable schema (axes + signals), not experimental repetition, sequencing, or iteration.
+*   **Definition**: `series` describes the *shape* and *semantics* of the result (e.g., "This is an Energy vs Absorption dataset").
+*   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries.
 
-A valid Measurement payload consists exclusively of **Interpreted Observables**. These are typically:
-*   **Reduced Vectors**: X/Y arrays representing a physical relationship (e.g., Energy vs. Intensity, Time vs. Concentration) after calibration and background subtraction.
-*   **Scalar Metrics**: Single values extracted from the raw stream (e.g., Mean steady-state value, Peak position).
-*   **Categorical States**: discrete classifications derived from the data (e.g., "Beam On," "Equilibrium_Reached").
+Each entry in `series` represents a coherent dataset and must contain:
 
-Payloads represent the final interpreted result intended for comparison and reasoning, not diagnostic intermediates. Measurement payloads are optimized for scientific comparison, automated reasoning, and learning, rather than diagnostics, debugging, or instrument validation. Intermediate or partially reduced observables (e.g., single scans, un-averaged spectra, pre-alignment time traces) must not be included. Payloads must always specify **Units** for every numerical quantity.
+*   **`series_id`**: (String, Required) Unique identifier for this data series.
+*   **`independent_variables`**: (List<Object>, Required) Defines the domain.
+    *   *Constraint*: v1.0 recommends exactly one, but allows multiple. Order is meaningful (primary axis first).
+    *   `name`: (String) e.g., "energy", "time".
+    *   `unit`: (String) e.g., "eV", "s".
+    *   *Example (2D)*: `[{"name": "energy", "unit": "eV"}, {"name": "delay", "unit": "ps"}]` for time-resolved spectra.
+*   **`channels`**: (List<Object>, Required) Defines the dependent variables.
+    *   `name`: (String) e.g., "absorption", "current_density".
+    *   `unit`: (String) e.g., "mu", "mA/cm2".
+    *   `role`: (Enum) **Closed Vocabulary** (see Section 4).
 
-## 5. Processing and Normalization
+**Unit Rule**: `unit` values must come from a shared unit vocabulary. Enforcement may be soft in v1.0, but hard in v1.x. Free-text units remain semantically invalid even if temporarily tolerated. Unit strings are semantic identifiers, not display labels.
 
-The Measurement block must declare the processing applied to transform raw data into the reported payload. This declaration is **descriptive**, not executable.
-*   **Type**: A controlled vocabulary term describing the reduction level (e.g., "Background_Corrected," "Time_Averaged"). These terms must be drawn from a globally defined, shared vocabulary, not defined ad-hoc by the user.
-*   **Method**: A citation or pointer to the algorithm, workflow, or notebook used.
+**Invariance Rule**: `measurement.series` must be invariant under reprocessing of the same raw data; changes in reduction parameters or algorithms create a new record, not a new series.
 
-The record does not contain the processing code itself; it contains a reference to the **Processing Recipe** (stored as an Asset).
+### 3.2 `measurement.processing`
+Describes the reduction level applied to transform raw data into the reported payload.
+*   **`type`**: (Enum) e.g., `background_corrected`, `averaged`, `calibrated`.
+*   **`recipe_link`**: (Link) Pointer to the `processing_script` or `workflow_recipe` Asset.
 
-## 6. Temporal and Experimental Alignment
+### 3.3 `measurement.qc`
+Structured flags indicating the validity of the observation.
+*   **`status`**: (Enum) `valid`, `compromised`, `failed`.
+*   **`evidence`**: (String) e.g., "Saturation observed at peak".
+*   **Attachment Levels**:
+    1.  **Measurement-level**: Global validity of the entire block.
+    2.  **Series-level**: Validity of one observable series.
+    3.  **Channel-level**: Validity of a specific signal channel.
+*   **Note**: QC attachment levels are conceptual, not structural; v1.0 does not require separate QC objects per channel or series.
+*   **Precedence Rule**: Channel QC overrides Series QC, which overrides Measurement QC.
 
-Measurements are rarely instantaneous. The block must define the **Temporal Context** of the observation.
-*   **Alignment**: How the reported values relate to the experimental timeline (e.g., "Average over last 10 seconds of hold").
-*   **Conditions**: The state of the environment (e.g., Temperature, Pressure) *during* the specific measurement window.
+## 4. Controlled Vocabulary: Channel Roles
 
-This ensures that the interpreted payload is correctly contextualized within dynamic or transient experiments.
+The `role` field in `measurement.series.channels` defines the semantic purpose of each signal.
 
-## 7. Quality Control (QC)
+*   **`primary_signal`**: The main scientific observable (e.g., XAS absorption coefficient, Diffraction intensity).
+*   **`measured_response`**: The system's response to a stimulus (e.g., Current in CV, Temperature response).
+*   **`simulated_observable`**: The theoretical prediction of an observable (e.g., Computed DOS, Simulated Spectrum).
+*   **`derived_signal`**: A quantity calculated from others (e.g., d(mu)/dE).
+*   **`auxiliary_signal`**: Monitor data or secondary readings (e.g., Beam intensity I0, Fluorescence yield If).
+*   **`control_readback`**: The measured value of the controlled variable (e.g., Measured Potential vs Setpoint).
+*   **`quality_monitor`**: Technical signals used for QC (e.g., glitch counter, temperature stability).
 
-The Measurement block supports explicit **QC Signals**. These are structured flags indicating the validity of the observation.
-*   **Status**: A binary or enumerated validity indicator (e.g., "Valid," "Compromised").
-*   **Evidence**: The reason for the status assignment (e.g., "Saturation," "Beam Damage").
+## 5. Prohibitions
 
-QC signals annotate a measurement but do not suppress, filter, or invalidate record ingestion. Flagged data may still be scientifically meaningful if properly labeled. QC signals must be strictly separated from the scientific payload.
+To maintain semantic stability, the Measurement block **must not contain**:
 
-## 8. Prohibitions
+1.  **Arrays or Bulk Data**: `measurement.series` defines the *structure* (metadata), not the *values*. Large arrays belong in **Assets**. Small key-value scalars belong in **Descriptors**.
+2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
+3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**.
+4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block only defines "There is an Energy vs Absorption spectrum here."
 
-To maintain semantic stability and ingestibility, the Measurement block **must not contain**:
-1.  **Binary Data**: No BLOBs, images, or encoded strings.
-2.  **Raw Detector Streams**: No uncalibrated voltages, counts, or pixel arrays.
-3.  **Executable Code**: No scripts or macros.
-4.  **Hardware Layouts**: No description of motors, valves, or pinouts (this belongs in the System entity or Facility source metadata).
-5.  **Ad-Hoc Keys**: No "Miscellaneous" or "User_Defined" bags of arbitrary properties.
+## 6. Shared Abstraction for Comparison
+
+**Rule**: Experiment and Simulation must share the same `measurement.series` abstraction.
+*   An experimental XAS spectrum and a simulated XAS spectrum must both define an `independent_variables` of "energy" (eV) and a `primary_signal` channel of "absorption" (mu/arb).
+*   This isomorphism enables agents to automatically overlay and compare theoretical predictions with experimental reality.
+
+## 7. Minimal Examples
+
+### Example 1: Experimental XAS
+```json
+"measurement": {
+  "processing": { "type": "merged_and_calibrated" },
+  "series": [
+    {
+      "series_id": "merged_spectrum",
+      "independent_variables": [
+        { "name": "incident_energy", "unit": "eV" }
+      ],
+      "channels": [
+        { "name": "absorption", "unit": "mu_normalized", "role": "primary_signal" },
+        { "name": "i0_monitor", "unit": "counts", "role": "auxiliary_signal" }
+      ]
+    }
+  ],
+  "qc": { "status": "valid" }
+}
+```
+
+### Example 2: Electrochemistry Polarization
+```json
+"measurement": {
+  "processing": { "type": "raw_export" },
+  "series": [
+    {
+      "series_id": "cv_cycle_3",
+      "independent_variables": [
+        { "name": "potential", "unit": "V_RHE" }
+      ],
+      "channels": [
+        { "name": "current_density", "unit": "mA_cm2", "role": "measured_response" },
+        { "name": "time", "unit": "s", "role": "auxiliary_signal" }
+      ]
+    }
+  ],
+  "qc": { "status": "valid" }
+}
+```
+
+### Example 3: Simulated XAS
+```json
+"measurement": {
+  "processing": { "type": "broadened_and_aligned" },
+  "series": [
+    {
+      "series_id": "computed_k_edge",
+      "independent_variables": [
+        { "name": "energy", "unit": "eV" }
+      ],
+      "channels": [
+        { "name": "absorption_cross_section", "unit": "cm2/atom", "role": "simulated_observable" }
+      ]
+    }
+  ],
+  "qc": { "status": "valid" }
+}
+```
+
+## 8. Design Intent
+
+The Measurement block defines **what was observed**, not **what it means** (Descriptors) and not **how it was executed** (System/Context). It provides the robust, unit-aware schema required for agents to plot, overlay, and validate data without understanding the nuances of the originating instrument or code.
