@@ -47,6 +47,13 @@ Describes the primary platform or engine.
     *   `supercomputer_partition`
     *   `simulation_engine`
     *   `potentiostat`
+*   **`system.simulation.method`**: (Enum) **[In Silico]**.
+    *   `DFT`
+    *   `ab_initio_MD`
+    *   `classical_MD`
+    *   `kinetic_monte_carlo`
+    *   `microkinetic_modeling`
+    *   `machine_learning_potential`
 *   **`instrument_name`**: (String) Local name or ID (e.g., "HiQ", "Station 1", "Titan").
 *   **`vendor_or_project`**: (String, Optional) Manufacturer or Project (e.g., "VASP", "Thermo Fisher").
 

@@ -73,6 +73,17 @@ Parameters derived from fitting physical or statistical models.
 *   **Required Field**: `model_id` (pointer to model definition).
 *   **Example**: `coordination_number_fit`, `diffusion_coefficient`.
 
+### `theoretical_metric`
+Key theoretical outcomes from computational studies.
+*   **Value Type**: Numeric.
+*   **Values**:
+    *   `adsorption_energy`
+    *   `pourbaix_stability`
+    *   `activation_barrier`
+    *   `projected_density_of_states`
+    *   `band_gap`
+    *   `surface_energy`
+
 ## 4. Uncertainty Model
 
 Uncertainty is **mandatory** for all descriptors. "Unknown" or omitted uncertainty is not allowed. The representation depends on the nature of the claim:
