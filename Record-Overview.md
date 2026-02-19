@@ -77,3 +77,17 @@ Assets are external digital objects linked to the record. They ensure reproducib
 2.  **Minimal Required Structure**: Optionality is maximized to prevent "schema fatigue," provided the core semantic contract is met.
 3.  **Extensibility**: New domains or techniques can be added without breaking existing parsers.
 4.  **Agentic Reasoning**: The structure prioritizes unambiguous key-value pairs and relationships over free-text descriptions, enabling autonomous agents to traverse the knowledge graph.
+
+## Controlled Vocabulary
+
+```yaml
+acquisition_source.source_type:
+  description: "Origin of the data."
+  values: [facility, laboratory, computation, literature, database]
+record_domain:
+  description: "Scientific domain of the record content."
+  values: [characterization, performance, simulation, theory, derived]
+record_type:
+  description: "Fundamental nature of the record."
+  values: [evidence, intent, synthesis]
+```

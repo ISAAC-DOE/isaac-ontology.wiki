@@ -162,3 +162,11 @@ To maintain semantic stability, the Measurement block **must not contain**:
 ## 8. Design Intent
 
 The Measurement block defines **what was observed**, not **what it means** (Descriptors) and not **how it was executed** (System/Context). It provides the robust, unit-aware schema required for agents to plot, overlay, and validate data without understanding the nuances of the originating instrument or code.
+
+## Controlled Vocabulary
+
+```yaml
+measurement.series.channels.role:
+  description: "Semantic role of a data channel."
+  values: [primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor]
+```

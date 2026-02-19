@@ -157,3 +157,17 @@ To maintain semantic clarity, the System block **must not contain**:
   }
 }
 ```
+
+## Controlled Vocabulary
+
+```yaml
+system.domain:
+  description: "Physical vs Computational system."
+  values: [experimental, computational]
+system.instrument.instrument_type:
+  description: "Primary platform type."
+  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat]
+system.simulation.method:
+  description: "[In Silico] Computational methodology."
+  values: [DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential]
+```

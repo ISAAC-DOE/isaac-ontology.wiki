@@ -141,3 +141,14 @@ To maintain integrity and performance, Descriptors **must not contain**:
 4.  **Free-Text Interpretations**: No unstructured paragraphs without a keyed value.
 5.  **Hardware Details**: No motor positions or valve states (metadata, not descriptors).
 6.  **Ungrounded Claims**: Encoding `edge_position = 8980 eV` without uncertainty or grounding is invalid.
+
+## Controlled Vocabulary
+
+```yaml
+descriptors.outputs.descriptors.kind:
+  description: "Mathematical nature of the descriptor."
+  values: [absolute, differential, categorical, similarity, model]
+descriptors.theoretical_metric:
+  description: "[In Silico] Key theoretical outcomes."
+  values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]
+```

@@ -117,3 +117,17 @@ To maintain semantic clarity, the Sample block **must not contain**:
   }
 }
 ```
+
+## Controlled Vocabulary
+
+```yaml
+sample.material.identifiers.scheme:
+  description: "Scheme for external identifiers."
+  values: [doi, inchi, cas, materials_project, internal]
+sample.material.provenance:
+  description: "Origin of the material intent."
+  values: [commercial, synthesized, theoretical, literature, natural]
+sample.sample_form:
+  description: "Physical realization of the sample."
+  values: [powder, pellet, film, monolith, liquid, gas, single_crystal, slab_model, cluster_model, unit_cell, fluids]
+```

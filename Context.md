@@ -113,3 +113,35 @@ To maintain semantic clarity, the Context block **must not contain**:
 2.  **No Vectors**: Context **must not** contain vectors, arrays, or time-series data. Any dynamic condition is either a Measurement Payload (if observed) or an Asset (if complex protocol).
 3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim. Irrelevant factors (e.g., room humidity for a vacuum chamber experiment) should be omitted.
 4.  **Composability**: Sub-blocks can be mixed. A "heated electrochemical flow cell" record will contain `thermodynamics`, `electrochemistry`, and `transport` blocks simultaneously.
+
+## Controlled Vocabulary
+
+```yaml
+context.electrochemistry.cell_type:
+  description: "[Extension] The specific hardware rig body."
+  values: [flow_cell, h_cell, beaker_cell, gde_cell, coin_cell, three_electrode]
+context.electrochemistry.control_mode:
+  description: "Method of electrochemical control."
+  values: [potentiostatic, galvanostatic, open_circuit, mixed]
+context.electrochemistry.pH_basis:
+  description: "Basis for the pH value."
+  values: [measured, nominal, buffered_assumed]
+context.electrochemistry.potential_scale:
+  description: "Thermodynamic reference scale for voltage."
+  values: [RHE, SHE, Ag/AgCl, SCE, Hg/HgO, V_vs_Ref]
+context.electrochemistry.reaction:
+  description: "Target chemical reaction."
+  values: [CO2RR, OER, HER, ORR, None, Pt Oxidation]
+context.environment:
+  description: "The surrounding condition."
+  values: [operando, in_situ, ex_situ, in_silico]
+context.simulation_assumptions.solvation_model:
+  description: "[In Silico] Solvation handling."
+  values: [none, implicit, explicit]
+context.transport.feed.phase:
+  description: "Phase of the transport feed."
+  values: [gas, liquid]
+context.transport.flow_mode:
+  description: "Hydrodynamic conditions."
+  values: [stagnant, flowing_liquid, bubbling_gas, gas_diffusion, rotating_disk]
+```

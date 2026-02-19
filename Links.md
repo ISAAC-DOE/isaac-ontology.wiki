@@ -119,3 +119,11 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 1.  **Links Connect Evidence, Not Meaning**: Use Links to build the graph; use Descriptors to interpret the nodes.
 2.  **Descriptors Make Claims; Links Build the Graph**: If you can query it (e.g., "value > 5"), it belongs in Descriptors, not Links.
 3.  **Strict Typing**: Ambiguity is the enemy of automated reasoning. Every link must have a strictly typed `rel`.
+
+## Controlled Vocabulary
+
+```yaml
+links.rel:
+  description: "Semantic relationship type."
+  values: [derived_from, intended_comparison_target, calibration_of, same_sample_as, replica_of, follows, validates, invalidates]
+```

@@ -132,3 +132,11 @@ For `in_silico` records, the distinction between the **Sample** (Intent) and **A
 > *   **Hiding Data**: Putting processed spectra or key results *only* in assets (confuses agents).
 > *   **Leaking Provenance**: Putting synthesis notes, history, or preparation details in assets (belongs in **Sample Provenance**).
 > *   **Hiding QC**: Putting "pass/fail" decisions or quality assessment logs in assets (belongs in **Measurement QC**).
+
+## Controlled Vocabulary
+
+```yaml
+assets.content_role:
+  description: "Role of the external file."
+  values: [raw_data_pointer, reduction_product, processing_recipe, input_structure, metadata_snapshot, supplementary_image, other]
+```
