@@ -25,8 +25,9 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 *   **Values**:
     *   `experimental`: Physical data acquisition.
     *   `computational`: Simulated or theoretical calculation.
+    *   `empirical`: Knowledge-based data acquisition from accumulated experience.
     *   `hybrid`: Combined logical entity.
-        *   *Constraint*: Must only be used when both experimental acquisition and computational execution are essential to generating the record’s primary payload.
+        *   *Constraint*: Must only be used when both experimental acquisition and computational execution are essential to generating the record's primary payload.
 *   **Role**: Used by agents for non-scientific infrastructure routing.
 
 ### 2.2 `system.facility`
@@ -157,8 +158,6 @@ To maintain semantic clarity, the System block **must not contain**:
   }
 }
 ```
-
-*   `empirical`: Knowledge-based data acquisition from accumulated experience.
 
 ## Controlled Vocabulary
 
