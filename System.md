@@ -158,12 +158,14 @@ To maintain semantic clarity, the System block **must not contain**:
 }
 ```
 
+*   `empirical`: Knowledge-based data acquisition from accumulated experience.
+
 ## Controlled Vocabulary
 
 ```yaml
 system.domain:
   description: "Physical vs Computational system."
-  values: [experimental, computational]
+  values: [experimental, computational, empirical ]
 system.instrument.instrument_type:
   description: "Primary platform type."
   values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat]
