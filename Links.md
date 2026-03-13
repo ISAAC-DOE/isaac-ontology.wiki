@@ -74,6 +74,7 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 *   `replicate_preparation`
 *   `same_sample_id`
 *   `shared_analysis_method`
+*   `shared_material_batch`
 *   `unspecified`
 
 **Usage Rules for `unspecified`**:
@@ -126,4 +127,7 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 links.rel:
   description: "Semantic relationship type."
   values: [derived_from, intended_comparison_target, calibration_of, same_sample_as, replica_of, follows, validates, invalidates]
+links.basis:
+  description: "Categorical justification for a link relationship."
+  values: [same_absorber_edge, matched_operating_conditions, shared_reference_state, same_workflow_version, identical_geometry, analysis_pipeline_output, replicate_preparation, same_sample_id, shared_analysis_method, shared_material_batch, unspecified]
 ```

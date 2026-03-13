@@ -147,7 +147,10 @@ To maintain integrity and performance, Descriptors **must not contain**:
 ```yaml
 descriptors.outputs.descriptors.kind:
   description: "Mathematical nature of the descriptor."
-  values: [absolute, differential, categorical, similarity, model]
+  values: [absolute, differential, categorical, similarity, model, theoretical_metric]
+descriptors.outputs.descriptors.source:
+  description: "Origin of the descriptor value."
+  values: [auto, manual, imported]
 descriptors.theoretical_metric:
   description: "[In Silico] Key theoretical outcomes."
   values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]

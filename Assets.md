@@ -138,5 +138,5 @@ For `in_silico` records, the distinction between the **Sample** (Intent) and **A
 ```yaml
 assets.content_role:
   description: "Role of the external file."
-  values: [raw_data_pointer, reduction_product, processing_recipe, input_structure, metadata_snapshot, supplementary_image, other]
+  values: [raw_data, raw_data_pointer, reduction_product, input_structure, workflow_recipe, processing_script, calibration_reference, auxiliary_reference, documentation, metadata_snapshot, supplementary_image, other]
 ```

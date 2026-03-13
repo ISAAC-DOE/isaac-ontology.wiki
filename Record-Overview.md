@@ -81,9 +81,9 @@ Assets are external digital objects linked to the record. They ensure reproducib
 ## Controlled Vocabulary
 
 ```yaml
-acquisition_source.source_type:
-  description: "Origin of the data."
-  values: [facility, laboratory, computation, literature, database]
+source_type:
+  description: "Origin of the data acquisition."
+  values: [facility, laboratory, computation, literature, database, industrial]
 record_domain:
   description: "Scientific domain of the record content."
   values: [characterization, performance, simulation, theory, derived]
