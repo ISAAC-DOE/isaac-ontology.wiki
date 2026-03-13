@@ -83,6 +83,16 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - machine_learning_potential: Machine learning interatomic potential
 ```
 
+#### Analytical Chemistry
+```yaml
+- GC:                 Gas chromatography (product quantification, e.g. CO2RR gas-phase FE)
+- HPLC:               High-performance liquid chromatography (liquid product quantification)
+- ICP_MS:             Inductively coupled plasma mass spectrometry (elemental/isotopic analysis)
+- ICP_OES:            Inductively coupled plasma optical emission spectroscopy (elemental analysis)
+- NMR:                Nuclear magnetic resonance spectroscopy (molecular identification/quantification)
+- mass_spectrometry:  Mass spectrometry (general, including DEMS, RGA, etc.)
+```
+
 **Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling cross-domain queries (e.g., "find all DFT and XAS records for Cu").
 
 ### 2.3 `system.facility`
@@ -236,8 +246,8 @@ system.domain:
   values: [experimental, computational]
 system.technique:
   description: "Primary technique or computational method used to produce this record."
-  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential]
+  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry]
 system.instrument.instrument_type:
   description: "Primary platform type."
-  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat]
+  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer]
 ```
