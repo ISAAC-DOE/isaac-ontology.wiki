@@ -18,27 +18,82 @@ The System block captures the **infrastructure used to execute the record**, dis
 
 The System block structure is strictly defined. Ad-hoc fields are prohibited.
 
-**Validation Rule**: A valid System block must include `system.domain` and at least one of `system.facility` or `system.instrument`. `system.configuration` is optional.
+**Validation Rule**: A valid System block must include `system.domain` and `system.technique`. At least one of `system.facility` or `system.instrument` should also be present. `system.configuration` is optional.
 
 ### 2.1 `system.domain`
-*   **Type**: Enum
+*   **Type**: Enum (Required)
 *   **Values**:
     *   `experimental`: Physical data acquisition.
     *   `computational`: Simulated or theoretical calculation.
-    *   `empirical`: Knowledge-based data acquisition from accumulated experience.
-    *   `hybrid`: Combined logical entity.
-        *   *Constraint*: Must only be used when both experimental acquisition and computational execution are essential to generating the record's primary payload.
 *   **Role**: Used by agents for non-scientific infrastructure routing.
 
-### 2.2 `system.facility`
+### 2.2 `system.technique`
+*   **Type**: Enum (Required)
+*   **Description**: The primary technique or computational method used to produce this record. This is a unified vocabulary covering experimental techniques (spectroscopy, scattering, electrochemistry, microscopy) and computational methods.
+
+#### X-ray Spectroscopy
+```yaml
+- XAS:           Conventional X-ray absorption spectroscopy (transmission or total fluorescence yield)
+- HERFD-XAS:     High energy resolution fluorescence detected XAS (using crystal analyzer spectrometer)
+- XES:           X-ray emission spectroscopy (non-resonant)
+- RIXS:          Resonant inelastic X-ray scattering
+- XPS:           X-ray photoelectron spectroscopy
+- XRF:           X-ray fluorescence (elemental analysis)
+```
+
+#### X-ray Scattering / Diffraction
+```yaml
+- XRD:           X-ray diffraction
+- SAXS:          Small-angle X-ray scattering
+- WAXS:          Wide-angle X-ray scattering
+- PDF:           Pair distribution function (from total scattering)
+```
+
+#### Neutron Techniques
+```yaml
+- neutron_reflectometry:   Neutron reflectometry
+- neutron_diffraction:     Neutron diffraction
+- SANS:                    Small-angle neutron scattering
+```
+
+#### Electrochemistry
+```yaml
+- cyclic_voltammetry:        Cyclic voltammetry (CV)
+- chronoamperometry:         Potentiostatic hold, current vs. time
+- chronopotentiometry:       Galvanostatic hold, potential vs. time
+- EIS:                       Electrochemical impedance spectroscopy
+- linear_sweep_voltammetry:  Linear sweep voltammetry (LSV)
+```
+
+#### Microscopy / Surface
+```yaml
+- TEM:           Transmission electron microscopy
+- SEM:           Scanning electron microscopy
+- AFM:           Atomic force microscopy
+- STM:           Scanning tunneling microscopy
+```
+
+#### Computational Methods
+```yaml
+- DFT:                        Density functional theory
+- ab_initio_MD:               Ab initio molecular dynamics
+- classical_MD:               Classical molecular dynamics
+- kinetic_monte_carlo:        Kinetic Monte Carlo
+- microkinetic_modeling:      Microkinetic modeling
+- machine_learning_potential: Machine learning interatomic potential
+```
+
+**Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling cross-domain queries (e.g., "find all DFT and XAS records for Cu").
+
+### 2.3 `system.facility`
 Describes the physical or organizational location of the system.
 *   **`facility_name`**: (String) e.g., "SSRL", "APS", "NERSC".
 *   **`organization`**: (String) e.g., "SLAC National Accelerator Laboratory", "DOE".
 *   **`location`**: (String, Optional) Physical site.
 *   **`beamline`**: (String, Optional) Specific beamline identifier (e.g., "15-2").
-*   **`cluster`**: (String, Optional) logical compute cluster name (e.g., "Perlmutter").
+*   **`cluster`**: (String, Optional) Logical compute cluster name (e.g., "Perlmutter").
 
-### 2.3 `system.instrument`
+### 2.4 `system.instrument`
 Describes the primary platform or engine.
 *   **`instrument_type`**: (Enum) **Closed Vocabulary**.
     *   `beamline_endstation`
@@ -48,20 +103,13 @@ Describes the primary platform or engine.
     *   `supercomputer_partition`
     *   `simulation_engine`
     *   `potentiostat`
-*   **`system.simulation.method`**: (Enum) **[In Silico]**.
-    *   `DFT`
-    *   `ab_initio_MD`
-    *   `classical_MD`
-    *   `kinetic_monte_carlo`
-    *   `microkinetic_modeling`
-    *   `machine_learning_potential`
 *   **`instrument_name`**: (String) Local name or ID (e.g., "HiQ", "Station 1", "Titan").
 *   **`vendor_or_project`**: (String, Optional) Manufacturer or Project (e.g., "VASP", "Thermo Fisher").
 
 **Constraint**: Logical subsystems (detectors, monochromators, electrodes) must not be elevated to instrument; they belong in `system.configuration`.
 **Prohibition**: No active settings (e.g., voltage, scan range) in this block.
 
-### 2.4 `system.configuration`
+### 2.5 `system.configuration`
 Describes static or semi-static hardware/software configuration identifiers.
 *   **Structure**: Flat object containing categorical keys.
 *   **Validation Rule**: Numeric values that could reasonably be scanned, optimized, or swept are **prohibited**. Only identifiers and categorical labels are allowed.
@@ -85,12 +133,13 @@ Describes static or semi-static hardware/software configuration identifiers.
 For `domain = "computational"`:
 
 *   **System Describes**:
+    *   The technique (`system.technique` = "DFT").
     *   The code identity (`system.instrument.vendor_or_project` = "VASP").
     *   The specific version (`system.configuration.code_version` = "6.3.0").
     *   The hardware environment (`system.facility.cluster` = "Perlmutter").
 *   **System Must NOT Describe**:
-    *   Physical attributes (Functionals, Pseudopotentials) $\rightarrow$ **Computation.method**.
-    *   Numerical parameters (Cutoffs, K-points) $\rightarrow$ **Computation.method**.
+    *   Physical attributes (Functionals, Pseudopotentials) → **Computation.method**.
+    *   Numerical parameters (Cutoffs, K-points) → **Computation.method**.
 
 ## 4. Updates and Versioning
 
@@ -108,17 +157,19 @@ To maintain semantic clarity, the System block **must not contain**:
 
 ## 6. Agent Reasoning Contract
 
-1.  **Routing**: Agents may use `system.facility` and `system.instrument` to route records to specialized parsers or validators.
-2.  **Provenance**: Agents may use System to audit the lineage of infrastructure (e.g., "Find all records produced by VASP 5.4.4").
-3.  **Checking**: Agents may check for known hardware issues (e.g., "Flag records from Detector X during outage Y").
-4.  **No Scientific Inference**: Agents **must not** infer scientific equivalence based on System similarity (e.g., two records from the same beamline are not necessarily comparable).
+1.  **Routing**: Agents may use `system.technique` and `system.facility` to route records to specialized parsers or validators.
+2.  **Cross-domain discovery**: Agents may query `system.technique` to find both experimental and computational records for the same physical observable (e.g., XAS measurements and DFT simulations of the same edge).
+3.  **Provenance**: Agents may use System to audit the lineage of infrastructure (e.g., "Find all records produced by VASP 5.4.4").
+4.  **Checking**: Agents may check for known hardware issues (e.g., "Flag records from Detector X during outage Y").
+5.  **No Scientific Inference**: Agents **must not** infer scientific equivalence based on System similarity (e.g., two records from the same beamline are not necessarily comparable).
 
 ## 7. Minimal Examples
 
-### Example 1: Experimental Beamline Record
+### Example 1: Experimental HERFD-XAS Record
 ```json
 "system": {
   "domain": "experimental",
+  "technique": "HERFD-XAS",
   "facility": {
     "facility_name": "SSRL",
     "organization": "SLAC",
@@ -141,6 +192,7 @@ To maintain semantic clarity, the System block **must not contain**:
 ```json
 "system": {
   "domain": "computational",
+  "technique": "DFT",
   "facility": {
     "facility_name": "NERSC",
     "organization": "LBNL",
@@ -159,16 +211,19 @@ To maintain semantic clarity, the System block **must not contain**:
 }
 ```
 
-## Controlled Vocabulary
-
-```yaml
-system.domain:
-  description: "Physical vs Computational system."
-  values: [experimental, computational, empirical ]
-system.instrument.instrument_type:
-  description: "Primary platform type."
-  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat]
-system.simulation.method:
-  description: "[In Silico] Computational methodology."
-  values: [DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential]
+### Example 3: Electrochemistry Performance
+```json
+"system": {
+  "domain": "experimental",
+  "technique": "chronoamperometry",
+  "instrument": {
+    "instrument_type": "potentiostat",
+    "instrument_name": "BioLogic_VMP3",
+    "vendor_or_project": "BioLogic"
+  },
+  "configuration": {
+    "channel_id": "1",
+    "electrode_configuration": "RDE"
+  }
+}
 ```
