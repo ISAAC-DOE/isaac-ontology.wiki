@@ -227,3 +227,17 @@ To maintain semantic clarity, the System block **must not contain**:
   }
 }
 ```
+
+## Controlled Vocabulary
+
+```yaml
+system.domain:
+  description: "Physical vs Computational system."
+  values: [experimental, computational]
+system.technique:
+  description: "Primary technique or computational method used to produce this record."
+  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential]
+system.instrument.instrument_type:
+  description: "Primary platform type."
+  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat]
+```
