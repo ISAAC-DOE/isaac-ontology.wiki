@@ -57,7 +57,9 @@ Each entry in `series` represents a coherent dataset and must contain:
 
 ### 3.2 `measurement.processing`
 Describes the reduction level applied to transform raw data into the reported payload.
-*   **`type`**: (Enum) e.g., `background_corrected`, `averaged`, `calibrated`.
+*   **`type`**: (Enum) Processing type applied.
+    *   Spectroscopy/General: `background_corrected`, `averaged`, `calibrated`.
+    *   Electrochemistry: `gc_fe_analysis`, `hplc_fe_analysis`, `gc_hplc_fe_analysis`, `nmr_fe_analysis`, `icpms_quantification`.
 *   **`recipe_link`**: (Link) Pointer to the `processing_script` or `workflow_recipe` Asset.
 
 ### 3.3 `measurement.qc`
@@ -140,6 +142,51 @@ To maintain semantic stability, the Measurement block **must not contain**:
 }
 ```
 
+### Example 2b: CO2RR Performance (Chronoamperometry + GC)
+```json
+"measurement": {
+  "processing": {
+    "type": "gc_fe_analysis",
+    "recipe_link": { "rel": "processing_recipe", "target": "workflow://co2rr_fe_calculator/v3.0" }
+  },
+  "series": [
+    {
+      "series_id": "chronoamperometry_trace",
+      "independent_variables": [
+        { "name": "time", "unit": "s", "values": [0, 600, 1200, 1800, 2400, 3000, 3600] }
+      ],
+      "channels": [
+        { "name": "current_density", "unit": "mA_cm2", "role": "measured_response",
+          "values": [-150.1, -150.3, -150.8, -150.5, -150.2, -150.5, -150.4] },
+        { "name": "potential_readback", "unit": "V_RHE", "role": "control_readback",
+          "values": [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0] }
+      ]
+    },
+    {
+      "series_id": "gas_chromatography_samples",
+      "independent_variables": [
+        { "name": "injection_time", "unit": "s", "values": [900, 1800, 2700, 3600] }
+      ],
+      "channels": [
+        { "name": "co_concentration", "unit": "ppm", "role": "measured_response",
+          "values": [450, 455, 448, 452] },
+        { "name": "ethylene_concentration", "unit": "ppm", "role": "measured_response",
+          "values": [1200, 1250, 1240, 1260] }
+      ]
+    }
+  ],
+  "qc": { "status": "valid", "evidence": "Stable current within 5% over hold duration." }
+}
+```
+
+**Guidance: Faradaic Efficiency in Measurement vs Descriptors**
+
+Faradaic efficiency values are **derived quantities** (calculated from GC/HPLC concentrations and electrochemical charge). They belong in the **Descriptors** block as the authoritative, machine-queryable scientific claims with uncertainty.
+
+*   **Best practice (laboratory records)**: `measurement.series` contains raw observables (current vs time, GC concentrations in ppm). FE values go only in `descriptors`.
+*   **Acceptable (literature extraction)**: When only summary FE values are available, they may appear in `measurement.series` with `role: "derived_signal"`, but the authoritative values with uncertainty **must** always be in `descriptors`.
+*   **Prohibited**: FE values in `measurement.series` with `role: "measured_response"` — FE is never a directly measured quantity.
+
 ### Example 3: Simulated XAS
 ```json
 "measurement": {
@@ -169,4 +216,10 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 measurement.series.channels.role:
   description: "Semantic role of a data channel."
   values: [primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor]
+measurement.processing.type:
+  description: "Type of data processing applied."
+  values: [background_corrected, averaged, calibrated, gc_fe_analysis, hplc_fe_analysis, gc_hplc_fe_analysis, nmr_fe_analysis, icpms_quantification]
+measurement.qc.status:
+  description: "Quality control status of the measurement."
+  values: [valid, compromised, failed]
 ```

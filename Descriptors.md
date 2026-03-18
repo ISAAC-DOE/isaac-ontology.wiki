@@ -123,6 +123,40 @@ Descriptor names must follow a strict policy to ensure cross-record queryability
     *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
 4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
 
+### 6.1 Faradaic Efficiency Product Naming Convention
+
+Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is drawn from the controlled vocabulary below. Use molecular formulas for unambiguous species. The canonical unit is `fraction` (0–1), not percent.
+
+| Key | Common Name | Formula |
+|-----|-------------|---------|
+| `H2` | Hydrogen | H₂ |
+| `CO` | Carbon Monoxide | CO |
+| `CH4` | Methane | CH₄ |
+| `HCOO` | Formate | HCOO⁻ |
+| `C2H4` | Ethylene | C₂H₄ |
+| `C2H6` | Ethane | C₂H₆ |
+| `CH3COO` | Acetate | CH₃COO⁻ |
+| `C2H5OH` | Ethanol | C₂H₅OH |
+| `C3H7OH` | n-Propanol | C₃H₇OH |
+| `CH3OH` | Methanol | CH₃OH |
+| `total_C1` | Total C1 products | (sum) |
+| `total_C2plus` | Total C2+ products | (sum) |
+
+**Prohibited aliases**: Do not use common-name variants (`EtOH`, `ethanol`, `formate`, `acetate`, `n_propanol`) as descriptor keys. These create cross-record interoperability failures. Include both the common name and formula in the `definition` field for human readability.
+
+**Example**:
+```json
+{
+  "name": "faradaic_efficiency.C2H5OH",
+  "kind": "absolute",
+  "source": "auto",
+  "value": 0.181,
+  "unit": "fraction",
+  "uncertainty": { "sigma": 0.01, "unit": "fraction" },
+  "definition": "Faradaic efficiency for Ethanol (C2H5OH) production."
+}
+```
+
 ## 7. Descriptor Outputs and Versioning
 
 Descriptors are grouped into **Descriptor Outputs**.
@@ -151,6 +185,9 @@ descriptors.outputs.descriptors.kind:
 descriptors.outputs.descriptors.source:
   description: "Origin of the descriptor value."
   values: [auto, manual, imported]
+descriptors.faradaic_efficiency_products:
+  description: "Canonical product keys for faradaic_efficiency.{product} descriptors. Use molecular formula."
+  values: [H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, total_C1, total_C2plus]
 descriptors.theoretical_metric:
   description: "[In Silico] Key theoretical outcomes."
   values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]

@@ -118,6 +118,9 @@ Describes the primary platform or engine.
     *   `supercomputer_partition`
     *   `simulation_engine`
     *   `potentiostat`
+    *   `chromatograph`
+    *   `mass_spectrometer`
+    *   `nmr_spectrometer`
 *   **`instrument_name`**: (String) Local name or ID (e.g., "HiQ", "Station 1", "Titan").
 *   **`vendor_or_project`**: (String, Optional) Manufacturer or Project (e.g., "VASP", "Thermo Fisher").
 
@@ -136,6 +139,17 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   `compute_architecture` (e.g., "NVIDIA A100 GPU")
     *   `code_version` (for software)
     *   `container_image` (A pinned container or environment identifier, e.g., Docker/Singularity image tag or digest)
+    *   `channel_id`
+    *   `electrode_configuration` (e.g., "RDE", "three_electrode")
+    *   `reference_electrode` (e.g., "Ag/AgCl_leak_free")
+    *   `counter_electrode` (e.g., "CFP", "Pt_wire")
+    *   `membrane` (e.g., "Selemion AEM", "Nafion 117")
+    *   `gc_column_type` (e.g., "PLOT_Q", "Hayesep D")
+    *   `gc_model`
+    *   `cell_geometry` (e.g., "1cm2_exposed")
+    *   `anolyte` (e.g., "0.1 M KHCO3")
+    *   `product_detection_gas` (e.g., "online_GC")
+    *   `product_detection_liquid` (e.g., "HPLC", "NMR")
 *   **Prohibited**:
     *   Slit sizes
     *   Voltages / Energies
@@ -255,4 +269,7 @@ system.technique:
 system.instrument.instrument_type:
   description: "Primary platform type."
   values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer]
+system.configuration:
+  description: "Allowed flat keys for system configuration. Values must be string, number, or boolean (no nesting)."
+  values: [detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, reference_electrode, counter_electrode, membrane, gc_column_type, gc_model, cell_geometry, anolyte, product_detection_gas, product_detection_liquid]
 ```

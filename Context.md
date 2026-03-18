@@ -44,9 +44,15 @@ Macroscopic state variables imposed on the system.
 
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
+*   **`reaction`**: (Enum) The intended reaction targeting.
+    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `None`, `Pt_oxidation`.
+*   **`cell_type`**: (Enum) The specific hardware rig body.
+    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`.
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `open_circuit`, `mixed`.
-*   **`reaction`**: The intended reaction targeting (e.g., "CO2RR", "OER").
-*   **`electrolyte`**: Composition, solvent (String).
+*   **`electrolyte`**: (Object) Canonical structured form:
+    *   **`name`**: (String, Required) Chemical name of the electrolyte (e.g., "KHCO3", "HClO4").
+    *   **`concentration_M`**: (Scalar, Required) Molar concentration.
+    *   *Prohibition*: Free-text composition strings (e.g., "1.0 M KHCO3") are not permitted. Use the structured `name` + `concentration_M` fields.
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
@@ -58,6 +64,9 @@ For records involving electrochemical cells or half-cell simulations.
     *   *Constraint*: Must explicitly include either `reference_electrode` OR set `scale_is_converted: true`.
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
+*   **`ir_compensation`**: (Object, Optional) iR compensation applied during measurement.
+    *   **`method`**: (Enum) `none`, `automatic`, `manual`, `post_hoc`, `EIS_based`.
+    *   **`percent`**: (Scalar) Percentage of iR compensation applied (e.g., 85).
 
 ### 3.4 `context.transport`
 External mass transport conditions imposed on the sample.
@@ -117,9 +126,12 @@ To maintain semantic clarity, the Context block **must not contain**:
 ## Controlled Vocabulary
 
 ```yaml
+context.electrochemistry.reaction:
+  description: "Target chemical reaction."
+  values: [CO2RR, CORR, OER, HER, ORR, NRR, None, Pt_oxidation]
 context.electrochemistry.cell_type:
-  description: "[Extension] The specific hardware rig body."
-  values: [flow_cell, h_cell, beaker_cell, gde_cell, coin_cell, three_electrode]
+  description: "The specific hardware rig body."
+  values: [flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode]
 context.electrochemistry.control_mode:
   description: "Method of electrochemical control."
   values: [potentiostatic, galvanostatic, open_circuit, mixed]
@@ -129,9 +141,9 @@ context.electrochemistry.pH_basis:
 context.electrochemistry.potential_scale:
   description: "Thermodynamic reference scale for voltage."
   values: [RHE, SHE, Ag/AgCl, SCE, Hg/HgO, V_vs_Ref]
-context.electrochemistry.reaction:
-  description: "Target chemical reaction."
-  values: [CO2RR, OER, HER, ORR, None, Pt Oxidation]
+context.electrochemistry.ir_compensation.method:
+  description: "Method used for iR compensation."
+  values: [none, automatic, manual, post_hoc, EIS_based]
 context.environment:
   description: "The surrounding condition."
   values: [operando, in_situ, ex_situ, in_silico]
