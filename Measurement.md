@@ -93,6 +93,17 @@ To maintain semantic stability, the Measurement block **must not contain**:
 2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
 3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**.
 4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block contains the data itself.
+5.  **Derived Quantities**: Faradaic efficiencies, turnover frequencies, selectivities, and other values calculated from raw observables are **Descriptors**, not Measurements. Only the raw observables from which they were derived (e.g., current vs time, GC concentrations in ppm, HPLC peak areas) belong in `measurement.series`.
+
+## 5.1 Literature Records and Empty Series
+
+When `source_type = "literature"`, raw measurement data is typically not available from the publication. In this case:
+
+*   `measurement.series` **may be empty** (`[]`). The record remains valid because the scientific claims are fully captured in the `descriptors` block.
+*   `measurement.processing` should still describe the analysis method used by the original authors (e.g., `"gc_hplc_fe_analysis"`), providing provenance for how the descriptors were derived.
+*   `measurement.qc` should reference the peer-review status and any visible quality indicators (e.g., error bars in figures).
+
+This asymmetry between laboratory and literature records is intentional: laboratory records carry both the raw observables (measurement) and the conclusions (descriptors), while literature records carry only the conclusions with processing metadata explaining their origin.
 
 ## 6. Shared Abstraction for Comparison
 
@@ -181,11 +192,11 @@ To maintain semantic stability, the Measurement block **must not contain**:
 
 **Guidance: Faradaic Efficiency in Measurement vs Descriptors**
 
-Faradaic efficiency values are **derived quantities** (calculated from GC/HPLC concentrations and electrochemical charge). They belong in the **Descriptors** block as the authoritative, machine-queryable scientific claims with uncertainty.
+Faradaic efficiency values are **derived quantities** — calculated from raw GC/HPLC concentrations and electrochemical charge. They are scientific conclusions, not raw observables. They belong **exclusively** in the **Descriptors** block.
 
-*   **Best practice (laboratory records)**: `measurement.series` contains raw observables (current vs time, GC concentrations in ppm). FE values go only in `descriptors`.
-*   **Acceptable (literature extraction)**: When only summary FE values are available, they may appear in `measurement.series` with `role: "derived_signal"`, but the authoritative values with uncertainty **must** always be in `descriptors`.
-*   **Prohibited**: FE values in `measurement.series` with `role: "measured_response"` — FE is never a directly measured quantity.
+*   **Laboratory records**: `measurement.series` contains raw observables only (current vs time, GC concentrations in ppm, HPLC peak areas). FE values go **only** in `descriptors`.
+*   **Literature records**: `measurement.series` is empty (`[]`) because raw data is not available from the publication. FE values go **only** in `descriptors`. The `measurement.processing` block documents how the original authors derived them.
+*   **Prohibited**: FE values must **never** appear in `measurement.series` — neither as `"measured_response"` (FE is not directly measured) nor as `"derived_signal"` (derived conclusions belong in descriptors, not measurement).
 
 ### Example 3: Simulated XAS
 ```json
