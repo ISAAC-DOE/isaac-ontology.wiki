@@ -71,12 +71,46 @@ Assets are external digital objects linked to the record. They ensure reproducib
 *   **Reduction Products**: URIs to full-resolution processed files (e.g., CSV, XDI) that are too large to embed.
 *   **Processing Recipes**: URIs to the specific code/workflow versions used to generate the record.
 
-## 7. Design Principles
+## 7. Record Validity Requirements
+
+An ISAAC record must satisfy three layers of validation before it can be persisted to the database. These rules are enforced by both the portal UI and the API.
+
+### 7.1 Schema Validation (Structural)
+The record must conform to the JSON Schema (`isaac_record_v1.json`). This enforces:
+*   All required fields are present (`record_id`, `record_type`, `record_domain`, `source_type`, `timestamps`).
+*   Field types are correct (strings, numbers, arrays, objects).
+*   Enum-constrained fields use values from the controlled vocabulary.
+*   `record_id` matches the ULID pattern (`^[0-9A-Z]{26}$`).
+*   Timestamps are valid ISO 8601 date-time strings — placeholder text is rejected.
+
+### 7.2 Vocabulary Validation (Semantic)
+Field values governed by the controlled vocabulary (e.g., `system.technique`, `links.rel`, `assets.content_role`) must match the wiki-sourced vocabulary exactly. Ad-hoc or free-text values are rejected.
+
+### 7.3 Integrity Validation (Scientific)
+Hard semantic rules that enforce what constitutes a valid scientific record:
+
+*   **Evidence records must contain at least one descriptor with a non-null value.** A record with all-null descriptor values is a template or facility description, not scientific evidence. Facility setup sheets, blank forms, and placeholder records are rejected at this stage.
+*   **Descriptor timestamps must be real.** Placeholder strings like `"PLACEHOLDER"` or `"TBD"` in `generated_utc` are rejected.
+
+### 7.4 What Is NOT a Valid Record
+
+The following are common patterns that fail validation:
+
+| Pattern | Why It Fails | What To Do Instead |
+| :--- | :--- | :--- |
+| **Facility setup template** (instruments, protocols, naming conventions, all descriptor values null) | No scientific claim is asserted — all descriptor values are null | Record actual measurement results with real descriptor values |
+| **Blank form** with placeholder timestamps | `generated_utc` is not a valid ISO 8601 timestamp | Fill in real timestamps when data is generated |
+| **Equipment inventory** (what instruments exist, where files are stored) | This is metadata about infrastructure, not interpreted scientific evidence | Store as facility documentation outside the record database |
+
+**Rule**: Every record in the ISAAC database must represent a discrete quantum of *interpreted scientific knowledge*. If you can remove all descriptors and the record still "makes sense," it is not an evidence record — it is documentation.
+
+## 8. Design Principles
 
 1.  **Semantic Stability**: The schema definition is versioned and immutable once published.
 2.  **Minimal Required Structure**: Optionality is maximized to prevent "schema fatigue," provided the core semantic contract is met.
 3.  **Extensibility**: New domains or techniques can be added without breaking existing parsers.
 4.  **Agentic Reasoning**: The structure prioritizes unambiguous key-value pairs and relationships over free-text descriptions, enabling autonomous agents to traverse the knowledge graph.
+5.  **No Empty Claims**: A record exists to assert scientific findings. Infrastructure descriptions, blank templates, and equipment inventories belong outside the record database.
 
 ## Controlled Vocabulary
 

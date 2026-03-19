@@ -175,6 +175,7 @@ To maintain integrity and performance, Descriptors **must not contain**:
 4.  **Free-Text Interpretations**: No unstructured paragraphs without a keyed value.
 5.  **Hardware Details**: No motor positions or valve states (metadata, not descriptors).
 6.  **Ungrounded Claims**: Encoding `edge_position = 8980 eV` without uncertainty or grounding is invalid.
+7.  **Null Values**: A descriptor with `"value": null` is not a scientific claim. The validator rejects evidence records where every descriptor has a null value. If measurements have not been performed yet, do not create the record until results are available.
 
 ## Controlled Vocabulary
 
