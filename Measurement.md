@@ -229,7 +229,7 @@ measurement.series.channels.role:
   values: [primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor]
 measurement.processing.type:
   description: "Type of data processing applied."
-  values: [background_corrected, averaged, calibrated, gc_fe_analysis, hplc_fe_analysis, gc_hplc_fe_analysis, nmr_fe_analysis, icpms_quantification]
+  values: [background_corrected, averaged, calibrated, gc_fe_analysis, hplc_fe_analysis, gc_hplc_fe_analysis, nmr_fe_analysis, icpms_quantification, averaged_normalized_spectrum, averaged_background_subtracted_normalized_spectrum, time_averaged_over_hold]
 measurement.qc.status:
   description: "Quality control status of the measurement."
   values: [valid, compromised, failed]
