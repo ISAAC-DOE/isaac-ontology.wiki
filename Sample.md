@@ -146,4 +146,10 @@ sample.sample_form:
 sample.electrode_type:
   description: "Type of electrode or substrate configuration."
   values: [GDE, thin_film, patterned_film, nanoparticle, foil, mesh, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate]
+sample.geometry:
+  description: "Canonical keys for the sample geometry object. Use these exact key names to ensure cross-record queryability."
+  values: [geometric_area_cm2, thickness_um, particle_size_nominal_nm, loading_mg_cm2]
+sample.composition:
+  description: "Canonical keys for the sample composition object. Domain-specific keys are allowed but these standard keys should be used when applicable."
+  values: [catalyst_loading_mg_cm2, Cu_pct, Au_pct, Ag_pct, Pt_pct]
 ```
