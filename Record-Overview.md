@@ -38,13 +38,12 @@ Answers: *Where did this knowledge originate?*
 
 ## 3. Core Entities
 
-Every record must describe *what* is being studied using at least one of the following entities:
+Every record must describe *what* is being studied and *how*:
 
-*   **Sample**: A material substance (e.g., powder, fluid, thin film).
-*   **Device**: A functional engineered object (e.g., electrode, battery cell, transistor).
-*   **System**: A complex assembly of interacting components (e.g., flow station, beamline endstation).
+*   **Sample**: The material being studied, including its identity, physical form, composition, and geometry (e.g., "Cu nanoparticles on GDE, 1.5 mg/cm2, 1 cm2 area"). Electrode and device properties (geometric area, catalyst loading, electrode type) are part of the Sample block — see `sample.geometry` and `sample.composition`.
+*   **System**: The hardware or software probing the sample (e.g., beamline endstation, potentiostat, DFT engine).
 
-**Constraint**: At least one entity block must be present. Ideally, they are composable (e.g., a Device implies a Sample). These entities exist independently of how the information was acquired.
+**Constraint**: The Sample block must be present for all evidence records. Device-level properties (electrode geometry, catalyst loading, device tracking IDs) belong in `sample.geometry`, `sample.composition`, and `sample.material.identifiers` — there is no separate Device block.
 
 ## 4. Content Blocks
 

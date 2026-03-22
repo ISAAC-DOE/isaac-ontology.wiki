@@ -51,14 +51,16 @@ Defines uniform loading or ratios specific to this realization.
 *   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
 
 ### 2.4 `sample.geometry`
-Defines macroscopic physical dimensions relevant to the measurement normalization.
+Defines macroscopic physical dimensions relevant to the measurement normalization. This includes electrode and device geometry — there is no separate Device block.
 
 *   **Allowed**:
-    *   `loading_mg_cm2`
-    *   `geometric_area_cm2`
-    *   `thickness_um`
-    *   `particle_size_nominal_nm`
+    *   `geometric_area_cm2` — Electrode or sample exposed area (used for current density normalization).
+    *   `loading_mg_cm2` — Catalyst or active material loading per unit area.
+    *   `thickness_um` — Film or layer thickness.
+    *   `particle_size_nominal_nm` — Nominal particle size.
 *   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
+
+> **Note**: Electrode type (GDE, RDE, etc.) should be captured in `sample.material.notes` or `sample.sample_form`. Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
 
 ## 3. Computational Samples
 
@@ -98,14 +100,15 @@ To maintain semantic clarity, the Sample block **must not contain**:
 }
 ```
 
-### Example 2: Experimental Catalyst Film
+### Example 2: Experimental Catalyst Film (Electrode)
 ```json
 "sample": {
   "material": {
-    "name": "Platinum on Carbon",
+    "name": "Pt/C on RDE",
     "formula": "Pt/C",
     "provenance": "commercial",
-    "notes": "TKK 40% wt standard catalyst."
+    "identifiers": [{"scheme": "internal", "value": "Dev-2025-PtC-005"}],
+    "notes": "40% Pt on Carbon. Commercial catalyst layer on RDE disk."
   },
   "sample_form": "film",
   "composition": {
@@ -117,6 +120,8 @@ To maintain semantic clarity, the Sample block **must not contain**:
   }
 }
 ```
+
+> **Migration Note**: Electrode and device properties (geometric area, catalyst loading, electrode type, device ID) are part of the Sample block. There is no separate `device` block in the schema. Device tracking IDs use `identifiers` with `scheme: "internal"`.
 
 ## Controlled Vocabulary
 
