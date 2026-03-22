@@ -44,11 +44,12 @@ Macroscopic state variables imposed on the system.
 
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
-*   **`reaction`**: (Enum) The intended reaction targeting.
-    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `None`, `Pt_oxidation`.
+*   **`reaction`**: (Enum) The intended electrochemical reaction.
+    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `N2RR`, `AOR` (alcohol oxidation), `FOR` (formic acid oxidation), `water_splitting`, `surface_oxidation`, `stripping_voltammetry`, `None`.
 *   **`cell_type`**: (Enum) The specific hardware rig body.
     *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`.
-*   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `open_circuit`, `mixed`.
+*   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
+    *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV).
 *   **`electrolyte`**: (Object) Canonical structured form:
     *   **`name`**: (String, Required) Chemical name of the electrolyte (e.g., "KHCO3", "HClO4").
     *   **`concentration_M`**: (Scalar, Required) Molar concentration.
@@ -64,6 +65,7 @@ For records involving electrochemical cells or half-cell simulations.
     *   *Constraint*: Must explicitly include either `reference_electrode` OR set `scale_is_converted: true`.
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
+*   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate for voltammetry techniques (CV, LSV). Essential for interpreting kinetic vs capacitive contributions.
 *   **`ir_compensation`**: (Object, Optional) iR compensation applied during measurement.
     *   **`method`**: (Enum) `none`, `automatic`, `manual`, `post_hoc`, `EIS_based`.
     *   **`percent`**: (Scalar) Percentage of iR compensation applied (e.g., 85).
@@ -127,14 +129,14 @@ To maintain semantic clarity, the Context block **must not contain**:
 
 ```yaml
 context.electrochemistry.reaction:
-  description: "Target chemical reaction."
-  values: [CO2RR, CORR, OER, HER, ORR, NRR, None, Pt_oxidation]
+  description: "Target electrochemical reaction."
+  values: [CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None]
 context.electrochemistry.cell_type:
   description: "The specific hardware rig body."
   values: [flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode]
 context.electrochemistry.control_mode:
   description: "Method of electrochemical control."
-  values: [potentiostatic, galvanostatic, open_circuit, mixed]
+  values: [potentiostatic, galvanostatic, potentiodynamic, open_circuit, mixed]
 context.electrochemistry.pH_basis:
   description: "Basis for the pH value."
   values: [measured, nominal, buffered_assumed]

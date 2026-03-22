@@ -93,9 +93,11 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - mass_spectrometry:  Mass spectrometry (general, including DEMS, RGA, etc.)
 ```
 
-#### Vibrational Spectroscopy
+#### Vibrational and Optical Spectroscopy
 ```yaml
 - FTIR:               Fourier-transform infrared spectroscopy (molecular bonding, surface adsorbates, in situ/operando)
+- Raman:              Raman spectroscopy (molecular vibrations, crystal structure, phase identification)
+- UV_Vis:             UV-Visible spectroscopy (electronic transitions, band gap, optical properties)
 ```
 
 **Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling cross-domain queries (e.g., "find all DFT and XAS records for Cu").
@@ -265,7 +267,7 @@ system.domain:
   values: [experimental, computational]
 system.technique:
   description: "Primary technique or computational method used to produce this record."
-  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR]
+  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR, Raman, UV_Vis]
 system.instrument.instrument_type:
   description: "Primary platform type."
   values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer]

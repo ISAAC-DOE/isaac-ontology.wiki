@@ -157,6 +157,33 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 }
 ```
 
+### 6.2 Electrochemical Performance Descriptor Names
+
+For electrochemical performance records, descriptor names **SHOULD** use the canonical keys below. Using standard names enables cross-record queries like "find all records with onset_potential < 0.9 V" without name normalization.
+
+| Key | Description | Canonical Unit |
+|-----|-------------|----------------|
+| `onset_potential` | Potential at which measurable current begins | `V_RHE` |
+| `half_wave_potential` | Potential at half the limiting current density | `V_RHE` |
+| `limiting_current_density` | Plateau current in mass-transport limited region | `mA/cm2` |
+| `steady_state_current_density` | Mean current density during potentiostatic hold | `mA/cm2` |
+| `tafel_slope` | Slope of log(j) vs overpotential in kinetic region | `mV/dec` |
+| `exchange_current_density` | Extrapolated current at zero overpotential | `mA/cm2` |
+| `mass_activity` | Current normalized by catalyst mass | `A/mg` or `A/mg_Pt` |
+| `specific_activity` | Current normalized by ECSA | `mA/cm2_ECSA` |
+| `ecsa` | Electrochemical surface area | `cm2` |
+| `roughness_factor` | ECSA / geometric area | `dimensionless` |
+| `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |
+| `overpotential` | Deviation from thermodynamic equilibrium potential | `V` |
+| `cell_voltage` | Full cell potential difference | `V` |
+| `energy_efficiency` | Product of voltage and Faradaic efficiency | `fraction` |
+| `turnover_frequency` | Catalytic cycles per active site per second | `1/s` |
+| `stability_retention_percent` | Current retained after duration (specify in definition) | `percent` |
+| `total_faradaic_efficiency` | Sum of all measured product FEs | `fraction` |
+| `partial_current_density.{product}` | Product-specific current density (FE x total j) | `mA/cm2` |
+
+**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
+
 ## 7. Descriptor Outputs and Versioning
 
 Descriptors are grouped into **Descriptor Outputs**.
@@ -189,6 +216,9 @@ descriptors.outputs.descriptors.source:
 descriptors.faradaic_efficiency_products:
   description: "Canonical product keys for faradaic_efficiency.{product} descriptors. Use molecular formula."
   values: [H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, total_C1, total_C2plus]
+descriptors.electrochemical_performance:
+  description: "Canonical descriptor names for electrochemical performance metrics."
+  values: [steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density]
 descriptors.theoretical_metric:
   description: "[In Silico] Key theoretical outcomes."
   values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]

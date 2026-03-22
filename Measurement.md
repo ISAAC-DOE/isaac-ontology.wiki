@@ -56,11 +56,13 @@ Each entry in `series` represents a coherent dataset and must contain:
 **Invariance Rule**: `measurement.series` must be invariant under reprocessing of the same raw data; changes in reduction parameters or algorithms create a new record, not a new series.
 
 ### 3.2 `measurement.processing`
-Describes the reduction level applied to transform raw data into the reported payload.
-*   **`type`**: (Enum) Processing type applied.
-    *   Spectroscopy/General: `background_corrected`, `averaged`, `calibrated`.
-    *   Electrochemistry: `gc_fe_analysis`, `hplc_fe_analysis`, `gc_hplc_fe_analysis`, `nmr_fe_analysis`, `icpms_quantification`.
+Describes the reduction steps applied to transform raw data into the reported payload.
+*   **`steps`**: (List<Enum>) Atomic processing steps applied, in order. Using atomic steps instead of compound strings avoids combinatorial explosion and enables precise querying (e.g., "find all records with iR_correction").
+    *   Spectroscopy: `background_correction`, `averaging`, `normalization`, `calibration`, `spectrum_merging`, `energy_alignment`, `broadening`.
+    *   Electrochemistry: `iR_correction`, `steady_state_extraction`, `gc_analysis`, `hplc_analysis`, `nmr_analysis`, `icpms_quantification`, `fe_calculation`.
 *   **`recipe_link`**: (Link) Pointer to the `processing_script` or `workflow_recipe` Asset.
+
+**Migration Note**: The former `processing.type` field used compound strings like `"averaged_background_subtracted_normalized_spectrum"`. New records should use `processing.steps` with atomic values instead. Existing records with `processing.type` remain valid but should be migrated.
 
 ### 3.3 `measurement.qc`
 Structured flags indicating the validity of the observation.
@@ -116,7 +118,7 @@ This asymmetry between laboratory and literature records is intentional: laborat
 ### Example 1: Experimental XAS
 ```json
 "measurement": {
-  "processing": { "type": "merged_and_calibrated" },
+  "processing": { "steps": ["spectrum_merging", "calibration"] },
   "series": [
     {
       "series_id": "merged_spectrum",
@@ -136,7 +138,7 @@ This asymmetry between laboratory and literature records is intentional: laborat
 ### Example 2: Electrochemistry Polarization
 ```json
 "measurement": {
-  "processing": { "type": "raw_export" },
+  "processing": { "steps": ["iR_correction"] },
   "series": [
     {
       "series_id": "cv_cycle_3",
@@ -157,7 +159,7 @@ This asymmetry between laboratory and literature records is intentional: laborat
 ```json
 "measurement": {
   "processing": {
-    "type": "gc_fe_analysis",
+    "steps": ["gc_analysis", "fe_calculation"],
     "recipe_link": { "rel": "processing_recipe", "target": "workflow://co2rr_fe_calculator/v3.0" }
   },
   "series": [
@@ -201,7 +203,7 @@ Faradaic efficiency values are **derived quantities** — calculated from raw GC
 ### Example 3: Simulated XAS
 ```json
 "measurement": {
-  "processing": { "type": "broadened_and_aligned" },
+  "processing": { "steps": ["broadening", "energy_alignment"] },
   "series": [
     {
       "series_id": "computed_k_edge",
@@ -227,9 +229,9 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 measurement.series.channels.role:
   description: "Semantic role of a data channel."
   values: [primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor]
-measurement.processing.type:
-  description: "Type of data processing applied."
-  values: [background_corrected, averaged, calibrated, gc_fe_analysis, hplc_fe_analysis, gc_hplc_fe_analysis, nmr_fe_analysis, icpms_quantification, averaged_normalized_spectrum, averaged_background_subtracted_normalized_spectrum, time_averaged_over_hold]
+measurement.processing.steps:
+  description: "Atomic processing steps applied to transform raw data. Use a list of steps instead of compound strings."
+  values: [background_correction, averaging, normalization, calibration, iR_correction, steady_state_extraction, gc_analysis, hplc_analysis, nmr_analysis, icpms_quantification, fe_calculation, spectrum_merging, energy_alignment, broadening]
 measurement.qc.status:
   description: "Quality control status of the measurement."
   values: [valid, compromised, failed]

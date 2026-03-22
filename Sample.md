@@ -43,14 +43,22 @@ Defines the physical or logical manifestation of the specimen.
 *   **Consistency Rule**: `sample.sample_form` must be logically compatible with `system.domain`. Incompatible combinations (e.g., `slab_model` with `system.domain = experimental`) are invalid.
 *   **Constraint**: If `system.domain = computational`, `sample_form` must be one of `slab_model`, `cluster_model`, or `unit_cell`.
 
-### 2.3 `sample.composition` (Realization-Level)
+### 2.3 `sample.electrode_type` (Optional)
+Defines the electrode or substrate configuration when the sample is part of an electrochemical device.
+
+*   **Type**: Enum (Optional).
+*   **Values**: `GDE`, `thin_film`, `patterned_film`, `nanoparticle`, `foil`, `mesh`, `RDE`, `RRDE`, `pellet`, `single_crystal`, `MEA`, `flow_field_plate`.
+*   **Distinction from `sample_form`**: `sample_form` describes the material morphology (e.g., `film`), while `electrode_type` describes the functional electrode assembly (e.g., `GDE`). A catalyst `film` can be on a `GDE` or an `RDE`.
+*   **Note**: Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
+
+### 2.4 `sample.composition` (Realization-Level)
 Defines uniform loading or ratios specific to this realization.
 
 *   **Structure**: `composition` is a flat object containing scalar, unit-qualified fields (e.g., `loading_wt_percent`).
 *   **Rule**: `composition` describes material ratios or loadings; `geometry` describes physical dimensions or normalization areas. No field may appear in both.
 *   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
 
-### 2.4 `sample.geometry`
+### 2.5 `sample.geometry`
 Defines macroscopic physical dimensions relevant to the measurement normalization. This includes electrode and device geometry — there is no separate Device block.
 
 *   **Allowed**:
@@ -131,8 +139,11 @@ sample.material.identifiers.scheme:
   values: [doi, inchi, cas, materials_project, internal]
 sample.material.provenance:
   description: "Origin of the material intent."
-  values: [commercial, synthesized, theoretical, literature, natural]
+  values: [commercial, synthesized, fabricated, theoretical, literature, natural]
 sample.sample_form:
   description: "Physical realization of the sample."
-  values: [powder, pellet, film, monolith, liquid, gas, single_crystal, slab_model, cluster_model, unit_cell, fluids]
+  values: [powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids]
+sample.electrode_type:
+  description: "Type of electrode or substrate configuration."
+  values: [GDE, thin_film, patterned_film, nanoparticle, foil, mesh, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate]
 ```
