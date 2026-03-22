@@ -1,4 +1,4 @@
-# Links Definition v1.0
+# Links Definition v1.05
 
 ## 1. Definition and Scope
 
@@ -27,7 +27,7 @@ Each entry in the `links` list must contain the following fields.
 
 ### 2.3 Rules and Prohibitions
 1.  **Uniqueness**: The tuple `(rel, target, basis)` must be unique within a record.
-2.  **No Free-Text Relations**: `rel` and `basis` must match the v1.0 vocabulary exactly.
+2.  **No Free-Text Relations**: `rel` and `basis` must match the v1.05 vocabulary exactly.
 3.  **No Embedded Values**: Do not duplicate descriptors or values inside the link object.
 4.  **No Asset Linking**: Use the **Assets Block** for files. Links are strictly for Record IDs.
 
@@ -64,7 +64,7 @@ This vocabulary is **closed** in v1.0. Semantic extensions require a schema vers
 
 The `basis` field provides the categorical *reason* for the link. It is strictly controlled to allow filtering. If a specific basis is missing, use `unspecified`.
 
-**Permitted Values (v1.0)**:
+**Permitted Values (v1.05)**:
 *   `same_absorber_edge`
 *   `matched_operating_conditions`
 *   `shared_reference_state`
@@ -78,7 +78,7 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 *   `unspecified`
 
 **Usage Rules for `unspecified`**:
-*   *Definition*: The author asserts relevance but cannot (or chooses not to) formally justify the linkage in v1.0 terms.
+*   *Definition*: The author asserts relevance but cannot (or chooses not to) formally justify the linkage in v1.05 terms.
 *   *Constraint*: `unspecified` must **not** be used for `derived_from` or `calibration_of` relations (those require a concrete basis).
 
 **Prohibition**: Free-text basis strings are invalid.

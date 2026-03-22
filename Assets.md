@@ -1,4 +1,4 @@
-# Assets Definition v1.0
+# Assets Definition v1.05
 
 ## 1. Role and Scope
 

@@ -1,4 +1,4 @@
-# Measurement Definition v1.0
+# Measurement Definition v1.05
 
 ## 1. Definition
 
@@ -40,7 +40,7 @@ Each entry in `series` represents a coherent dataset and must contain:
 
 *   **`series_id`**: (String, Required) Unique identifier for this data series.
 *   **`independent_variables`**: (List<Object>, Required) Defines the domain.
-    *   *Constraint*: v1.0 recommends exactly one, but allows multiple. Order is meaningful (primary axis first).
+    *   *Constraint*: v1.05 recommends exactly one, but allows multiple. Order is meaningful (primary axis first).
     *   `name`: (String) e.g., "energy", "time".
     *   `unit`: (String) e.g., "eV", "s".
     *   *Example (2D)*: `[{"name": "energy", "unit": "eV"}, {"name": "delay", "unit": "ps"}]` for time-resolved spectra.
@@ -51,7 +51,7 @@ Each entry in `series` represents a coherent dataset and must contain:
     *   `role`: (Enum) **Closed Vocabulary** (see Section 4).
     *   **`values`**: (List<Number>, Optional) The curated data vector.
 
-**Unit Rule**: `unit` values must come from a shared unit vocabulary. Enforcement may be soft in v1.0, but hard in v1.x. Free-text units remain semantically invalid even if temporarily tolerated. Unit strings are semantic identifiers, not display labels.
+**Unit Rule**: `unit` values must come from a shared unit vocabulary. Enforcement may be soft in v1.05, but hard in v1.x. Free-text units remain semantically invalid even if temporarily tolerated. Unit strings are semantic identifiers, not display labels.
 
 **Invariance Rule**: `measurement.series` must be invariant under reprocessing of the same raw data; changes in reduction parameters or algorithms create a new record, not a new series.
 
@@ -70,7 +70,7 @@ Structured flags indicating the validity of the observation.
     1.  **Measurement-level**: Global validity of the entire block.
     2.  **Series-level**: Validity of one observable series.
     3.  **Channel-level**: Validity of a specific signal channel.
-*   **Note**: QC attachment levels are conceptual, not structural; v1.0 does not require separate QC objects per channel or series.
+*   **Note**: QC attachment levels are conceptual, not structural; v1.05 does not require separate QC objects per channel or series.
 *   **Precedence Rule**: Channel QC overrides Series QC, which overrides Measurement QC.
 
 ## 4. Controlled Vocabulary: Channel Roles

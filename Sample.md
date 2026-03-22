@@ -1,4 +1,4 @@
-# Sample Definition v1.0
+# Sample Definition v1.05
 
 ## 1. Definition and Scope
 
