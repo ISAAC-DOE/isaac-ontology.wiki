@@ -103,7 +103,22 @@ The following are common patterns that fail validation:
 
 **Rule**: Every record in the ISAAC database must represent a discrete quantum of *interpreted scientific knowledge*. If you can remove all descriptors and the record still "makes sense," it is not an evidence record — it is documentation.
 
-## 8. Design Principles
+## 8. Record Types
+
+### Evidence
+The default record type. Represents a completed measurement, calculation, or extraction that has produced scientific claims (descriptors). **Must** contain a `descriptors` block with at least one non-null value.
+
+### Intent
+A planned measurement, calculation, or synthesis that has **not yet been executed**. Intent records specify the full experimental or computational setup (sample, system, context, computation method) without descriptors. They enable pre-registration of computational experiments, calculation request queues, and reproducibility auditing.
+
+**Validation**: Intent records may omit the `descriptors` block entirely. If descriptors are present, they represent target values or expected ranges, not measured results. See [[Record Type Intent]] for lifecycle details, agent reasoning contracts, and examples.
+
+**Lifecycle**: An intent record produces an evidence record linked via `links.rel = "derived_from"`. Both records are immutable — the intent captures what was planned, the evidence captures what was obtained.
+
+### Synthesis
+A record that aggregates or synthesizes information from multiple primary records into a higher-level conclusion. (Documentation forthcoming.)
+
+## 9. Design Principles
 
 1.  **Semantic Stability**: The schema definition is versioned and immutable once published.
 2.  **Minimal Required Structure**: Optionality is maximized to prevent "schema fatigue," provided the core semantic contract is met.

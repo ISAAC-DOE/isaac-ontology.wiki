@@ -89,7 +89,28 @@ The Computation block mirrors the **Measurement** block structure:
 *   Computation describes how numerical evidence is produced; `record_domain="simulation"` describes what type of scientific evidence the record represents.
 *   **Comparison**: The act of comparing Computation to Measurement generates a **Similarity Descriptor** (e.g., `cosine_similarity`), which lives in the descriptor list, linking the two.
 
-## 7. Versioning and Status
+## 7. DFT Method Specification (v0.2)
 
-**This Computation model is v0.1 and intentionally conservative.**
-It is designed to seed structured discussion with theory collaborators and will evolve based on expert feedback.
+As of v0.2, the JSON schema defines structured properties within the `computation` block for DFT and electrochemical simulation workflows. These include:
+
+- **`computation.method`** — Theory level: functional, basis, cutoff, k-points, spin, dispersion
+- **`computation.slab_model`** — Surface slab parameters: supercell, layers, vacuum, lattice constant
+- **`computation.potential_method`** — Electrochemical potential treatment: vacuum, CHE, implicit solvent, fixed NELECT, grand canonical, constant potential
+- **`computation.output_quantity`** — What thermodynamic quantity is reported and which corrections are applied (ZPE, entropy, grand canonical, etc.)
+- **`computation.transition_state`** — NEB/dimer parameters for barrier calculations
+
+All sub-blocks are optional. The computation block remains permissive (no `additionalProperties: false`), so existing records are unaffected.
+
+**See the full specification**: [[Computation DFT Method Specification]]
+
+### Critical Field: `output_quantity`
+
+The `output_quantity.quantity` enum distinguishes between raw DFT energies (`activation_energy_raw`), CHE-corrected free energies (`delta_G_CHE`), and grand canonical free energies (`delta_G_grand_canonical`). The `corrections_applied` boolean flags declare which corrections are included.
+
+**Agent reasoning contract**: Two activation barrier descriptors from different records can only be compared if their `computation.output_quantity.quantity` values match. A raw DFT barrier is **not** equivalent to a grand canonical free energy barrier — even on the same slab at the same nominal potential. Differences of 0.3–0.7 eV have been observed between these quantities (see PR #4 for the motivating case study).
+
+## 8. Versioning and Status
+
+**This Computation model is v0.2.**
+- v0.1 (initial): Intentionally conservative bare object. Declared methods, payloads, asset references.
+- v0.2 (current): Structured DFT method specification with potential_method and output_quantity vocabularies. Backward compatible with v0.1 records.
