@@ -204,6 +204,10 @@ To maintain integrity and performance, Descriptors **must not contain**:
 6.  **Ungrounded Claims**: Encoding `edge_position = 8980 eV` without uncertainty or grounding is invalid.
 7.  **Null Values**: A descriptor with `"value": null` is not a scientific claim. The validator rejects evidence records where every descriptor has a null value. If measurements have not been performed yet, do not create the record until results are available.
 
+**Note on intent records**: Records with `record_type = "intent"` may omit the `descriptors` block entirely, since no measurement or calculation has been performed. The schema enforces descriptors only for `record_type = "evidence"`.
+
+**Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity.quantity`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
+
 ## Controlled Vocabulary
 
 ```yaml

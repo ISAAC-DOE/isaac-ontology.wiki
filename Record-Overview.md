@@ -111,9 +111,11 @@ The default record type. Represents a completed measurement, calculation, or ext
 ### Intent
 A planned measurement, calculation, or synthesis that has **not yet been executed**. Intent records specify the full experimental or computational setup (sample, system, context, computation method) without descriptors. They enable pre-registration of computational experiments, calculation request queues, and reproducibility auditing.
 
-**Validation**: Intent records may omit the `descriptors` block entirely. If descriptors are present, they represent target values or expected ranges, not measured results. See [[Record Type Intent]] for lifecycle details, agent reasoning contracts, and examples.
+**Validation**: Intent records may omit the `descriptors` block entirely. If descriptors are present, they represent target values or expected ranges, not measured results.
 
-**Lifecycle**: An intent record produces an evidence record linked via `links.rel = "derived_from"`. Both records are immutable — the intent captures what was planned, the evidence captures what was obtained.
+**Lifecycle**: An intent record produces an evidence record linked via `links.rel = "derived_from"`. Both records are immutable — the intent captures what was planned, the evidence captures what was obtained. If the plan is revised before execution, a new intent record is created and linked to the original via `links.rel = "follows"`.
+
+**Agent reasoning contract**: Never treat descriptor values on intent records as established facts. Filter by `record_type` when aggregating descriptors — exclude `"intent"` from statistical analyses. Compare intent and evidence computation blocks to detect methodology drift.
 
 ### Synthesis
 A record that aggregates or synthesizes information from multiple primary records into a higher-level conclusion. (Documentation forthcoming.)

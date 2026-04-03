@@ -67,6 +67,7 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 **Permitted Values (v1.05)**:
 *   `same_absorber_edge`
 *   `matched_operating_conditions`
+*   `matched_computational_method`
 *   `shared_reference_state`
 *   `same_workflow_version`
 *   `identical_geometry`
@@ -115,6 +116,31 @@ The `basis` field provides the categorical *reason* for the link. It is strictly
 ]
 ```
 
+### Example 3: Intent-to-Evidence Lifecycle
+When a calculation specified in an intent record is executed, the resulting evidence record links back:
+```json
+"links": [
+  {
+    "rel": "derived_from",
+    "target": "01JRGDFTINTENT0OCCONEB0001",
+    "basis": "matched_computational_method",
+    "notes": "Evidence produced by executing the CI-NEB calculation specified in the intent record."
+  }
+]
+```
+
+If the plan is revised before execution, the revised intent links to the original:
+```json
+"links": [
+  {
+    "rel": "follows",
+    "target": "01JRGDFTINTENT0OCCONEB0001",
+    "basis": "unspecified",
+    "notes": "Revised plan: changed k-points from 1x1x1 to 5x3x1."
+  }
+]
+```
+
 ## 7. Design Principles
 
 1.  **Links Connect Evidence, Not Meaning**: Use Links to build the graph; use Descriptors to interpret the nodes.
@@ -129,5 +155,5 @@ links.rel:
   values: [derived_from, intended_comparison_target, calibration_of, same_sample_as, replica_of, follows, validates, invalidates]
 links.basis:
   description: "Categorical justification for a link relationship."
-  values: [same_absorber_edge, matched_operating_conditions, shared_reference_state, same_workflow_version, identical_geometry, analysis_pipeline_output, replicate_preparation, same_sample_id, shared_analysis_method, shared_material_batch, unspecified]
+  values: [same_absorber_edge, matched_operating_conditions, matched_computational_method, shared_reference_state, same_workflow_version, identical_geometry, analysis_pipeline_output, replicate_preparation, same_sample_id, shared_analysis_method, shared_material_batch, unspecified]
 ```

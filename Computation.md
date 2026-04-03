@@ -1,4 +1,4 @@
-# Computation Block Definition (v0.1)
+# Computation Block Definition
 
 ## 1. Purpose and Scope
 
@@ -89,28 +89,95 @@ The Computation block mirrors the **Measurement** block structure:
 *   Computation describes how numerical evidence is produced; `record_domain="simulation"` describes what type of scientific evidence the record represents.
 *   **Comparison**: The act of comparing Computation to Measurement generates a **Similarity Descriptor** (e.g., `cosine_similarity`), which lives in the descriptor list, linking the two.
 
-## 7. DFT Method Specification (v0.2)
+## 7. DFT and Electrochemical Method Specification
 
-As of v0.2, the JSON schema defines structured properties within the `computation` block for DFT and electrochemical simulation workflows. These include:
+The JSON schema defines structured properties within the `computation` block for DFT and electrochemical simulation workflows. All sub-blocks are optional and the computation block remains permissive (no `additionalProperties: false`), so existing records are unaffected.
 
-- **`computation.method`** — Theory level: functional, basis, cutoff, k-points, spin, dispersion
-- **`computation.slab_model`** — Surface slab parameters: supercell, layers, vacuum, lattice constant
-- **`computation.potential_method`** — Electrochemical potential treatment: vacuum, CHE, implicit solvent, fixed NELECT, grand canonical, constant potential
-- **`computation.output_quantity`** — What thermodynamic quantity is reported and which corrections are applied (ZPE, entropy, grand canonical, etc.)
-- **`computation.transition_state`** — NEB/dimer parameters for barrier calculations
+### 7.1 `computation.method`
 
-All sub-blocks are optional. The computation block remains permissive (no `additionalProperties: false`), so existing records are unaffected.
+Declares the core electronic structure settings. Must minimally specify the method family and functional.
 
-**See the full specification**: [[Computation DFT Method Specification]]
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `family` | enum | `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD`, `classical_MD`, `CHE`, `microkinetic`, `machine_learning`, `semi_empirical` |
+| `functional_class` | enum | `LDA`, `GGA`, `meta_GGA`, `hybrid`, `double_hybrid`, `RPA` |
+| `functional_name` | string | Specific functional (e.g., `PBE`, `RPBE`, `BEEF-vdW`, `HSE06`) |
+| `basis_type` | enum | `planewave`, `LCAO`, `real_space`, `mixed` |
+| `pseudopotential` | string | `PAW`, `ultrasoft`, `norm_conserving`, `GBRV`, `SG15` |
+| `cutoff_eV` | number | Planewave kinetic energy cutoff |
+| `spin_treatment` | enum | `none`, `collinear`, `noncollinear`, `SOC` |
+| `dispersion` | enum | `none`, `D2`, `D3`, `D3BJ`, `TS`, `MBD`, `dDsC`, `vdW_DF`, `vdW_DF2`, `rVV10` |
+| `kpoints` | string | Brillouin zone sampling (e.g., `"3x3x1 Monkhorst-Pack"`, `"Gamma-only"`) |
+| `smearing` | object | `method` (enum: `Gaussian`, `Methfessel-Paxton`, `Fermi-Dirac`, `tetrahedron`, `cold`) + `width_eV` |
+| `convergence` | object | `energy_eV`, `force_eV_per_A`, `stress_kbar` |
 
-### Critical Field: `output_quantity`
+**Boundary with Context**: If changing a parameter would change the physical system (solvation, temperature, potential), it belongs in Context. If it is a numerical choice for the same physical system (functional, cutoff, k-points), it belongs in `computation.method`. See the Context page, Section 3.5 for the full boundary definition.
 
-The `output_quantity.quantity` enum distinguishes between raw DFT energies (`activation_energy_raw`), CHE-corrected free energies (`delta_G_CHE`), and grand canonical free energies (`delta_G_grand_canonical`). The `corrections_applied` boolean flags declare which corrections are included.
+### 7.2 `computation.slab_model`
 
-**Agent reasoning contract**: Two activation barrier descriptors from different records can only be compared if their `computation.output_quantity.quantity` values match. A raw DFT barrier is **not** equivalent to a grand canonical free energy barrier — even on the same slab at the same nominal potential. Differences of 0.3–0.7 eV have been observed between these quantities (see PR #4 for the motivating case study).
+Parameters specific to periodic surface slab calculations. Only relevant when `sample.sample_form = "slab_model"`.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `surface_facet` | string | e.g., `"111"`, `"100"`, `"211"` |
+| `supercell` | string | e.g., `"4x4"`, `"4x3"` |
+| `layers` | integer | Number of atomic layers |
+| `fixed_layers` | string | e.g., `"bottom 2"` |
+| `vacuum_A` | number | Vacuum thickness in Angstroms |
+| `lattice_constant_A` | number | In-plane lattice parameter |
+| `dipole_correction` | boolean | Whether dipole correction is applied |
+
+### 7.3 `computation.potential_method`
+
+How the electrochemical potential is treated. This is the single most important field for valid comparison between electrochemical DFT studies.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `type` | enum | See vocabulary below |
+| `target_potential_V_SHE` | number | Target electrode potential vs SHE |
+| `SHE_work_function_eV` | number | Assumed SHE work function (typically 4.4–4.8 eV) |
+| `solvent_model` | string | e.g., `VASPsol`, `GLSSA13`, `CANDLE` |
+| `dielectric_constant` | number | Solvent dielectric constant |
+
+**Potential method vocabulary**:
+
+| Value | Description | Electron count |
+| :--- | :--- | :--- |
+| `vacuum` | No solvent, no potential | Fixed |
+| `CHE` | Computational Hydrogen Electrode (post-processing only) | Fixed |
+| `implicit_solvent_PZC` | Implicit solvent at potential of zero charge | Fixed |
+| `fixed_NELECT` | Fixed electron count approximation to target potential | Fixed (user-chosen) |
+| `grand_canonical` | Duan method: NELECT optimized at target potential | Variable (optimized) |
+| `constant_potential` | Self-consistent constant-potential method (e.g., SJM) | Variable (self-consistent) |
+| `joint_DFT` | Joint density functional theory (e.g., JDFTx) | Variable |
+
+### 7.4 `computation.output_quantity`
+
+Specifies what thermodynamic quantity the descriptors represent and which corrections are applied. **This field prevents invalid comparisons between records computed at different levels of theory.**
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `quantity` | enum | `E_DFT`, `E_DFT_plus_ZPE`, `delta_E`, `delta_G_CHE`, `delta_G_grand_canonical`, `activation_energy_raw`, `activation_energy_ZPE`, `activation_free_energy` |
+| `corrections_applied` | object | Boolean flags: `zero_point_energy`, `entropy`, `thermal`, `solvation`, `dispersion`, `grand_canonical`, `PCET` |
+
+**Agent reasoning contract**: Two activation barrier descriptors from different records can only be compared if their `computation.output_quantity.quantity` values match. A raw DFT barrier (`activation_energy_raw`) is **not** equivalent to a grand canonical free energy barrier (`activation_free_energy`) — even on the same slab at the same nominal potential. Differences of 0.3–0.7 eV have been observed between these quantities.
+
+### 7.5 `computation.transition_state`
+
+Parameters for transition state search calculations. Only relevant for barrier calculations.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `method` | enum | `NEB`, `CI-NEB`, `dimer`, `string`, `IRC`, `growing_string` |
+| `images` | integer | Number of NEB images |
+| `reaction` | string | e.g., `"CO* + CO* → OCCO*"` |
+| `n_electrons_transferred` | integer | 0 for chemical steps, 1+ for PCET steps |
+
+### 7.6 Intent Records and the Computation Block
+
+For `record_type = "intent"`, the computation block declares the **planned** method and output quantity. No payload vectors or descriptors are expected. When the calculation is executed, the resulting `record_type = "evidence"` record should replicate the computation block from the intent and add descriptors. An agent can compare the two computation blocks to detect methodology drift between plan and execution.
 
 ## 8. Versioning and Status
 
-**This Computation model is v0.2.**
-- v0.1 (initial): Intentionally conservative bare object. Declared methods, payloads, asset references.
-- v0.2 (current): Structured DFT method specification with potential_method and output_quantity vocabularies. Backward compatible with v0.1 records.
+*   v0.1 (initial): Intentionally conservative bare object. Declared methods, payloads, asset references.
+*   v0.2 (current): Structured DFT method specification with `potential_method` and `output_quantity` vocabularies. Backward compatible with v0.1 records.
