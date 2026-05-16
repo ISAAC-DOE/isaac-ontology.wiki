@@ -46,9 +46,15 @@ The class is a controlled enum. The product/species is from the products enum. *
 
 ### Products enum (suffix after `.`)
 
-`H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `HCOO`, `HCOOH`, `CH3OH`, `C2H5OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C2H4O`, `allyl_alcohol`, `acetate`, `glycolate`, `glyoxal`, `N2`, `NH3`, `urea`, `O2`
+**Single species:** `H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `HCOO`, `HCOOH`, `CH3OH`, `C2H5OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C2H4O`, `allyl_alcohol`, `acetate`, `glycolate`, `glyoxal`, `N2`, `NH3`, `urea`, `O2`
 
-For DFT records: `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
+**Product classes (use when the paper reports a sum, not per-species values):**
+- `C2plus` — all products with two or more carbons (ethylene + ethanol + acetate + propanol + …); use when a paper reports total liquid-product or total C2+ partial current density and does not break it down per species.
+- `C3plus` — all products with three or more carbons (n-propanol + allyl alcohol + acetone + …); use the same way.
+
+These two are intentionally written as one token without an underscore (`C2plus`, not `C2_plus`) so they parse cleanly as a single product-code suffix. Reserve them for genuinely category-level measurements — if a paper does report individual species, store those per-species and let the analysis layer sum.
+
+**DFT intermediates:** `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
 
 For XANES/XPS: the absorber atom symbol (`Cu`, `Bi`, `Ag`) or `_BOB`/`_BOI` style suffix is **not allowed** — separate records for separate samples.
 
