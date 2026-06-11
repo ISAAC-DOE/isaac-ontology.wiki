@@ -46,19 +46,59 @@ The class is a controlled enum. The product/species is from the products enum. *
 
 ### Products enum (suffix after `.`)
 
-**Single species:** `H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `HCOO`, `HCOOH`, `CH3OH`, `C2H5OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C2H4O`, `allyl_alcohol`, `acetate`, `glycolate`, `glyoxal`, `N2`, `NH3`, `urea`, `O2`
+**Canonical tokens are formula-style** (Decision B, 2026-06-11). Single species use molecular formulas; class tokens cover category-level measurements; two trivial names are pragmatic exceptions where no practical formula exists.
 
-**Product classes (use when the paper reports a sum, not per-species values):**
-- `C2plus` — all products with two or more carbons (ethylene + ethanol + acetate + propanol + …); use when a paper reports total liquid-product or total C2+ partial current density and does not break it down per species.
-- `C3plus` — all products with three or more carbons (n-propanol + allyl alcohol + acetone + …); use the same way.
+**Single species:** `H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `C3H6`, `HCOO`, `CH3COO`, `C2H5OH`, `CH3OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C3H5OH`, `NH3`, `CH3NH2`
 
-These two are intentionally written as one token without an underscore (`C2plus`, not `C2_plus`) so they parse cleanly as a single product-code suffix. Reserve them for genuinely category-level measurements — if a paper does report individual species, store those per-species and let the analysis layer sum.
+**Class tokens (sum-level measurements only):**
+- `C1` — all single-carbon products
+- `C1plus` — all carbon-containing products (i.e., total CO2RR/CORR-attributed current, excludes H2)
+- `C2plus` — all products with two or more carbons
+- `C3plus` — all products with three or more carbons
+- `C2plus_alcohols` — C2+ alcohols subset
+
+**Pragmatic exceptions (trivial names):** `urea`, `lactate`
+
+**Deprecated aliases — REJECTED by the validator** (the error message names the replacement):
+
+| Deprecated | Canonical |
+|---|---|
+| `HCOOH` | `HCOO` |
+| `acetate`, `CH3COOH` | `CH3COO` |
+| `n_propanol`, `1_propanol`, `C3H7OH` | `n_C3H7OH` |
+| `allyl_alcohol` | `C3H5OH` |
+| `acetaldehyde` | `CH3CHO` |
+| `lactic_acid` | `lactate` |
+| `total_C1` | `C1` |
+| `total_C2plus` | `C2plus` |
+| `C2plus_alcohol` | `C2plus_alcohols` |
+
+All 1,580 records in the production database were migrated to canonical tokens on 2026-06-11.
 
 **DFT intermediates:** `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
 
-For XANES/XPS: the absorber atom symbol (`Cu`, `Bi`, `Ag`) or `_BOB`/`_BOI` style suffix is **not allowed** — separate records for separate samples.
+## Unit grammar (Decision A, 2026-06-11)
 
-## Unit controlled vocabulary
+**Slash-form is canonical**: `mA/cm2`, `V_RHE`, `umol/cm2/h`, `mmol/s/cm2`, `mol/L`, `eV`, `fraction`, `percent`, `dimensionless`, `arb`, `angstrom^-1`. The full canonical list lives in `data/vocabulary.json` (sections `units.electrochemistry`, `units.spectroscopy`, `units.computation`, `units.general`) — that file is the machine source of truth; this page is documentation.
+
+**Deprecated spellings — REJECTED by the validator:**
+
+| Deprecated | Canonical |
+|---|---|
+| `mA_cm-2`, `mA_cm2`, `mA cm-2` | `mA/cm2` |
+| `V_vs_RHE` | `V_RHE` |
+| `V_vs_SHE` | `V_SHE` |
+| `umol_cm-2_h-1`, `umol_h-1_cm-2` | `umol/cm2/h` |
+| `mmol_s-1_cm-2` | `mmol/s/cm2` |
+| `mol_L-1` | `mol/L` |
+| `%` | `percent` |
+| `Å⁻¹` (non-ASCII) | `angstrom^-1` |
+| `unitless`, `none` | `dimensionless` |
+| `arbitrary_units` | `arb` |
+
+FE values are **fractions (0–1)**, never percent. `percent` remains canonical only for quantities defined in percent (e.g. `stability_retention_percent`).
+
+## Unit controlled vocabulary (extended reference)
 
 Canonical units only. Validator warns if the unit string is not in this list.
 
