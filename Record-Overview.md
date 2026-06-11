@@ -53,7 +53,7 @@ The scientific evidence is contained within three logically distinct but composa
 *   **Computation**: Parameters and outputs from numerical simulations (used by Computation source).
 *   **Literature**: Bibliographic metadata and extraction context (used by Literature source).
 
-Multiple blocks may coexist. For example, a record might contain a **Literature** block (citation) and a **Measurement** block (the data extracted from that paper).
+Multiple blocks may coexist. For example, a literature-derived record contains an **Assets** entry with `citation` metadata (there is NO top-level Literature block — the validator rejects it) alongside a **Descriptors** block carrying the claims extracted from that paper.
 
 ## 5. Descriptors
 
