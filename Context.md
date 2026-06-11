@@ -173,7 +173,7 @@ context.transport.flow_mode:
 | Slot | Field | Rule |
 |---|---|---|
 | PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
-| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution matters: Ag/AgCl spans 0.197–0.235 V vs SHE depending on KCl concentration. |
+| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
 | DERIVED | `potential_vs_RHE` {value_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null ONLY with an explicit `not_*` rhe_basis — records can never silently fall off the potential axis. |
 
 ### Trust tiers (`rhe_basis`)
