@@ -198,7 +198,8 @@ Faradaic efficiency values are **derived quantities** — calculated from raw GC
 
 *   **Laboratory records**: `measurement.series` contains raw observables only (current vs time, GC concentrations in ppm, HPLC peak areas). FE values go **only** in `descriptors`.
 *   **Literature records**: `measurement.series` is empty (`[]`) because raw data is not available from the publication. FE values go **only** in `descriptors`. The `measurement.processing` block documents how the original authors derived them.
-*   **Prohibited**: FE values must **never** appear in `measurement.series` — neither as `"measured_response"` (FE is not directly measured) nor as `"derived_signal"` (derived conclusions belong in descriptors, not measurement).
+*   **FE traces (ADR-001, 2026-06-13)**: a multi-point FE-vs-time or FE-vs-potential trace MAY be stored in `measurement.series`, but the channel role MUST be `"derived_signal"` (never `"measured_response"` — FE is not directly measured), channel names MUST use canonical product tokens (`faradaic_efficiency.C2H4`), and the steady-state/representative FE value MUST still appear as a descriptor (the queryable claim).
+*   **Prohibited**: a single-point series channel duplicating an FE descriptor.
 
 ### Example 3: Simulated XAS
 ```json

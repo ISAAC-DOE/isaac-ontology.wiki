@@ -57,12 +57,12 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
-*   **`reference_electrode`**: (String/Enum) The physical reference used (e.g., "Ag/AgCl", "Hg/HgO").
+*   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The thermodynamic scale of reported potentials (e.g., `RHE`, `SHE`).
 *   **`scale_is_converted`**: (Boolean) Flag indicating if the potential was converted from the physical reference.
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
     *   *Constraint*: Invalid without `potential_scale`.
-    *   *Constraint*: Must explicitly include either `reference_electrode` OR set `scale_is_converted: true`.
+    *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
 *   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate for voltammetry techniques (CV, LSV). Essential for interpreting kinetic vs capacitive contributions.
@@ -203,3 +203,8 @@ Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 | `actual_iR_corrected_potential_V_vs_RHE` | `potential_vs_RHE` with `ir_corrected: "yes"` |
 
 Descriptor potentials declare scale by unit token only: `V_RHE`, `V_SHE`, `V_ref` (requires the reference_electrode block), `V_cell` (full-cell, never on the RHE axis).
+
+
+## cell_type = cell BODY; wiring is electrode_configuration (ADR-001, 2026-06-13)
+
+`cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only as deprecated-accepted while legacy records are mapped to their actual cell bodies.

@@ -68,7 +68,7 @@ Defines macroscopic physical dimensions relevant to the measurement normalizatio
     *   `particle_size_nominal_nm` — Nominal particle size.
 *   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
 
-> **Note**: Electrode type (GDE, RDE, etc.) should be captured in `sample.material.notes` or `sample.sample_form`. Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
+> **Note**: Electrode assembly type (GDE, RDE, MEA, foil...) has exactly ONE home: `sample.electrode_type`. Morphology (powder, film, nanoparticle...) is `sample.sample_form`. Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
 
 ## 3. Computational Samples
 

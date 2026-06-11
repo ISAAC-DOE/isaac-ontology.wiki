@@ -43,7 +43,7 @@ Every record must describe *what* is being studied and *how*:
 *   **Sample**: The material being studied, including its identity, physical form, composition, and geometry (e.g., "Cu nanoparticles on GDE, 1.5 mg/cm2, 1 cm2 area"). Electrode and device properties (geometric area, catalyst loading, electrode type) are part of the Sample block — see `sample.geometry` and `sample.composition`.
 *   **System**: The hardware or software probing the sample (e.g., beamline endstation, potentiostat, DFT engine).
 
-**Constraint**: The Sample block must be present for all evidence records. Device-level properties (electrode geometry, catalyst loading, device tracking IDs) belong in `sample.geometry`, `sample.composition`, and `sample.material.identifiers` — there is no separate Device block.
+**Constraint**: The Sample block must be present for all evidence records. Device-level properties have one home each: geometric area and physical dimensions in `sample.geometry` (canonical key `geometric_area_cm2`), catalyst loading in `sample.composition` (canonical key `catalyst_loading_mg_cm2`), device tracking IDs in `sample.material.identifiers` — there is no separate Device block.
 
 ## 4. Content Blocks
 
