@@ -75,3 +75,18 @@ The schema does not enforce a totalitarian descriptor vocabulary. Multi-level do
 2. Use that record as a template — copy its block structure, field names, and units.
 3. Run your draft through `POST /portal/api/validate` before `POST /records`. The validator returns the same errors either way, but `validate` does not persist.
 4. If a legitimate descriptor name fails the pattern, ask before resorting to `custom.*` — the canonical vocabulary might just be missing it, and that's an oversight worth fixing.
+
+
+## The Warnings Tier (live 2026-06-12)
+
+Validation responses now carry three severities:
+
+| Tier | Field | Effect |
+|---|---|---|
+| Errors | `schema_errors` / `vocabulary_errors` / `semantic_errors` | **Block ingestion** (400) |
+| Warnings | `warnings[]` | Record IS accepted (201) — each warning names the gap and the fix |
+| Info | `info[]` | Suggestions (vocabulary growth signals, anti-pattern notes) |
+
+Current warning codes: `MISSING_PH`, `MISSING_ELECTRODE_TYPE`, `GALVANOSTATIC_NO_POTENTIAL` (add the measured potential or declare `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}`), `NO_LINKS`, `QC_COMPROMISED_NO_EVIDENCE`, `FE_SUM_EXCEEDS_UNITY`. Info codes: `SIGMA_ZERO_PLACEHOLDER`, `UNIT_NOT_IN_VOCABULARY`.
+
+Treat warnings as a to-do list, not noise: a record that ingests with zero warnings is a record any agent can use without caveats.
