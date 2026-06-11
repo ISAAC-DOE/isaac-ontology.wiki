@@ -159,3 +159,6 @@ context.transport.flow_mode:
   description: "Hydrodynamic conditions."
   values: [stagnant, flowing_liquid, bubbling_gas, gas_diffusion, rotating_disk]
 ```
+
+
+> **Enum update (2026-06-12):** `reaction` now includes `NO3RR` and `urea_synthesis`; `cell_type` now includes `scanning_droplet_cell`. The authoritative enum lists live in `schema/isaac_record_v1.json` and `data/vocabulary.json`.

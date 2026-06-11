@@ -152,3 +152,23 @@ These rules are enforced by the validator at the levels indicated:
 | Sample composition specified | warning (recommend) |
 | Sample geometry area specified | warning (recommend) |
 | Links to related records | warning (recommend) |
+
+## Vocabulary Expansion v2 (2026-06-12)
+
+**Reaction enum** gains `NO3RR` and `urea_synthesis` (co-electrosynthesis from CO2 + nitrate). The 34 urea records previously force-labeled `CO2RR` are migrated to `urea_synthesis` — CO2RR queries no longer return urea false-positives.
+
+**Cell type enum** gains `scanning_droplet_cell` — the JCAP/HTE workhorse, previously inexpressible (records fell back to the uninformative `three_electrode`).
+
+**Performance descriptor classes** gain `steady_state_potential` (V_RHE — the galvanostatic counterpart of steady_state_current_density), `production_rate` (umol/cm2/h), and `work_function` (eV).
+
+**NEW spectroscopy descriptor namespace** — canonical names for knowledge claims derived from spectra (the spectra themselves live in `measurement.series`):
+
+| Technique | Canonical descriptors |
+|---|---|
+| XAS | `edge_position`, `white_line_energy`, `white_line_intensity`, `inflection_point_energy`, `edge_shift` (kind=differential + relative_to), `oxidation_state.{element}` |
+| XPS | `binding_energy.{level}`, `spin_orbit_splitting.{level}` |
+| XRD | `phase_fraction.{phase}`, `lattice_parameter.{phase}`, `peak_position.{reflection}`, `peak_intensity.{reflection}` |
+
+**HTE library membership** — `sample.library` block (`plate_id`, `sample_no`, `position_x_mm`, `position_y_mm`) locates a sample on a composition-spread plate, making plate coordinates queryable instead of buried in asset URIs.
+
+**Computation** — `computation.method.code` + `code_version` (VASP, Quantum ESPRESSO, JDFTx, ...) are now schema fields with a vocabulary list.
