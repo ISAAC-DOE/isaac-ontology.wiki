@@ -206,6 +206,8 @@ classDiagram
 
 ```
 
+> **Attribution (2026-06-15)**: the tenth block — `uploaded_by` (server-stamped from the authenticated identity, tamper-proof) + `contributors[]` with roles `data_owner / performed_measurement / performed_analysis / curated_record` (+ ORCID). Whose data, who analyzed, who uploaded — queryable.
+
 ## The nine top-level blocks, one line each
 
 | Block | Role | One-line rule |
