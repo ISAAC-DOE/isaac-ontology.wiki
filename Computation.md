@@ -218,7 +218,7 @@ LDA, GGA, meta_GGA, hybrid, double_hybrid, RPA
 none, collinear, noncollinear, SOC
 ```
 
-**`computation.output_quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
+**`computation.output_quantity.quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
 ```
 E_DFT, E_DFT_plus_ZPE, delta_E, delta_G_CHE, delta_G_grand_canonical, activation_energy_raw, activation_energy_ZPE, activation_free_energy
 ```
