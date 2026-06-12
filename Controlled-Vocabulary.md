@@ -1,4 +1,7 @@
 
+
+> Truth order: `schema/isaac_record_v1.json` > `data/vocabulary.json` > this page. Generated sections are provably synced; hand prose is not.
+
 # Controlled Vocabulary (ISAAC v1.05+)
 
 This document is the source of truth for descriptor naming conventions. The validator (warnings tier) checks descriptor names, units, and `at:` sub-field keys against the tables below.
@@ -16,15 +19,15 @@ The class is a controlled enum. The product/species is from the products enum. *
 | Class | Example name | Unit | Notes |
 |---|---|---|---|
 | `faradaic_efficiency` | `faradaic_efficiency.HCOO` | `fraction` (0-1) | Per product |
-| `partial_current_density` | `partial_current_density.C2H4` | `mA_cm-2` | Per product |
-| `production_rate` | `production_rate.HCOO` | `mmol_s-1_cm-2` | Per product |
-| `steady_state_current_density` | `steady_state_current_density` | `mA_cm-2` | Total |
+| `partial_current_density` | `partial_current_density.C2H4` | `mA/cm2` | Per product |
+| `production_rate` | `production_rate.HCOO` | `mmol/s/cm2` | Per product |
+| `steady_state_current_density` | `steady_state_current_density` | `mA/cm2` | Total |
 | `total_faradaic_efficiency` | `total_faradaic_efficiency` | `fraction` | Sum check |
-| `onset_potential` | `onset_potential` | `V_vs_RHE` | |
-| `half_wave_potential` | `half_wave_potential` | `V_vs_RHE` | |
-| `tafel_slope` | `tafel_slope.HCOO` | `mV_dec-1` | Optional per product |
+| `onset_potential` | `onset_potential` | `V_RHE` | |
+| `half_wave_potential` | `half_wave_potential` | `V_RHE` | |
+| `tafel_slope` | `tafel_slope.HCOO` | `mV/dec` | Optional per product |
 | `overpotential` | `overpotential.HCOO` | `V` | At a defined j |
-| `exchange_current_density` | `exchange_current_density` | `mA_cm-2` | |
+| `exchange_current_density` | `exchange_current_density` | `mA/cm2` | |
 | `mass_activity` | `mass_activity.C2H4` | `mA_mg-1` | |
 | `specific_activity` | `specific_activity.C2H4` | `mA_cm-2_ECSA` | Normalized to ECSA |
 | `ECSA` | `ECSA` | `cm-2` | Electrochemically active surface area |
@@ -85,11 +88,11 @@ All 1,580 records in the production database were migrated to canonical tokens o
 
 | Deprecated | Canonical |
 |---|---|
-| `mA_cm-2`, `mA_cm2`, `mA cm-2` | `mA/cm2` |
-| `V_vs_RHE` | `V_RHE` |
+| `mA/cm2`, `mA_cm2`, `mA cm-2` | `mA/cm2` |
+| `V_RHE` | `V_RHE` |
 | `V_vs_SHE` | `V_SHE` |
-| `umol_cm-2_h-1`, `umol_h-1_cm-2` | `umol/cm2/h` |
-| `mmol_s-1_cm-2` | `mmol/s/cm2` |
+| `umol/cm2/h`, `umol_h-1_cm-2` | `umol/cm2/h` |
+| `mmol/s/cm2` | `mmol/s/cm2` |
 | `mol_L-1` | `mol/L` |
 | `%` | `percent` |
 | `Å⁻¹` (non-ASCII) | `angstrom^-1` |
@@ -98,23 +101,6 @@ All 1,580 records in the production database were migrated to canonical tokens o
 
 FE values are **fractions (0–1)**, never percent. `percent` remains canonical only for quantities defined in percent (e.g. `stability_retention_percent`).
 
-## Unit controlled vocabulary (extended reference)
-
-Canonical units only. Validator warns if the unit string is not in this list.
-
-| Quantity | Canonical | Accepted aliases (warn) | Rejected |
-|---|---|---|---|
-| Fraction (0-1) | `fraction` | (none) | `percent`, `%`, `pct` |
-| Voltage vs RHE | `V_vs_RHE` | `V_RHE` | `V` (ambiguous) |
-| Voltage vs SHE | `V_vs_SHE` | `V_SHE` | `V` |
-| Current density | `mA_cm-2` | `A_m-2` (warn: convert) | `mA/cm²`, `mA cm-2` |
-| Production rate | `mmol_s-1_cm-2` | `umol_cm-2_h-1` (warn) | `mol/h` (ambiguous area) |
-| Energy | `eV` | `kJ_mol-1` (warn) | `cal`, `hartree` (must convert) |
-| Mass activity | `mA_mg-1` | (none) | |
-| ECSA | `cm-2` | (none) | |
-| Time | `s` | `min`, `h` (warn) | |
-| Length | `nm` | `um`, `mm` (allowed) | |
-| Pressure | `bar` | `Pa`, `atm` (warn) | |
 
 ## `at:` sub-field controlled vocabulary
 

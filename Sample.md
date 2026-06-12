@@ -131,25 +131,39 @@ To maintain semantic clarity, the Sample block **must not contain**:
 
 > **Migration Note**: Electrode and device properties (geometric area, catalyst loading, electrode type, device ID) are part of the Sample block. There is no separate `device` block in the schema. Device tracking IDs use `identifiers` with `scheme: "internal"`.
 
-## Controlled Vocabulary
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
-```yaml
-sample.material.identifiers.scheme:
-  description: "Scheme for external identifiers."
-  values: [doi, inchi, cas, materials_project, internal]
-sample.material.provenance:
-  description: "Origin of the material intent."
-  values: [commercial, synthesized, fabricated, theoretical, literature, natural]
-sample.sample_form:
-  description: "Physical realization of the sample."
-  values: [powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids]
-sample.electrode_type:
-  description: "Type of electrode or substrate configuration."
-  values: [GDE, thin_film, patterned_film, nanoparticle, foil, mesh, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate]
-sample.geometry:
-  description: "Canonical keys for the sample geometry object. Use these exact key names to ensure cross-record queryability."
-  values: [geometric_area_cm2, thickness_um, particle_size_nominal_nm, loading_mg_cm2]
-sample.composition:
-  description: "Canonical keys for the sample composition object. Domain-specific keys are allowed but these standard keys should be used when applicable."
-  values: [catalyst_loading_mg_cm2, Cu_pct, Au_pct, Ag_pct, Pt_pct]
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`sample.composition`** — Canonical keys for the sample.composition free-form object. Domain-specific keys are allowed but these standard keys should be used when applicable.
 ```
+Ag_at_fraction, Au_at_fraction, Cu_at_fraction, Pt_at_fraction, catalyst_loading_mg_cm2, support
+```
+
+**`sample.electrode_type`** — Type of electrode or substrate configuration. Captures the functional form of the electrode assembly, distinct from the sample_form which describes the material form.
+```
+GDE, thin_film, patterned_film, nanoparticle, foil, mesh, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate
+```
+
+**`sample.geometry`** — Canonical keys for the sample.geometry free-form object. Use these exact key names to ensure cross-record queryability.
+```
+geometric_area_cm2, thickness_um, particle_size_nominal_nm, loading_mg_cm2
+```
+
+**`sample.material.identifiers.scheme`** — Scheme for external identifiers.
+```
+doi, inchi, cas, materials_project, internal, ase_db
+```
+
+**`sample.material.provenance`** — Origin of the material.
+```
+commercial, synthesized, fabricated, theoretical, literature, natural
+```
+
+**`sample.sample_form`** — Physical realization of the sample.
+```
+powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids
+```
+
+<!-- END GENERATED:vocab -->

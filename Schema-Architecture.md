@@ -1,6 +1,6 @@
-# ISAAC Record Architecture (v1.06)
+# ISAAC Record Architecture (v1.05 (June 2026 revision))
 
-**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py` — CI fails if it goes stale. Last regenerated: 2026-06-13 (schema v1.06, post wave-2 hardening).
+**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py` — CI fails if it goes stale. Last regenerated: 2026-06-13 (schema v1.05 (June 2026 revision), post wave-2 hardening).
 
 Legend: **[locked]** = `additionalProperties: false` — unknown fields are rejected with a teaching message listing the allowed fields. **[OPEN namespace]** = deliberately extensible (`sample.composition`, `sample.geometry`, `system.configuration` — the designated home for instrument/station-specific settings).
 

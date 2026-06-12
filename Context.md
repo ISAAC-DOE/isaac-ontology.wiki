@@ -59,7 +59,6 @@ For records involving electrochemical cells or half-cell simulations.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
 *   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The thermodynamic scale of reported potentials (e.g., `RHE`, `SHE`).
-*   **`scale_is_converted`**: (Boolean) Flag indicating if the potential was converted from the physical reference.
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
     *   *Constraint*: Invalid without `potential_scale`.
     *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
@@ -125,86 +124,69 @@ To maintain semantic clarity, the Context block **must not contain**:
 3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim. Irrelevant factors (e.g., room humidity for a vacuum chamber experiment) should be omitted.
 4.  **Composability**: Sub-blocks can be mixed. A "heated electrochemical flow cell" record will contain `thermodynamics`, `electrochemistry`, and `transport` blocks simultaneously.
 
-## Controlled Vocabulary
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
-```yaml
-context.electrochemistry.reaction:
-  description: "Target electrochemical reaction."
-  values: [CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None]
-context.electrochemistry.cell_type:
-  description: "The specific hardware rig body."
-  values: [flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode]
-context.electrochemistry.control_mode:
-  description: "Method of electrochemical control."
-  values: [potentiostatic, galvanostatic, potentiodynamic, open_circuit, mixed]
-context.electrochemistry.pH_basis:
-  description: "Basis for the pH value."
-  values: [measured, nominal, buffered_assumed]
-context.electrochemistry.potential_scale:
-  description: "Thermodynamic reference scale for voltage."
-  values: [RHE, SHE, Ag/AgCl, SCE, Hg/HgO, V_vs_Ref]
-context.electrochemistry.ir_compensation.method:
-  description: "Method used for iR compensation."
-  values: [none, automatic, manual, post_hoc, EIS_based]
-context.environment:
-  description: "The surrounding condition."
-  values: [operando, in_situ, ex_situ, in_silico]
-context.simulation_assumptions.solvation_model:
-  description: "[In Silico] Solvation handling."
-  values: [none, implicit, explicit]
-context.transport.feed.phase:
-  description: "Phase of the transport feed."
-  values: [gas, liquid]
-context.transport.flow_mode:
-  description: "Hydrodynamic conditions."
-  values: [stagnant, flowing_liquid, bubbling_gas, gas_diffusion, rotating_disk]
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`context.electrochemistry.cell_type`** — The specific hardware rig body.
+```
+flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode, scanning_droplet_cell
 ```
 
+**`context.electrochemistry.control_mode`** — Method of electrochemical control.
+```
+potentiostatic, galvanostatic, potentiodynamic, open_circuit, mixed
+```
 
-> **Enum update (2026-06-12):** `reaction` now includes `NO3RR` and `urea_synthesis`; `cell_type` now includes `scanning_droplet_cell`. The authoritative enum lists live in `schema/isaac_record_v1.json` and `data/vocabulary.json`.
+**`context.electrochemistry.ir_compensation.method`** — Method used for iR compensation.
+```
+none, automatic, manual, post_hoc, EIS_based
+```
 
+**`context.electrochemistry.pH_basis`** — Basis for the pH value.
+```
+measured, nominal, buffered_assumed
+```
 
-## The Potential Contract (2026-06-12)
+**`context.electrochemistry.potential_scale`** — Thermodynamic reference scale for voltage.
+```
+RHE, SHE, Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4
+```
 
-**Principle: the as-measured potential is inviolable PRIMARY data. A derived RHE value lives alongside it for queryability — clearly labeled, carrying its full conversion provenance. Conversions never overwrite measurements.**
+**`context.electrochemistry.potential_vs_RHE.rhe_basis`** — Trust tier of the derived RHE potential. Filter meta-analyses with rhe_basis IN (measured_direct, derived_calibrated).
+```
+measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico_setpoint, not_convertible_no_pH, not_convertible_no_reference_offset, not_reported
+```
 
-### The three slots
+**`context.electrochemistry.reaction`** — Target electrochemical reaction. urea_synthesis = co-electrosynthesis from CO2 + nitrate.
+```
+CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None, NO3RR, urea_synthesis
+```
 
-| Slot | Field | Rule |
-|---|---|---|
-| PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
-| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
-| DERIVED | `potential_vs_RHE` {value_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null ONLY with an explicit `not_*` rhe_basis — records can never silently fall off the potential axis. |
+**`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry.
+```
+Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE, pseudo_reference, other
+```
 
-### Trust tiers (`rhe_basis`)
+**`context.environment`** — The surrounding condition.
+```
+operando, in_situ, ex_situ, in_silico
+```
 
-| Tier | Value | Meaning |
-|---|---|---|
-| 1 | `measured_direct` | Physical RHE reference; value IS the measurement |
-| 2 | `derived_calibrated` | Converted with a calibrated reference offset |
-| 3 | `reported_as_RHE` | Source stated RHE; conversion unrecoverable |
-| 4 | `derived_nominal` | Converted with tabulated/assumed offset + nominal pH |
-| — | `in_silico_setpoint` | CHE / grand-canonical applied potential |
-| ∅ | `not_convertible_no_pH`, `not_convertible_no_reference_offset`, `not_reported` | value_V null, reason explicit |
+**`context.simulation_assumptions.solvation_model`** — [In Silico] Solvation handling.
+```
+none, implicit, explicit
+```
 
-Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
+**`context.transport.feed.phase`** — Phase of the transport feed.
+```
+gas, liquid
+```
 
-### Conversion provenance
+**`context.transport.flow_mode`** — Hydrodynamic conditions.
+```
+stagnant, flowing_liquid, bubbling_gas, gas_diffusion, rotating_disk
+```
 
-`conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 2 mV.
-
-### Deprecated by this contract (validator rejects on new writes)
-
-| Old | New home |
-|---|---|
-| `scale_is_converted` | gone — primaries are by definition unconverted; conversion status lives in `potential_vs_RHE` |
-| free-text `system.configuration.reference_electrode` | structured `context.electrochemistry.reference_electrode` |
-| formula strings in `system.configuration.potential_conversion` | `potential_vs_RHE.conversion.formula` |
-| `actual_iR_corrected_potential_V_vs_RHE` | `potential_vs_RHE` with `ir_corrected: "yes"` |
-
-Descriptor potentials declare scale by unit token only: `V_RHE`, `V_SHE`, `V_ref` (requires the reference_electrode block), `V_cell` (full-cell, never on the RHE axis).
-
-
-## cell_type = cell BODY; wiring is electrode_configuration (ADR-001, 2026-06-13)
-
-`cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only as deprecated-accepted while legacy records are mapped to their actual cell bodies.
+<!-- END GENERATED:vocab -->

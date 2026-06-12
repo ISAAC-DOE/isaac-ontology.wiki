@@ -181,3 +181,55 @@ For `record_type = "intent"`, the computation block declares the **planned** met
 
 *   v0.1 (initial): Intentionally conservative bare object. Declared methods, payloads, asset references.
 *   v0.2 (current): Structured DFT method specification with `potential_method` and `output_quantity` vocabularies. Backward compatible with v0.1 records.
+
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
+
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`computation.method.basis_type`** — Basis set type.
+```
+planewave, LCAO, real_space, mixed
+```
+
+**`computation.method.code`** — Common simulation codes for computation.method.code.
+```
+VASP, Quantum ESPRESSO, JDFTx, CP2K, GPAW, FHI-aims, ABINIT, CASTEP, ORCA, Gaussian, LAMMPS, ASE
+```
+
+**`computation.method.dispersion`** — Van der Waals dispersion correction.
+```
+none, D2, D3, D3BJ, TS, MBD, dDsC, vdW_DF, vdW_DF2, rVV10
+```
+
+**`computation.method.family`** — Method family for computational records.
+```
+DFT, DFT_U, hybrid_DFT, AIMD, classical_MD, CHE, microkinetic, machine_learning, semi_empirical
+```
+
+**`computation.method.functional_class`** — Density functional class.
+```
+LDA, GGA, meta_GGA, hybrid, double_hybrid, RPA
+```
+
+**`computation.method.spin_treatment`** — Spin polarization treatment.
+```
+none, collinear, noncollinear, SOC
+```
+
+**`computation.output_quantity.quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
+```
+E_DFT, E_DFT_plus_ZPE, delta_E, delta_G_CHE, delta_G_grand_canonical, activation_energy_raw, activation_energy_ZPE, activation_free_energy
+```
+
+**`computation.potential_method.type`** — Electrochemical potential treatment in the simulation. Critical for valid comparison between records.
+```
+vacuum, CHE, implicit_solvent_PZC, fixed_NELECT, grand_canonical, constant_potential, joint_DFT
+```
+
+**`computation.transition_state.method`** — Transition state search method.
+```
+NEB, CI-NEB, dimer, string, IRC, growing_string
+```
+
+<!-- END GENERATED:vocab -->

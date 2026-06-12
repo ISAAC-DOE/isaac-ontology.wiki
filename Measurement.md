@@ -75,165 +75,24 @@ Structured flags indicating the validity of the observation.
 *   **Note**: QC attachment levels are conceptual, not structural; v1.05 does not require separate QC objects per channel or series.
 *   **Precedence Rule**: Channel QC overrides Series QC, which overrides Measurement QC.
 
-## 4. Controlled Vocabulary: Channel Roles
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
-The `role` field in `measurement.series.channels` defines the semantic purpose of each signal.
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
-*   **`primary_signal`**: The main scientific observable (e.g., XAS absorption coefficient, Diffraction intensity).
-*   **`measured_response`**: The system's response to a stimulus (e.g., Current in CV, Temperature response).
-*   **`simulated_observable`**: The theoretical prediction of an observable (e.g., Computed DOS, Simulated Spectrum).
-*   **`derived_signal`**: A quantity calculated from others (e.g., d(mu)/dE).
-*   **`auxiliary_signal`**: Monitor data or secondary readings (e.g., Beam intensity I0, Fluorescence yield If).
-*   **`control_readback`**: The measured value of the controlled variable (e.g., Measured Potential vs Setpoint).
-*   **`quality_monitor`**: Technical signals used for QC (e.g., glitch counter, temperature stability).
-
-## 5. Prohibitions
-
-To maintain semantic stability, the Measurement block **must not contain**:
-
-1.  **Raw/Bulk Data**: Massive raw binary dumps or instrument logs belong in **Assets**. However, **Production-Level Data** (the final, curated, normalized vectors) **must** be embedded in `measurement.series` via the `values` field to enable immediate AI usage.
-2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
-3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**.
-4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block contains the data itself.
-5.  **Derived Quantities**: Faradaic efficiencies, turnover frequencies, selectivities, and other values calculated from raw observables are **Descriptors**, not Measurements. Only the raw observables from which they were derived (e.g., current vs time, GC concentrations in ppm, HPLC peak areas) belong in `measurement.series`.
-
-## 5.1 Literature Records and Empty Series
-
-When `source_type = "literature"`, raw measurement data is typically not available from the publication. In this case:
-
-*   `measurement.series` **may be empty** (`[]`). The record remains valid because the scientific claims are fully captured in the `descriptors` block.
-*   `measurement.processing` should still describe the analysis method used by the original authors (e.g., `"gc_hplc_fe_analysis"`), providing provenance for how the descriptors were derived.
-*   `measurement.qc` should reference the peer-review status and any visible quality indicators (e.g., error bars in figures).
-
-This asymmetry between laboratory and literature records is intentional: laboratory records carry both the raw observables (measurement) and the conclusions (descriptors), while literature records carry only the conclusions with processing metadata explaining their origin.
-
-## 6. Shared Abstraction for Comparison
-
-**Rule**: Experiment and Simulation must share the same `measurement.series` abstraction.
-*   An experimental XAS spectrum and a simulated XAS spectrum must both define an `independent_variables` of "energy" (eV) and a `primary_signal` channel of "absorption" (mu/arb).
-*   This isomorphism enables agents to automatically overlay and compare theoretical predictions with experimental reality.
-
-## 7. Minimal Examples
-
-### Example 1: Experimental XAS
-```json
-"measurement": {
-  "processing": { "steps": ["spectrum_merging", "calibration"] },
-  "series": [
-    {
-      "series_id": "merged_spectrum",
-      "independent_variables": [
-        { "name": "incident_energy", "unit": "eV" }
-      ],
-      "channels": [
-        { "name": "absorption", "unit": "mu_normalized", "role": "primary_signal" },
-        { "name": "i0_monitor", "unit": "counts", "role": "auxiliary_signal" }
-      ]
-    }
-  ],
-  "qc": { "status": "valid" }
-}
+**`measurement.processing.steps`** — Atomic processing steps applied to transform raw data into the reported payload. Use a list of steps instead of compound strings. Extended 2026-06-11 with literature-mining pipeline steps (figure digitization, verification, record splitting).
+```
+background_correction, averaging, normalization, calibration, iR_correction, steady_state_extraction, gc_analysis, hplc_analysis, nmr_analysis, icpms_quantification, fe_calculation, spectrum_merging, energy_alignment, broadening, digitized_from_published_figure, user_verified, manual_record_split, user_verified_digitization_rules, duplicate_condition_deduplication, energy_referencing, thermodynamic_summation, rietveld_refinement, article_style_replot_checked, overlay_comparison_checked
 ```
 
-### Example 2: Electrochemistry Polarization
-```json
-"measurement": {
-  "processing": { "steps": ["iR_correction"] },
-  "series": [
-    {
-      "series_id": "cv_cycle_3",
-      "independent_variables": [
-        { "name": "potential", "unit": "V_RHE" }
-      ],
-      "channels": [
-        { "name": "current_density", "unit": "mA_cm2", "role": "measured_response" },
-        { "name": "time", "unit": "s", "role": "auxiliary_signal" }
-      ]
-    }
-  ],
-  "qc": { "status": "valid" }
-}
+**`measurement.qc.status`** — Quality control status of the measurement. pending = intent records awaiting execution.
+```
+valid, compromised, failed, pending
 ```
 
-### Example 2b: CO2RR Performance (Chronoamperometry + GC)
-```json
-"measurement": {
-  "processing": {
-    "steps": ["gc_analysis", "fe_calculation"],
-    "recipe_link": { "rel": "processing_recipe", "target": "workflow://co2rr_fe_calculator/v3.0" }
-  },
-  "series": [
-    {
-      "series_id": "chronoamperometry_trace",
-      "independent_variables": [
-        { "name": "time", "unit": "s", "values": [0, 600, 1200, 1800, 2400, 3000, 3600] }
-      ],
-      "channels": [
-        { "name": "current_density", "unit": "mA_cm2", "role": "measured_response",
-          "values": [-150.1, -150.3, -150.8, -150.5, -150.2, -150.5, -150.4] },
-        { "name": "potential_readback", "unit": "V_RHE", "role": "control_readback",
-          "values": [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0] }
-      ]
-    },
-    {
-      "series_id": "gas_chromatography_samples",
-      "independent_variables": [
-        { "name": "injection_time", "unit": "s", "values": [900, 1800, 2700, 3600] }
-      ],
-      "channels": [
-        { "name": "co_concentration", "unit": "ppm", "role": "measured_response",
-          "values": [450, 455, 448, 452] },
-        { "name": "ethylene_concentration", "unit": "ppm", "role": "measured_response",
-          "values": [1200, 1250, 1240, 1260] }
-      ]
-    }
-  ],
-  "qc": { "status": "valid", "evidence": "Stable current within 5% over hold duration." }
-}
+**`measurement.series.channels.role`** — Semantic role of a data channel.
+```
+primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor
 ```
 
-**Guidance: Faradaic Efficiency in Measurement vs Descriptors**
-
-Faradaic efficiency values are **derived quantities** — calculated from raw GC/HPLC concentrations and electrochemical charge. They are scientific conclusions, not raw observables. They belong **exclusively** in the **Descriptors** block.
-
-*   **Laboratory records**: `measurement.series` contains raw observables only (current vs time, GC concentrations in ppm, HPLC peak areas). FE values go **only** in `descriptors`.
-*   **Literature records**: `measurement.series` is empty (`[]`) because raw data is not available from the publication. FE values go **only** in `descriptors`. The `measurement.processing` block documents how the original authors derived them.
-*   **FE traces (ADR-001, 2026-06-13)**: a multi-point FE-vs-time or FE-vs-potential trace MAY be stored in `measurement.series`, but the channel role MUST be `"derived_signal"` (never `"measured_response"` — FE is not directly measured), channel names MUST use canonical product tokens (`faradaic_efficiency.C2H4`), and the steady-state/representative FE value MUST still appear as a descriptor (the queryable claim).
-*   **Prohibited**: a single-point series channel duplicating an FE descriptor.
-
-### Example 3: Simulated XAS
-```json
-"measurement": {
-  "processing": { "steps": ["broadening", "energy_alignment"] },
-  "series": [
-    {
-      "series_id": "computed_k_edge",
-      "independent_variables": [
-        { "name": "energy", "unit": "eV" }
-      ],
-      "channels": [
-        { "name": "absorption_cross_section", "unit": "cm2/atom", "role": "simulated_observable" }
-      ]
-    }
-  ],
-  "qc": { "status": "valid" }
-}
-```
-
-## 8. Design Intent
-
-The Measurement block defines **what was observed**, not **what it means** (Descriptors) and not **how it was executed** (System/Context). It provides the robust, unit-aware schema required for agents to plot, overlay, and validate data without understanding the nuances of the originating instrument or code.
-
-## Controlled Vocabulary
-
-```yaml
-measurement.series.channels.role:
-  description: "Semantic role of a data channel."
-  values: [primary_signal, measured_response, simulated_observable, derived_signal, auxiliary_signal, control_readback, quality_monitor]
-measurement.processing.steps:
-  description: "Atomic processing steps applied to transform raw data. Use a list of steps instead of compound strings."
-  values: [background_correction, averaging, normalization, calibration, iR_correction, steady_state_extraction, gc_analysis, hplc_analysis, nmr_analysis, icpms_quantification, fe_calculation, spectrum_merging, energy_alignment, broadening]
-measurement.qc.status:
-  description: "Quality control status of the measurement."
-  values: [valid, compromised, failed]
-```
+<!-- END GENERATED:vocab -->

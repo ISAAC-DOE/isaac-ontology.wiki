@@ -259,19 +259,29 @@ To maintain semantic clarity, the System block **must not contain**:
 }
 ```
 
-## Controlled Vocabulary
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
-```yaml
-system.domain:
-  description: "Physical vs Computational system."
-  values: [experimental, computational]
-system.technique:
-  description: "Primary technique or computational method used to produce this record."
-  values: [XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR, Raman, UV_Vis]
-system.instrument.instrument_type:
-  description: "Primary platform type."
-  values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer]
-system.configuration:
-  description: "Allowed flat keys for system configuration. Values must be string, number, or boolean (no nesting)."
-  values: [detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, counter_electrode, gc_column_type, gc_model, cell_geometry, product_detection_gas, product_detection_liquid]  # reference_electrode/membrane/anolyte moved to context.electrochemistry (Concept Home Matrix, 2026-06-13)
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`system.configuration`** — Allowed flat keys for system configuration. Values must be string, number, or boolean (no nesting).
 ```
+detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, counter_electrode, gc_column_type, gc_model, cell_geometry, product_detection_gas, product_detection_liquid, scan_rate_mV_s, beam_attenuator
+```
+
+**`system.domain`** — Physical vs Computational system.
+```
+experimental, computational
+```
+
+**`system.instrument.instrument_type`** — Primary platform type.
+```
+beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer
+```
+
+**`system.technique`** — Primary technique or computational method used to produce this record.
+```
+XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR, Raman, UV_Vis
+```
+
+<!-- END GENERATED:vocab -->

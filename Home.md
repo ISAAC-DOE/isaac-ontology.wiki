@@ -49,8 +49,21 @@ This standard is intended for use by facility staff, data scientists, and autono
 4.  **Drive** autonomous experimental loops by providing structured feedback on prior iterations.
 
 
-## Current state (2026-06-13, schema v1.06)
+## Current state (2026-06-13, schema v1.05 (June 2026 revision))
 
 *   16 of 17 sub-blocks locked with teaching rejections; 3 designated open namespaces
 *   Validation: errors / warnings / info tiers at a single chokepoint (all ingestion doors identical); CI battery on every PR
 *   Key pages: [Schema-Architecture](Schema-Architecture) (generated from schema), [Controlled-Vocabulary](Controlled-Vocabulary), [Validation-Rules](Validation-Rules), [Query-API](Query-API), [Context — The Potential Contract](Context)
+
+
+## Reading paths (start here)
+
+> Truth order: `schema/isaac_record_v1.json` > `data/vocabulary.json` > wiki prose. Generated sections (marked) are provably synced.
+
+| Your task | Read (in order) | ~tokens |
+|---|---|---|
+| **Author a record** | [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~3k |
+| **Query the database** | [Query-API](Query-API) (incl. cookbook) | ~2k |
+| **Understand the structure** | [Schema-Architecture](Schema-Architecture) (generated diagram + 9-block table) | ~1.5k |
+| **Place a field correctly** | [Context](Context) Potential Contract + block one-line rules | ~2k |
+| **Know what gets rejected** | [Validation-Rules](Validation-Rules) (tiers + warning codes) | ~1.5k |

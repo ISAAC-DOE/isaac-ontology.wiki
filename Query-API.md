@@ -41,3 +41,28 @@ GET /quality/summary                # DB-wide counts by warning code (curation d
 ```
 
 An agent (or a weekly cron) polling `/quality/summary` sees exactly which warning classes are growing — nothing silently rots. Records that ingest with zero warnings are records any agent can use without caveats.
+
+
+## Query cookbook
+
+**CO2RR records at -1.10 ± 0.05 V vs RHE (the canonical axis — works across labs and control modes):**
+```sql
+SELECT record_id, data->'sample'->'material'->>'name' AS material
+FROM records
+WHERE data->'context'->'electrochemistry'->>'reaction' = 'CO2RR'
+  AND (data->'context'->'electrochemistry'->'potential_vs_RHE'->>'value_V')::float BETWEEN -1.15 AND -1.05
+```
+Note: query `potential_vs_RHE.value_V`, NOT `potential_setpoint_V` — galvanostatic records have no setpoint. Filter trust with `->>'rhe_basis' IN ('measured_direct','derived_calibrated')` for meta-analyses.
+
+**Best C2H4 producers:**
+```sql
+SELECT record_id, d->>'value' AS fe
+FROM records, jsonb_array_elements(data->'descriptors'->'outputs') o,
+     jsonb_array_elements(o->'descriptors') d
+WHERE d->>'name' = 'faradaic_efficiency.C2H4'
+ORDER BY (d->>'value')::float DESC LIMIT 10
+```
+
+**Count records per reaction:** `SELECT data->'context'->'electrochemistry'->>'reaction' AS rx, COUNT(*) FROM records GROUP BY 1 ORDER BY 2 DESC`
+
+**All records of one physical sample:** `SELECT record_id FROM records WHERE data->'sample'->>'sample_id' = '<your_sample_id>'`

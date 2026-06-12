@@ -113,76 +113,10 @@ Traceability is enforced via the `generated_by` field and an optional `method` b
 
 Code, scripts, and workflows are never embedded in the descriptor. They must be referenced via `asset_ids` in the parent record if reproducibility is required.
 
-## 6. Naming Policy
+## 6. Product keys
 
-Descriptor names must follow a strict policy to ensure cross-record queryability:
-1.  **Format**: Lowercase, dot-delimited (e.g., `xanes.edge_position`).
-2.  **No Free Text**: Names must be structured keys, not sentences.
-3.  **Tiers**:
-    *   **Canonical**: Standard names defined in the ISAAC core glossary (e.g., `mass`, `temperature`).
-    *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
-4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
+See the generated Controlled Vocabulary appendix below — product tokens and alias maps are rendered from `data/vocabulary.json` (Decision B: formula-style, e.g. `CH3COO` not `acetate`, `n_C3H7OH` not `C3H7OH`, `C1`/`C2plus` not `total_*`).
 
-### 6.1 Faradaic Efficiency Product Naming Convention
-
-Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is drawn from the controlled vocabulary below. Use molecular formulas for unambiguous species. The canonical unit is `fraction` (0–1), not percent.
-
-| Key | Common Name | Formula |
-|-----|-------------|---------|
-| `H2` | Hydrogen | H₂ |
-| `CO` | Carbon Monoxide | CO |
-| `CH4` | Methane | CH₄ |
-| `HCOO` | Formate | HCOO⁻ |
-| `C2H4` | Ethylene | C₂H₄ |
-| `C2H6` | Ethane | C₂H₆ |
-| `CH3COO` | Acetate | CH₃COO⁻ |
-| `C2H5OH` | Ethanol | C₂H₅OH |
-| `C3H7OH` | n-Propanol | C₃H₇OH |
-| `CH3OH` | Methanol | CH₃OH |
-| `total_C1` | Total C1 products | (sum) |
-| `total_C2plus` | Total C2+ products | (sum) |
-
-**Prohibited aliases**: Do not use common-name variants (`EtOH`, `ethanol`, `formate`, `acetate`, `n_propanol`) as descriptor keys. These create cross-record interoperability failures. Include both the common name and formula in the `definition` field for human readability.
-
-**Example**:
-```json
-{
-  "name": "faradaic_efficiency.C2H5OH",
-  "kind": "absolute",
-  "source": "auto",
-  "value": 0.181,
-  "unit": "fraction",
-  "uncertainty": { "sigma": 0.01, "unit": "fraction" },
-  "definition": "Faradaic efficiency for Ethanol (C2H5OH) production."
-}
-```
-
-### 6.2 Electrochemical Performance Descriptor Names
-
-For electrochemical performance records, descriptor names **SHOULD** use the canonical keys below. Using standard names enables cross-record queries like "find all records with onset_potential < 0.9 V" without name normalization.
-
-| Key | Description | Canonical Unit |
-|-----|-------------|----------------|
-| `onset_potential` | Potential at which measurable current begins | `V_RHE` |
-| `half_wave_potential` | Potential at half the limiting current density | `V_RHE` |
-| `limiting_current_density` | Plateau current in mass-transport limited region | `mA/cm2` |
-| `steady_state_current_density` | Mean current density during potentiostatic hold | `mA/cm2` |
-| `tafel_slope` | Slope of log(j) vs overpotential in kinetic region | `mV/dec` |
-| `exchange_current_density` | Extrapolated current at zero overpotential | `mA/cm2` |
-| `mass_activity` | Current normalized by catalyst mass | `A/mg` or `A/mg_Pt` |
-| `specific_activity` | Current normalized by ECSA | `mA/cm2_ECSA` |
-| `ecsa` | Electrochemical surface area | `cm2` |
-| `roughness_factor` | ECSA / geometric area | `dimensionless` |
-| `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |
-| `overpotential` | Deviation from thermodynamic equilibrium potential | `V` |
-| `cell_voltage` | Full cell potential difference | `V` |
-| `energy_efficiency` | Product of voltage and Faradaic efficiency | `fraction` |
-| `turnover_frequency` | Catalytic cycles per active site per second | `1/s` |
-| `stability_retention_percent` | Current retained after duration (specify in definition) | `percent` |
-| `total_faradaic_efficiency` | Sum of all measured product FEs | `fraction` |
-| `partial_current_density.{product}` | Product-specific current density (FE x total j) | `mA/cm2` |
-
-**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
 
 ## 7. Descriptor Outputs and Versioning
 
@@ -208,29 +142,70 @@ To maintain integrity and performance, Descriptors **must not contain**:
 
 **Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity.quantity`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
 
-## Controlled Vocabulary
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
-```yaml
-descriptors.outputs.descriptors.kind:
-  description: "Mathematical nature of the descriptor."
-  values: [absolute, differential, categorical, similarity, model, theoretical_metric]
-descriptors.outputs.descriptors.source:
-  description: "Origin of the descriptor value."
-  values: [auto, manual, imported]
-descriptors.faradaic_efficiency_products:
-  description: "Canonical product keys for faradaic_efficiency.{product} descriptors. Use molecular formula."
-  values: [H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, total_C1, total_C2plus]
-descriptors.electrochemical_performance:
-  description: "Canonical descriptor names for electrochemical performance metrics."
-  values: [steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density]
-descriptors.theoretical_metric:
-  description: "[In Silico] Key theoretical outcomes."
-  values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`descriptors.electrochemical_performance`** — Canonical descriptor names for electrochemical performance metrics. Descriptor names SHOULD use these keys for cross-record queryability.
+```
+steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function
 ```
 
+**`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. Aliases in descriptors.product_aliases are REJECTED by the validator on new submissions.
+```
+H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, total_C1, total_C2plus, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
+```
 
-## Canonical namespaces (2026-06-13)
+**`descriptors.outputs.descriptors.kind`** — Mathematical nature of the descriptor.
+```
+absolute, differential, categorical, similarity, model, theoretical_metric
+```
 
-*   **Theoretical metrics**: `adsorption_energy.{species}`, `activation_barrier.{path}`, `reaction_energy`, `total_energy`, `formation_energy`, `surface_energy`, `band_gap`, `work_function`, `d_band_center`, `pourbaix_stability`, `vibrational_frequency`. Deprecated spellings (`activation_energy`, `dE_ads`, `dft.total_energy`, ...) are alias-mapped and rejected with a rename message.
-*   **Spectroscopy claims**: `edge_position`, `white_line_energy`, `oxidation_state.{element}`, `binding_energy.{level}`, `phase_fraction.{phase}`, ... — see Controlled-Vocabulary. Spectra live in `measurement.series`; descriptors carry what was LEARNED.
-*   **Faradaic efficiency (ADR-001)**: FE is a derived claim — single values are descriptors ONLY; FE-vs-time traces may exist in `measurement.series` solely as `role: derived_signal` with the steady-state value still present as a descriptor.
+**`descriptors.outputs.descriptors.source`** — Origin of the descriptor value.
+```
+auto, manual, imported
+```
+
+**`descriptors.product_aliases`** — DEPRECATED product tokens and their canonical replacements (Decision B). All existing records migrated 2026-06-11.
+| rejected alias | canonical |
+|---|---|
+| `1_propanol` | `n_C3H7OH` |
+| `C2plus_alcohol` | `C2plus_alcohols` |
+| `C3H7OH` | `n_C3H7OH` |
+| `CH3COOH` | `CH3COO` |
+| `HCOOH` | `HCOO` |
+| `acetaldehyde` | `CH3CHO` |
+| `acetate` | `CH3COO` |
+| `allyl_alcohol` | `C3H5OH` |
+| `lactic_acid` | `lactate` |
+| `n_propanol` | `n_C3H7OH` |
+| `total_C1` | `C1` |
+| `total_C2plus` | `C2plus` |
+
+**`descriptors.spectroscopy`** — Canonical descriptor names for spectroscopy-derived knowledge claims (added 2026-06-12). XAS: edge_position, white_line_energy, white_line_intensity, inflection_point_energy, edge_shift (kind=differential with relative_to), oxidation_state.{element}. XPS: binding_energy.{level}, spin_orbit_splitting.{level}. XRD: phase_fraction.{phase}, lattice_parameter.{phase}, peak_position.{reflection}, peak_intensity.{reflection}. Spectra themselves live in measurement.series; descriptors carry what was LEARNED from them.
+```
+edge_position, white_line_energy, white_line_intensity, inflection_point_energy, edge_shift, oxidation_state, binding_energy, spin_orbit_splitting, phase_fraction, lattice_parameter, peak_position, peak_intensity
+```
+
+**`descriptors.theoretical`**
+```
+adsorption_energy, activation_barrier, reaction_energy, total_energy, formation_energy, surface_energy, band_gap, pourbaix_stability, work_function, vibrational_frequency, d_band_center
+```
+
+**`descriptors.theoretical_metric`** — [In Silico] Key theoretical outcomes. Use dot-notation for specificity (e.g., adsorption_energy.CO, activation_barrier.OCCO_coupling, d_band_center.Cu_surface).
+```
+adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy, d_band_center, total_energy, bond_length, reaction_energy
+```
+
+**`theoretical_aliases`** — Deprecated theoretical descriptor spellings -> canonical (validator rejects aliases with rename message).
+| rejected alias | canonical |
+|---|---|
+| `Eads` | `adsorption_energy` |
+| `activation_energy` | `activation_barrier` |
+| `binding_energy_eV` | `adsorption_energy` |
+| `dE_ads` | `adsorption_energy` |
+| `dft.total_energy` | `total_energy` |
+| `reaction_energy.dE` | `adsorption_energy` |
+
+<!-- END GENERATED:vocab -->
