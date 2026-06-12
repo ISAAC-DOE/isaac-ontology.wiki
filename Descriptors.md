@@ -227,3 +227,10 @@ descriptors.theoretical_metric:
   description: "[In Silico] Key theoretical outcomes."
   values: [adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy]
 ```
+
+
+## Canonical namespaces (2026-06-13)
+
+*   **Theoretical metrics**: `adsorption_energy.{species}`, `activation_barrier.{path}`, `reaction_energy`, `total_energy`, `formation_energy`, `surface_energy`, `band_gap`, `work_function`, `d_band_center`, `pourbaix_stability`, `vibrational_frequency`. Deprecated spellings (`activation_energy`, `dE_ads`, `dft.total_energy`, ...) are alias-mapped and rejected with a rename message.
+*   **Spectroscopy claims**: `edge_position`, `white_line_energy`, `oxidation_state.{element}`, `binding_energy.{level}`, `phase_fraction.{phase}`, ... — see Controlled-Vocabulary. Spectra live in `measurement.series`; descriptors carry what was LEARNED.
+*   **Faradaic efficiency (ADR-001)**: FE is a derived claim — single values are descriptors ONLY; FE-vs-time traces may exist in `measurement.series` solely as `role: derived_signal` with the steady-state value still present as a descriptor.

@@ -47,3 +47,10 @@ This standard is intended for use by facility staff, data scientists, and autono
 2.  **Ingest** legacy data from literature for historical benchmarking.
 3.  **Train** surrogate models on harmonized datasets spanning multiple modalities.
 4.  **Drive** autonomous experimental loops by providing structured feedback on prior iterations.
+
+
+## Current state (2026-06-13, schema v1.06)
+
+*   16 of 17 sub-blocks locked with teaching rejections; 3 designated open namespaces
+*   Validation: errors / warnings / info tiers at a single chokepoint (all ingestion doors identical); CI battery on every PR
+*   Key pages: [Schema-Architecture](Schema-Architecture) (generated from schema), [Controlled-Vocabulary](Controlled-Vocabulary), [Validation-Rules](Validation-Rules), [Query-API](Query-API), [Context — The Potential Contract](Context)

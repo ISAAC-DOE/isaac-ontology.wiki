@@ -85,13 +85,13 @@ This ensures agents can reason about stability ("Is Cu stable at pH 7?") without
 The Computation block mirrors the **Measurement** block structure:
 *   **Measurement**: Reports *Observed* Evidence (Payloads) + Interpretation (Descriptors).
 *   **Computation**: Reports *Simulated* Evidence (Payloads) + Prediction (Descriptors).
-*   **Simulation Domain**: When `record_domain="simulation"`, the Computation block contains the *Simulated Observables* (e.g., the calculated spectrum) that are intended to be compared directly with Measurement payloads.
+*   **Simulation Domain (v1.06 contract)**: When `record_domain="simulation"`, the *Simulated Observables* (e.g., the calculated spectrum) live in **`measurement.series` with `role: "simulated_observable"`** — the same axes as experimental data, so overlays are a trivial query. The Computation block declares only HOW they were produced.
 *   Computation describes how numerical evidence is produced; `record_domain="simulation"` describes what type of scientific evidence the record represents.
 *   **Comparison**: The act of comparing Computation to Measurement generates a **Similarity Descriptor** (e.g., `cosine_similarity`), which lives in the descriptor list, linking the two.
 
 ## 7. DFT and Electrochemical Method Specification
 
-The JSON schema defines structured properties within the `computation` block for DFT and electrochemical simulation workflows. All sub-blocks are optional and the computation block remains permissive (no `additionalProperties: false`), so existing records are unaffected.
+The JSON schema defines structured properties within the `computation` block for DFT and electrochemical simulation workflows. **Since v1.06 (2026-06-13) the block is LOCKED (`additionalProperties: false`)**: it is a METHOD DECLARATION block — unknown keys are rejected with a message listing the allowed fields.
 
 ### 7.1 `computation.method`
 

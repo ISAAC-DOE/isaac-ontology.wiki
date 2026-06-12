@@ -143,7 +143,7 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   `container_image` (A pinned container or environment identifier, e.g., Docker/Singularity image tag or digest)
     *   `channel_id`
     *   `electrode_configuration` (e.g., "RDE", "three_electrode")
-    *   `reference_electrode` (e.g., "Ag/AgCl_leak_free")
+    *   ~~`reference_electrode`~~ — MOVED (2026-06-13): the structured home is `context.electrochemistry.reference_electrode`; the validator rejects it here
     *   `counter_electrode` (e.g., "CFP", "Pt_wire")
     *   `membrane` (e.g., "Selemion AEM", "Nafion 117")
     *   `gc_column_type` (e.g., "PLOT_Q", "Hayesep D")
@@ -273,5 +273,5 @@ system.instrument.instrument_type:
   values: [beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer]
 system.configuration:
   description: "Allowed flat keys for system configuration. Values must be string, number, or boolean (no nesting)."
-  values: [detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, reference_electrode, counter_electrode, membrane, gc_column_type, gc_model, cell_geometry, anolyte, product_detection_gas, product_detection_liquid]
+  values: [detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, counter_electrode, gc_column_type, gc_model, cell_geometry, product_detection_gas, product_detection_liquid]  # reference_electrode/membrane/anolyte moved to context.electrochemistry (Concept Home Matrix, 2026-06-13)
 ```
