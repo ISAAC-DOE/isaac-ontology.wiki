@@ -110,9 +110,7 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    "vendor_or_project": "BioLogic"
   },
   "configuration": {
-   "reference_electrode": "Ag/AgCl_leak_free",
    "counter_electrode": "Pt_mesh",
-   "membrane": "Nafion_117",
    "gc_column_type": "PLOT_Q",
    "gc_model": "SRI_8610C",
    "product_detection_gas": "GC",
@@ -382,6 +380,12 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
  }
 }
 ```
+
+## When the source does not report something
+
+- **Temperature**: `context.temperature_K` is REQUIRED whenever context is present. If the paper does not state it, use ambient `298.15` and add `"[temperature nominal ambient — not reported in source]"` to a notes field. For vacuum DFT use `0` (electronic structure) or `298.15` when free-energy corrections are applied.
+- **Acquisition dates**: only `created_utc` is required; omit `acquired_*` rather than inventing placeholders (placeholders are rejected).
+- **Instrument unknown** (literature): omit `instrument_name` rather than writing "unknown" — `system.domain` + `technique` suffice.
 
 ## The 6 mistakes that reject most first records
 

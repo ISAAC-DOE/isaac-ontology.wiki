@@ -31,6 +31,69 @@ Each entry in the `links` list must contain the following fields.
 3.  **No Embedded Values**: Do not duplicate descriptors or values inside the link object.
 4.  **No Asset Linking**: Use the **Assets Block** for files. Links are strictly for Record IDs.
 
+## 5. Agent Reasoning Contract
+
+1.  **Traversal**: Agents may traverse links to assemble comparison sets (`intended_comparison_target`), trace lineage (`derived_from`), or group replicates (`replica_of`).
+2.  **Inference**: Agents **must not** infer agreement or disagreement between records unless `rel` is explicitly `validates` or `invalidates`.
+3.  **Neutrality**: A link of `intended_comparison_target` is a neutral assertion of relevance, not a judgment of similarity.
+4.  **No Cycles Assumption**: Graph cycles are not prohibited, but agents should not assume the graph is a Directed Acyclic Graph (DAG).
+
+## 6. Minimal Examples
+
+### Example 1: Simulation Comparing to Experiment
+```json
+"links": [
+  {
+    "rel": "intended_comparison_target",
+    "target": "01JFH7M0Q2B8K1J6N9S4Y3D7A1",
+    "basis": "matched_operating_conditions",
+    "notes": "Simulated spectrum vs HERFD data."
+  }
+]
+```
+
+### Example 2: Workflow Lineage
+```json
+"links": [
+  {
+    "rel": "derived_from",
+    "target": "01JFH3Q8Z1Q9F0XG3V7N4K2M8C",
+    "basis": "analysis_pipeline_output"
+  }
+]
+```
+
+### Example 3: Intent-to-Evidence Lifecycle
+When a calculation specified in an intent record is executed, the resulting evidence record links back:
+```json
+"links": [
+  {
+    "rel": "derived_from",
+    "target": "01JRGDFTINTENT0OCCONEB0001",
+    "basis": "matched_computational_method",
+    "notes": "Evidence produced by executing the CI-NEB calculation specified in the intent record."
+  }
+]
+```
+
+If the plan is revised before execution, the revised intent links to the original:
+```json
+"links": [
+  {
+    "rel": "follows",
+    "target": "01JRGDFTINTENT0OCCONEB0001",
+    "basis": "unspecified",
+    "notes": "Revised plan: changed k-points from 1x1x1 to 5x3x1."
+  }
+]
+```
+
+## 7. Design Principles
+
+1.  **Links Connect Evidence, Not Meaning**: Use Links to build the graph; use Descriptors to interpret the nodes.
+2.  **Descriptors Make Claims; Links Build the Graph**: If you can query it (e.g., "value > 5"), it belongs in Descriptors, not Links.
+3.  **Strict Typing**: Ambiguity is the enemy of automated reasoning. Every link must have a strictly typed `rel`.
+
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 

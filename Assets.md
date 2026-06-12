@@ -39,6 +39,77 @@ Each entry in the `assets` list must contain the following fields.
 2.  **No Interpretation**: Fields like "quality", "pass_fail", or "measured_value" belong in Descriptors or Measurement QC, not Assets.
 3.  **No Semantic Duplication**: Assets must not duplicate information already present in Sample, Context, Measurement, or Descriptors, even if stored in machine-readable form.
 
+## 4. Boundaries: Asset vs. Record
+
+| Feature | Queryable Record (Payload/Descriptor) | Asset |
+| :--- | :--- | :--- |
+| **Purpose** | Automated Reasoning & Filtering | Audit & Reproducibility |
+| **Format** | Strictly Structured JSON | Any (Binary, Text, Proprietary) |
+| **Size** | Low-latency structured JSON | High-latency bulk objects |
+| **Access** | Instant (Value in Schema) | Fetch required |
+| **Agent Visibility**| Visible | Opaque |
+
+**Rule**: If an agent needs to filter by a value (e.g., "Find records with T > 300K"), that value **must** be in Context or Descriptors. It cannot be buried in an Asset.
+
+### 4.1 Cross-Block References
+Other blocks (Measurement, Computation) may reference assets by their `asset_id` (e.g., `measurement.processing_recipe` pointing to an asset). This creates a linkage trace but does not import the asset's content or semantics into the block.
+
+## 5. Immutability and Versioning
+
+*   **Immutable**: An Asset typically represents a static file. If the file changes, it is a *new* Asset with a new SHA256 and potentially a new URI.
+*   **Versioning**: Version control happens at the Asset level, not the Record level.
+    *   *Example*: A record may point to `processing_script_v1.py` and `processing_script_v2.py` as two distinct assets if both are relevant.
+*   **No Silent Replacements**: Updating the content of a referenced URI without changing the `sha256` or `asset_id` in the record invalidates the record's integrity.
+
+## 6. Simulation-Specific Guidance
+
+For `in_silico` records, the distinction between the **Sample** (Intent) and **Asset** (File) is critical.
+
+*   **Sample Block**: Describes the "Cu(111) slab" object semantically.
+*   **Asset (`input_structure`)**: Points to the `POSCAR` file containing the specific coordinates.
+
+**Mapping Table**:
+*   `POSCAR` / `input.xyz` / `.cif` $\rightarrow$ `input_structure`
+*   Full DFT outputs (`OUTCAR`, `vasprun.xml`) $\rightarrow$ `raw_data_pointer`
+*   Wavefunctions (`WAVECAR`), Restart files $\rightarrow$ `raw_data_pointer`
+*   Parsed/Reduced Spectra (XDI, CSV) $\rightarrow$ `reduction_product`
+*   Input Decks (`INCAR`, `KPOINTS`), Run Scripts $\rightarrow$ `workflow_recipe`
+
+## 7. Minimal Example
+
+```json
+"assets": [
+  {
+    "asset_id": "structure_initial",
+    "content_role": "input_structure",
+    "uri": "repo://materials/cu_slab/poscar_v1",
+    "media_type": "chemical/x-vasp",
+    "sha256": "TBD"
+  },
+  {
+    "asset_id": "vasp_output_full",
+    "content_role": "raw_data_pointer",
+    "uri": "s3://bucket/runs/2025/job_123/outputs.tar.gz",
+    "media_type": "application/gzip",
+    "sha256": "TBD"
+  },
+  {
+    "asset_id": "dos_data",
+    "content_role": "reduction_product",
+    "uri": "s3://bucket/runs/2025/job_123/dos_processed.json",
+    "media_type": "application/json",
+    "sha256": "TBD"
+  }
+]
+```
+
+## 8. Common Anti-Patterns
+
+> [!WARNING] Common Mistakes
+> *   **Hiding Data**: Putting processed spectra or key results *only* in assets (confuses agents).
+> *   **Leaking Provenance**: Putting synthesis notes, history, or preparation details in assets (belongs in **Sample Provenance**).
+> *   **Hiding QC**: Putting "pass/fail" decisions or quality assessment logs in assets (belongs in **Measurement QC**).
+
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 

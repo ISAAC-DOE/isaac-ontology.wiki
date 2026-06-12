@@ -142,6 +142,83 @@ To maintain integrity and performance, Descriptors **must not contain**:
 
 **Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity.quantity`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
 
+## 6. Naming Policy
+
+Descriptor names must follow a strict policy to ensure cross-record queryability:
+1.  **Format**: Lowercase, dot-delimited (e.g., `xanes.edge_position`).
+2.  **No Free Text**: Names must be structured keys, not sentences.
+3.  **Tiers**:
+    *   **Canonical**: Standard names defined in the ISAAC core glossary (e.g., `mass`, `temperature`).
+    *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
+4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
+
+### 6.1 Faradaic Efficiency Product Naming Convention
+
+Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is drawn from the controlled vocabulary below. Use molecular formulas for unambiguous species. The canonical unit is `fraction` (0–1), not percent.
+
+| Key | Common Name | Formula |
+|-----|-------------|---------|
+| `H2` | Hydrogen | H₂ |
+| `CO` | Carbon Monoxide | CO |
+| `CH4` | Methane | CH₄ |
+| `HCOO` | Formate | HCOO⁻ |
+| `C2H4` | Ethylene | C₂H₄ |
+| `C2H6` | Ethane | C₂H₆ |
+| `CH3COO` | Acetate | CH₃COO⁻ |
+| `C2H5OH` | Ethanol | C₂H₅OH |
+| `C3H7OH` | n-Propanol | C₃H₇OH |
+| `CH3OH` | Methanol | CH₃OH |
+| `total_C1` | Total C1 products | (sum) |
+| `total_C2plus` | Total C2+ products | (sum) |
+
+**Prohibited aliases**: Do not use common-name variants (`EtOH`, `ethanol`, `formate`, `acetate`, `n_propanol`) as descriptor keys. These create cross-record interoperability failures. Include both the common name and formula in the `definition` field for human readability.
+
+**Example**:
+```json
+{
+  "name": "faradaic_efficiency.C2H5OH",
+  "kind": "absolute",
+  "source": "auto",
+  "value": 0.181,
+  "unit": "fraction",
+  "uncertainty": { "sigma": 0.01, "unit": "fraction" },
+  "definition": "Faradaic efficiency for Ethanol (C2H5OH) production."
+}
+```
+
+### 6.2 Electrochemical Performance Descriptor Names
+
+For electrochemical performance records, descriptor names **SHOULD** use the canonical keys below. Using standard names enables cross-record queries like "find all records with onset_potential < 0.9 V" without name normalization.
+
+| Key | Description | Canonical Unit |
+|-----|-------------|----------------|
+| `onset_potential` | Potential at which measurable current begins | `V_RHE` |
+| `half_wave_potential` | Potential at half the limiting current density | `V_RHE` |
+| `limiting_current_density` | Plateau current in mass-transport limited region | `mA/cm2` |
+| `steady_state_current_density` | Mean current density during potentiostatic hold | `mA/cm2` |
+| `tafel_slope` | Slope of log(j) vs overpotential in kinetic region | `mV/dec` |
+| `exchange_current_density` | Extrapolated current at zero overpotential | `mA/cm2` |
+| `mass_activity` | Current normalized by catalyst mass | `A/mg` or `A/mg_Pt` |
+| `specific_activity` | Current normalized by ECSA | `mA/cm2_ECSA` |
+| `ecsa` | Electrochemical surface area | `cm2` |
+| `roughness_factor` | ECSA / geometric area | `dimensionless` |
+| `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |
+| `overpotential` | Deviation from thermodynamic equilibrium potential | `V` |
+| `cell_voltage` | Full cell potential difference | `V` |
+| `energy_efficiency` | Product of voltage and Faradaic efficiency | `fraction` |
+| `turnover_frequency` | Catalytic cycles per active site per second | `1/s` |
+| `stability_retention_percent` | Current retained after duration (specify in definition) | `percent` |
+| `total_faradaic_efficiency` | Sum of all measured product FEs | `fraction` |
+| `partial_current_density.{product}` | Product-specific current density (FE x total j) | `mA/cm2` |
+
+**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
+
+## Canonical namespaces (2026-06-13)
+
+*   **Theoretical metrics**: `adsorption_energy.{species}`, `activation_barrier.{path}`, `reaction_energy`, `total_energy`, `formation_energy`, `surface_energy`, `band_gap`, `work_function`, `d_band_center`, `pourbaix_stability`, `vibrational_frequency`. Deprecated spellings (`activation_energy`, `dE_ads`, `dft.total_energy`, ...) are alias-mapped and rejected with a rename message.
+*   **Spectroscopy claims**: `edge_position`, `white_line_energy`, `oxidation_state.{element}`, `binding_energy.{level}`, `phase_fraction.{phase}`, ... — see Controlled-Vocabulary. Spectra live in `measurement.series`; descriptors carry what was LEARNED.
+*   **Faradaic efficiency (ADR-001)**: FE is a derived claim — single values are descriptors ONLY; FE-vs-time traces may exist in `measurement.series` solely as `role: derived_signal` with the steady-state value still present as a descriptor.
+
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
@@ -154,7 +231,7 @@ steady_state_current_density, onset_potential, half_wave_potential, limiting_cur
 
 **`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. Aliases in descriptors.product_aliases are REJECTED by the validator on new submissions.
 ```
-H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, total_C1, total_C2plus, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
+H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
 ```
 
 **`descriptors.outputs.descriptors.kind`** — Mathematical nature of the descriptor.

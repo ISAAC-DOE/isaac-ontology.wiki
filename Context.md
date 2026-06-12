@@ -9,7 +9,7 @@ Context represents the **Setpoints and Assumptions** of the record—the constra
 ## 2. Role and Scope
 
 ### 2.1 Role
-The Context block normalizes the environment across diverse domains. Whether a temperature is applied via a heater in a lab or a thermostat in a Molecular Dynamics simulation, it appears in the Context block as `context.thermodynamics.temperature_K`. This enables agents to query conditions (e.g., "Find all spectra taken at pH 7") without understanding the specific hardware or software used to achieve them.
+The Context block normalizes the environment across diverse domains. Whether a temperature is applied via a heater in a lab or a thermostat in a Molecular Dynamics simulation, it appears in the Context block as `context.temperature_K`. This enables agents to query conditions (e.g., "Find all spectra taken at pH 7") without understanding the specific hardware or software used to achieve them.
 
 ### 2.2 Scope
 *   **Record-Scoped**: The Context applies to the specific temporal window or logical scope of the record. It does not describe the history of the sample (Provenance) or the global state of the facility (System).
@@ -57,6 +57,7 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
+*   **`temperature_K`**: (Number, **REQUIRED whenever context is present**) — lives at the context TOP LEVEL (`context.temperature_K`), not inside thermodynamics.
 *   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The thermodynamic scale of reported potentials (e.g., `RHE`, `SHE`).
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
@@ -105,7 +106,7 @@ Records that omit these fields are valid but downgrade the ability of agents to 
 *   `context.electrochemistry.pH` (if aqueous)
 
 ### 4.2 In Silico
-*   `context.thermodynamics.temperature_K` (0 for static DFT)
+*   `context.temperature_K` (0 for static DFT)
 *   `context.simulation_assumptions.solvation_model`
 
 ## 5. Prohibitions
@@ -123,6 +124,50 @@ To maintain semantic clarity, the Context block **must not contain**:
 2.  **No Vectors**: Context **must not** contain vectors, arrays, or time-series data. Any dynamic condition is either a Measurement Payload (if observed) or an Asset (if complex protocol).
 3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim. Irrelevant factors (e.g., room humidity for a vacuum chamber experiment) should be omitted.
 4.  **Composability**: Sub-blocks can be mixed. A "heated electrochemical flow cell" record will contain `thermodynamics`, `electrochemistry`, and `transport` blocks simultaneously.
+
+## The Potential Contract (2026-06-12)
+
+**Principle: the as-measured potential is inviolable PRIMARY data. A derived RHE value lives alongside it for queryability — clearly labeled, carrying its full conversion provenance. Conversions never overwrite measurements.**
+
+### The three slots
+
+| Slot | Field | Rule |
+|---|---|---|
+| PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
+| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
+| DERIVED | `potential_vs_RHE` {value_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null ONLY with an explicit `not_*` rhe_basis — records can never silently fall off the potential axis. |
+
+### Trust tiers (`rhe_basis`)
+
+| Tier | Value | Meaning |
+|---|---|---|
+| 1 | `measured_direct` | Physical RHE reference; value IS the measurement |
+| 2 | `derived_calibrated` | Converted with a calibrated reference offset |
+| 3 | `reported_as_RHE` | Source stated RHE; conversion unrecoverable |
+| 4 | `derived_nominal` | Converted with tabulated/assumed offset + nominal pH |
+| — | `in_silico_setpoint` | CHE / grand-canonical applied potential |
+| ∅ | `not_convertible_no_pH`, `not_convertible_no_reference_offset`, `not_reported` | value_V null, reason explicit |
+
+Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
+
+### Conversion provenance
+
+`conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 2 mV.
+
+### Deprecated by this contract (validator rejects on new writes)
+
+| Old | New home |
+|---|---|
+| `scale_is_converted` | gone — primaries are by definition unconverted; conversion status lives in `potential_vs_RHE` |
+| free-text `system.configuration.reference_electrode` | structured `context.electrochemistry.reference_electrode` |
+| formula strings in `system.configuration.potential_conversion` | `potential_vs_RHE.conversion.formula` |
+| `actual_iR_corrected_potential_V_vs_RHE` | `potential_vs_RHE` with `ir_corrected: "yes"` |
+
+Descriptor potentials declare scale by unit token only: `V_RHE`, `V_SHE`, `V_ref` (requires the reference_electrode block), `V_cell` (full-cell, never on the RHE axis).
+
+## cell_type = cell BODY; wiring is electrode_configuration (ADR-001, 2026-06-13)
+
+`cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only as deprecated-accepted while legacy records are mapped to their actual cell bodies.
 
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
