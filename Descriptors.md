@@ -140,7 +140,7 @@ To maintain integrity and performance, Descriptors **must not contain**:
 
 **Note on intent records**: Records with `record_type = "intent"` may omit the `descriptors` block entirely, since no measurement or calculation has been performed. The schema enforces descriptors only for `record_type = "evidence"`.
 
-**Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity.quantity`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
+**Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity (and corrections_applied)`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
 
 ## 6. Naming Policy
 

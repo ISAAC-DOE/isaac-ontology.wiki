@@ -151,16 +151,17 @@ How the electrochemical potential is treated. This is the single most important 
 | `constant_potential` | Self-consistent constant-potential method (e.g., SJM) | Variable (self-consistent) |
 | `joint_DFT` | Joint density functional theory (e.g., JDFTx) | Variable |
 
-### 7.4 `computation.output_quantity`
+### 7.4 `computation.output_quantity` + `computation.corrections_applied`
 
-Specifies what thermodynamic quantity the descriptors represent and which corrections are applied. **This field prevents invalid comparisons between records computed at different levels of theory.**
+Since v1.06 these are TWO separate fields (the old combined object is rejected):
 
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `quantity` | enum | `E_DFT`, `E_DFT_plus_ZPE`, `delta_E`, `delta_G_CHE`, `delta_G_grand_canonical`, `activation_energy_raw`, `activation_energy_ZPE`, `activation_free_energy` |
+| Field | Type | Content |
+|---|---|---|
+| `output_quantity` | string | The thermodynamic quantity reported in descriptors (e.g. `adsorption_energy`, `activation_energy_raw`, `activation_free_energy`) |
 | `corrections_applied` | object | Boolean flags: `zero_point_energy`, `entropy`, `thermal`, `solvation`, `dispersion`, `grand_canonical`, `PCET` |
 
-**Agent reasoning contract**: Two activation barrier descriptors from different records can only be compared if their `computation.output_quantity.quantity` values match. A raw DFT barrier (`activation_energy_raw`) is **not** equivalent to a grand canonical free energy barrier (`activation_free_energy`) — even on the same slab at the same nominal potential. Differences of 0.3–0.7 eV have been observed between these quantities.
+**Agent reasoning contract**: two activation-barrier descriptors from different records can only be compared if their `computation.output_quantity` values match AND their `corrections_applied` flags agree. A raw DFT barrier is **not** equivalent to a grand-canonical free-energy barrier — differences of 0.3–0.7 eV have been observed.
+
 
 ### 7.5 `computation.transition_state`
 
@@ -217,7 +218,7 @@ LDA, GGA, meta_GGA, hybrid, double_hybrid, RPA
 none, collinear, noncollinear, SOC
 ```
 
-**`computation.output_quantity.quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
+**`computation.output_quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
 ```
 E_DFT, E_DFT_plus_ZPE, delta_E, delta_G_CHE, delta_G_grand_canonical, activation_energy_raw, activation_energy_ZPE, activation_free_energy
 ```
