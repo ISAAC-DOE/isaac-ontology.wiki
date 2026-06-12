@@ -154,6 +154,14 @@ Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 
 `conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 2 mV.
 
+### Calibrated conversion constants (added 2026-06-12, with JCAP/Caltech)
+
+When a lab calibrates its reference electrode against a master reference, the bundled constant lives in `potential_vs_RHE.conversion.rhe_conversion_offset_V`:
+
+> **E_RHE = E_measured + rhe_conversion_offset_V**
+
+This single additive value includes both the electrode offset and the Nernst pH term, corrected for individual-electrode drift. Records using it carry `rhe_basis: derived_calibrated` — the trust tier meta-analyses filter for. The as-measured value remains untouched, always.
+
 ### Deprecated by this contract (validator rejects on new writes)
 
 | Old | New home |
