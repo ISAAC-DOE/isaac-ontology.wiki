@@ -158,7 +158,9 @@ Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 
 When a lab calibrates its reference electrode against a master reference, the bundled constant lives in `potential_vs_RHE.conversion.rhe_conversion_offset_V`:
 
-> **E_RHE = E_measured + rhe_conversion_offset_V**
+> **E_RHE = E_measured + rhe_conversion_offset_V**  (the constant is ADDITIVE by definition)
+
+If your pipeline uses a subtractive convention (`E_RHE = E_measured − k`), store `rhe_conversion_offset_V = −k` so the additive identity holds. Example: a reference calibrated at +1.04 V vs RHE → store `rhe_conversion_offset_V: 1.04`; for a measured 0.1495 V the derived value is 0.1495 + 1.04 = 1.19 V. The validator recomputes `E_measured + rhe_conversion_offset_V` and rejects a mismatch beyond 5 mV — so a wrong sign is caught immediately.
 
 This single additive value includes both the electrode offset and the Nernst pH term, corrected for individual-electrode drift. Records using it carry `rhe_basis: derived_calibrated` — the trust tier meta-analyses filter for. The as-measured value remains untouched, always.
 
