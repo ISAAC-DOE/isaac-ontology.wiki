@@ -175,6 +175,17 @@ This single additive value includes both the electrode offset and the Nernst pH 
 
 Descriptor potentials declare scale by unit token only: `V_RHE`, `V_SHE`, `V_ref` (requires the reference_electrode block), `V_cell` (full-cell, never on the RHE axis).
 
+
+
+## Full-cell electrolyzers (cell voltage, not half-cell potential)
+
+A 2-electrode electrolyzer (PEM/AEM, `cell_type: mea_cell` or `zero_gap_cell`) is driven galvanostatically at a fixed **current density** and its **cell voltage** is the measured response. The half-cell RHE potential **does not exist** for such a device, so:
+
+- Report cell voltage as a descriptor named `cell_voltage`, unit `V_cell` (never as a half-cell potential). Degradation studies use `degradation_rate` (`uV/h`/`mV/h`), `operating_duration` (`h`), and `cell_voltage` sampled at `at.time_s`.
+- Declare `potential_vs_RHE: {value_V: null, rhe_basis: "not_applicable"}` — distinct from `not_reported` (which means a half-cell potential exists but was withheld). `not_applicable` states honestly that no half-cell projection exists.
+- **Voltage may be absent entirely.** Many electrolyzer papers report only the current density (and duration). A record whose sole performance metric is `steady_state_current_density` (+ optionally `operating_duration`) is complete and valid — the validator does not require voltage for a full-cell record.
+- Device identity (anode + cathode + membrane) lives in the open `sample.composition` (`anode_catalyst`, `cathode_catalyst`, `membrane`, `anode_loading_mg_cm2`, `cathode_loading_mg_cm2`, `active_area_cm2`); the separator also has `context.electrochemistry.membrane`; anolyte/catholyte split via `anolyte`/`electrolyte`.
+
 ## cell_type = cell BODY; wiring is electrode_configuration (ADR-001, 2026-06-13)
 
 `cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only as deprecated-accepted while legacy records are mapped to their actual cell bodies.
@@ -211,7 +222,7 @@ RHE, SHE, Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4
 
 **`context.electrochemistry.potential_vs_RHE.rhe_basis`** — Trust tier of the derived RHE potential. Filter meta-analyses with rhe_basis IN (measured_direct, derived_calibrated).
 ```
-measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico_setpoint, not_convertible_no_pH, not_convertible_no_reference_offset, not_reported
+measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico_setpoint, not_convertible_no_pH, not_convertible_no_reference_offset, not_reported, not_applicable
 ```
 
 **`context.electrochemistry.reaction`** — Target electrochemical reaction. urea_synthesis = co-electrosynthesis from CO2 + nitrate.
