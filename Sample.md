@@ -16,10 +16,10 @@ The Sample block is strictly separated from other domains:
 
 ## 2. Normative Object Structure
 
-The sample object is composed of two mandatory sub-blocks: `material` (Identity) and `sample_form` (Realization), with optional realization-level descriptors (`composition`, `geometry`).
+The minimal universal sample is `material` (Identity) + `sample_form` (Realization) — both mandatory for ANY record, including a plain ex-situ spectrum of an arbitrary material. Optional fields layer on as needed: `composition`, `geometry`, `electrode_type` (electrochemistry), `sample_id` (physical-object identity, basis of `same_sample_as` links), and `library` (high-throughput plate membership). The generated vocab block below is the authoritative field/enum list.
 
 ### 2.1 `sample.material` (Identity)
-Defines the intrinsic chemical identity of the substance.
+The intrinsic chemical identity of the substance.
 
 *   **`name`**: (String, Required) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab").
     *   *Constraint*: If no conventional name exists, use a concise intent-based label (e.g., "Cu slab model").
@@ -27,29 +27,27 @@ Defines the intrinsic chemical identity of the substance.
 *   **`formula`**: (String, Required) A semantic composition label (e.g., "Pt/C", "LiFePO4", "NiFeOx").
     *   *Constraint*: Represents a conventional or community-accepted composition label. Must **not** be interpreted as an exact stoichiometric ratio unless explicitly stated elsewhere.
 *   **`identifiers`**: (List<Object>, Optional) External references for cross-linking.
-    *   `scheme`: (Enum) `doi`, `inchi`, `cas`, `materials_project`, `internal`.
+    *   `scheme`: (Enum) `doi`, `inchi`, `cas`, `materials_project`, `internal`, `ase_db`.
     *   `value`: (String) The identifier string.
     *   *Note*: Identifiers are references, not assertions of strict equivalence. Absence does not invalidate the record.
-*   **`provenance`**: (Enum, Optional) `commercial`, `synthesized`, `theoretical`, `literature`, `natural`.
+*   **`provenance`**: (Enum, Optional) `commercial`, `synthesized`, `fabricated`, `theoretical`, `literature`, `natural`.
     *   *Constraint*: Do not include synthesis parameters (temperatures, precursors) here. Use **Links** or **Assets** for extensive history.
 
 ### 2.2 `sample.sample_form` (Realization)
 Defines the physical or logical manifestation of the specimen.
 
 *   **Type**: Enum (**Mandatory** for all records).
-*   **Values**:
-    *   `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal` (Physical)
-    *   `slab_model`, `cluster_model`, `unit_cell` (Computational)
+*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model`, `cluster_model`, `unit_cell`.
 *   **Consistency Rule**: `sample.sample_form` must be logically compatible with `system.domain`. Incompatible combinations (e.g., `slab_model` with `system.domain = experimental`) are invalid.
 *   **Constraint**: If `system.domain = computational`, `sample_form` must be one of `slab_model`, `cluster_model`, or `unit_cell`.
 
-### 2.3 `sample.electrode_type` (Optional)
-Defines the electrode or substrate configuration when the sample is part of an electrochemical device.
+### 2.3 `sample.electrode_type` (Optional, electrochemistry layer)
+Defines the electrode or substrate configuration when the sample is part of an electrochemical device. For a general ex-situ spectrum (XRD/XPS/XAS of an arbitrary material) this field is simply absent.
 
 *   **Type**: Enum (Optional).
 *   **Values**: `GDE`, `thin_film`, `patterned_film`, `nanoparticle`, `foil`, `mesh`, `RDE`, `RRDE`, `pellet`, `single_crystal`, `MEA`, `flow_field_plate`.
 *   **Distinction from `sample_form`**: `sample_form` describes the material morphology (e.g., `film`), while `electrode_type` describes the functional electrode assembly (e.g., `GDE`). A catalyst `film` can be on a `GDE` or an `RDE`.
-*   **Note**: Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
+*   **Token overlap warning**: `pellet`, `single_crystal`, and `nanoparticle` appear in BOTH the `electrode_type` and `sample_form` enums with different meanings — `sample_form: single_crystal` is the material morphology, `electrode_type: single_crystal` is the electrode assembly. Do not conflate them.
 
 ### 2.4 `sample.composition` (Realization-Level)
 Defines uniform loading or ratios specific to this realization.
@@ -59,14 +57,20 @@ Defines uniform loading or ratios specific to this realization.
 *   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
 
 ### 2.5 `sample.geometry`
-Defines macroscopic physical dimensions relevant to the measurement normalization. This includes electrode and device geometry — there is no separate Device block.
+Defines macroscopic physical dimensions relevant to the measurement, for ANY sample (e.g. `particle_size_nominal_nm` for an XRD powder). For electrochemical records this also carries electrode/device geometry — there is no separate Device block.
 
 *   **Allowed**:
-    *   `geometric_area_cm2` — Electrode or sample exposed area (used for current density normalization).
+    *   `geometric_area_cm2` — Projected exposed area. The current-density normalization area in electrochemistry, or the relevant exposed/illuminated area otherwise.
     *   `loading_mg_cm2` — Catalyst or active material loading per unit area.
     *   `thickness_um` — Film or layer thickness.
     *   `particle_size_nominal_nm` — Nominal particle size.
 *   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
+
+### 2.6 `sample.sample_id` (Optional)
+Stable identifier of the **physical** sample or electrode. Two records share a `sample_id` if and only if they measured the same physical object — this is the basis that gives `same_sample_as` links their meaning (e.g. a plain XRD record and an XPS record of the SAME powder). The format is free (lab convention) but must be stable across all records of that object.
+
+### 2.7 `sample.library` (Optional)
+High-throughput library membership: locates this sample on a composition-spread plate. Required context for HTE records (e.g. scanning droplet cell screening). Fields: `plate_id` (string), `sample_no` (integer), `position_x_mm`, `position_y_mm`.
 
 > **Note**: Electrode assembly type (GDE, RDE, MEA, foil...) has exactly ONE home: `sample.electrode_type`. Morphology (powder, film, nanoparticle...) is `sample.sample_form`. Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
 
@@ -80,16 +84,31 @@ For records where `system.domain = "computational"`:
 
 ## 4. Prohibitions
 
-To maintain semantic clarity, the Sample block **must not contain**:
+The Sample block **must not contain**:
 
-1.  **Synthesis Parameters**: "Calcined at 400C" belongs in **material.provenance**, **Links** (lineage), or **Assets** (documentation), not Identity.
-2.  **Environmental Conditions**: "In 0.1M KOH" is **Context**, not Sample.
+1.  **Synthesis Parameters**: "Calcined at 400C" belongs in **Links** (lineage) or **Assets** (documentation), not Sample. `material.provenance` is a closed origin enum and must NOT hold free-text synthesis steps.
+2.  **Environmental Conditions**: "In 0.1M KOH" at "-0.6 V vs RHE" is **Context**, not Sample — bias and environment belong there.
 3.  **Global Registries**: Do not assume or require a global sample registry for validity.
-4.  **Anti-pattern**: Encoding "CuO under CO2 at -0.6 V vs RHE" in Sample is invalid; bias and environment belong in **Context**.
 
 ## 5. Minimal Example
 
-### Example 1: Computational Slab
+### Example 1: General Ex-Situ Spectrum Sample (no electrochemistry)
+A plain XRD/XPS powder. Only the universal core (`material` + `sample_form`) plus one geometry key — no `electrode_type`, no electrochemistry.
+```json
+"sample": {
+  "material": {
+    "name": "LiFePO4 powder",
+    "formula": "LiFePO4",
+    "provenance": "commercial"
+  },
+  "sample_form": "powder",
+  "geometry": {
+    "particle_size_nominal_nm": 200.0
+  }
+}
+```
+
+### Example 2: Computational Slab
 ```json
 "sample": {
   "material": {
@@ -108,7 +127,7 @@ To maintain semantic clarity, the Sample block **must not contain**:
 }
 ```
 
-### Example 2: Experimental Catalyst Film (Electrode)
+### Example 3: Experimental Catalyst Film (Electrode)
 ```json
 "sample": {
   "material": {
@@ -129,7 +148,7 @@ To maintain semantic clarity, the Sample block **must not contain**:
 }
 ```
 
-> **Migration Note**: Electrode and device properties (geometric area, catalyst loading, electrode type, device ID) are part of the Sample block. There is no separate `device` block in the schema. Device tracking IDs use `identifiers` with `scheme: "internal"`.
+> **Migration Note**: Electrode and device properties (geometric area, catalyst loading, electrode type) are part of the Sample block — there is no separate `device` block in the schema.
 
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)

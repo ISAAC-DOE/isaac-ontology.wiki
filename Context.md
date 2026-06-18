@@ -4,7 +4,7 @@
 
 The **Context Block** is the semantic container that defines the external conditions, thermodynamic state, and environmental assumptions under which the record’s evidence applies. It answers the question: *Under what conditions was this entity observed?*
 
-Context represents the **Setpoints and Assumptions** of the record—the constraints imposed on the system—as opposed to the **Measured Responses** (Measurement Payload) or the **Entity Identity** (Sample).
+It holds the **Setpoints and Assumptions** of the record — the constraints imposed on the system (the four-way separation from Sample, Measurement, and Descriptors is detailed in section 2.2).
 
 ## 2. Role and Scope
 
@@ -13,11 +13,12 @@ The Context block normalizes the environment across diverse domains. Whether a t
 
 ### 2.2 Scope
 *   **Record-Scoped**: The Context applies to the specific temporal window or logical scope of the record. It does not describe the history of the sample (Provenance) or the global state of the facility (System).
-*   **Normative**: While optional in the schema (for simple records), when present, the Context block is the authoritative source for environmental data.
+*   **Normative**: Optional, but when present it is the authoritative source for environmental conditions.
 *   **Separation**: Context parameters must be strictly separated from:
     *   **Sample**: What the material *is* (Identity).
     *   **Measurement**: What was *observed* (Response).
     *   **Descriptors**: What was *concluded* (Interpretation).
+*   **Generality**: The electrochemistry, transport, and simulation_assumptions sub-blocks are all optional, tailored layers. For a bare ex-situ spectrum of an arbitrary sample (XRD/XPS/XAS of any material), Context may contain only `environment = ex_situ` and `temperature_K` — and the record is still complete and first-class.
 
 ## 3. Normative Structure
 
@@ -33,21 +34,21 @@ The high-level category of the environment.
     *   `in_silico`: Purely computational/theoretical environment.
 *   **Enforcement Rules**:
     *   If `in_silico`: The `electrochemistry` block describes model intent (e.g., Computational Hydrogen Electrode conditions), not physical cell state.
-    *   If `operando`: Must include at least one active control setpoint (`potential_setpoint_V` or `current_setpoint_mA_cm2`).
+    *   If `operando`: at least one active driving condition must be specified — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`), OR a non-electrochemical one (a reactive `transport.feed`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
 
 ### 3.2 `context.thermodynamics`
 Macroscopic state variables imposed on the system.
-*   **`temperature_K`**: The temperature of the sample/simulation (Scalar).
 *   **`pressure_Pa`**: Total pressure (Scalar).
 *   **`atmosphere`**: Composition of the externally imposed bulk gas phase (e.g., "Air", "Ar", "UHV") (String).
     *   *Constraint*: Specific species partial pressures belong in `context.transport.feed.partial_pressures`.
+    *   *Note*: `temperature_K` is NOT in thermodynamics — it is the top-level required field `context.temperature_K` (see 3.3).
 
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
 *   **`reaction`**: (Enum) The intended electrochemical reaction.
     *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `N2RR`, `AOR` (alcohol oxidation), `FOR` (formic acid oxidation), `water_splitting`, `surface_oxidation`, `stripping_voltammetry`, `None`.
 *   **`cell_type`**: (Enum) The specific hardware rig body.
-    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`.
+    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`, `scanning_droplet_cell`.
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
     *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV).
 *   **`electrolyte`**: (Object) Canonical structured form:
@@ -72,7 +73,7 @@ For records involving electrochemical cells or half-cell simulations.
 
 ### 3.4 `context.transport`
 External mass transport conditions imposed on the sample.
-*   **`flow_mode`**: (Enum) `stagnant`, `flow_cell`, `rotating_disk`.
+*   **`flow_mode`**: (Enum) `stagnant`, `flowing_liquid`, `bubbling_gas`, `gas_diffusion`, `rotating_disk`. (Note: `flow_cell` is a `cell_type`, NOT a `flow_mode`.)
 *   **`rotation_speed_rpm`**: (Scalar).
     *   *Constraint*: Valid only if `flow_mode` is `rotating_disk`.
 *   **`feed`**: (Object)
@@ -84,19 +85,20 @@ External mass transport conditions imposed on the sample.
     *   *Prohibition*: Do not include "conversion" or "outlet composition" (Measurement/Descriptors).
 
 ### 3.5 `context.simulation_assumptions`
-For `in_silico` records, defines constraints in the Hamiltonian/Model that map to physical conditions.
-*   **`solvation_model`**: (Enum) `none`, `implicit`, `explicit`.
-    *   **`model_name`**: (String) e.g., "VASPsol", "Poisson-Boltzmann".
-    *   **`dielectric_constant`**: (Scalar) Physical parameter epsilon.
-*   **`applied_field`**: (Scalar) Magnitude of external field imposed in the calculation.
-    *   *Constraint*: Vector specifications must be stored as **Assets** or detailed in `computation.method`.
-*   **`thermostat`**: (Enum) e.g., "Nose-Hoover", "Andersen".
-*   **`barostat`**: (Enum) e.g., "Parrinello-Rahman".
-*   *Prohibition*: Numerical parameters like time steps, k-point meshes, energy cutoffs, or smearing widths belong in **Computation.method**, not Context.
+For `in_silico` records, the model-level handling of physical conditions.
+*   **`solvation_model`**: (Enum) `none`, `implicit`, `explicit` — the ONLY field defined in v1.05.
+
+*   *Prohibition*: Numerical/engine parameters (dielectric constant, applied field, thermostat, barostat, time steps, k-point meshes, energy cutoffs, smearing widths) belong in **Computation.method**, not Context. They are not Context fields in v1.05; if intended as such, the schema must be amended first.
 
 ## 4. Minimal Required for Semantic Completeness
 
-Records that omit these fields are valid but downgrade the ability of agents to reason about them.
+These fields are optional but strongly recommended; omitting them limits agent reasoning.
+
+### 4.0 Ex-situ / Characterization
+*   `context.environment` (`ex_situ`)
+*   `context.temperature_K`
+*   `context.thermodynamics.atmosphere` (if it matters)
+*   Nothing electrochemical is required — a plain spectrum of any material is complete with just these.
 
 ### 4.1 Operando
 *   `context.electrochemistry.control_mode`
@@ -120,9 +122,9 @@ To maintain semantic clarity, the Context block **must not contain**:
 
 ## 6. Design Principles
 
-1.  **Agent-Centric**: Context fields are strictly scalar or categorical to support easy SQL-like filtering by agents (e.g., `WHERE context.electrochemistry.pH > 7`).
+1.  **Agent-Centric**: Context fields are strictly scalar or categorical to support easy SQL-like filtering by agents (e.g., `WHERE context.temperature_K = 300` or `WHERE context.electrochemistry.pH > 7`).
 2.  **No Vectors**: Context **must not** contain vectors, arrays, or time-series data. Any dynamic condition is either a Measurement Payload (if observed) or an Asset (if complex protocol).
-3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim. Irrelevant factors (e.g., room humidity for a vacuum chamber experiment) should be omitted.
+3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim; omit irrelevant factors.
 4.  **Composability**: Sub-blocks can be mixed. A "heated electrochemical flow cell" record will contain `thermodynamics`, `electrochemistry`, and `transport` blocks simultaneously.
 
 ## The Potential Contract (2026-06-12)

@@ -3,7 +3,7 @@
 ## 1. Definition and Scope
 
 ### 1.1 Definition
-The **Links Block** is a list of typed, directional relationships from the current record to other ISAAC records. It answers the question: *How is this record related to other evidence in the graph?*
+The **Links Block** is a list of typed, directional relationships from the current record to other ISAAC records — the way one record says how it relates to other evidence in the graph.
 
 ### 1.2 Scope
 *   **Record-to-Record Only**: Links connect ISAAC Record IDs. They never point to files (Assets), external URLs, or raw data.
@@ -17,26 +17,26 @@ The **Links Block** is a list of typed, directional relationships from the curre
 Each entry in the `links` list must contain the following fields.
 
 ### 2.1 Mandatory Fields
-*   **`rel`**: (Enum) The type of relationship (see Section 3). **Closed Vocabulary**.
+*   **`rel`**: (Enum) The type of relationship. Closed vocabulary — see the Controlled Vocabulary section below.
 *   **`target`**: (String) The valid `record_id` of the target record.
-    *   *Constraint*: Must match the ISAAC Record ID pattern (e.g., ULID). DOIs, URLs, or Asset IDs are prohibited.
-*   **`basis`**: (Enum) A short categorical justification (see Section 4). **Closed Vocabulary**.
+    *   *Constraint*: Must match the ISAAC Record ID pattern `^[0-9A-Z]{26}$` (a 26-character uppercase ULID). DOIs, URLs, or Asset IDs are prohibited.
+*   **`basis`**: (Enum) A short categorical justification for the relationship. Closed vocabulary — see the Controlled Vocabulary section below.
 
 ### 2.2 Optional Fields
 *   **`notes`**: (String) Human-readable clarification. Not for machine interpretation.
 
 ### 2.3 Rules and Prohibitions
-1.  **Uniqueness**: The tuple `(rel, target, basis)` must be unique within a record.
+1.  **Uniqueness (recommended)**: The tuple `(rel, target, basis)` should be unique within a record. Note: the v1.05 schema does not enforce this (no `uniqueItems`); it is a curation convention, not a validator rule.
 2.  **No Free-Text Relations**: `rel` and `basis` must match the v1.05 vocabulary exactly.
 3.  **No Embedded Values**: Do not duplicate descriptors or values inside the link object.
 4.  **No Asset Linking**: Use the **Assets Block** for files. Links are strictly for Record IDs.
 
 ## 5. Agent Reasoning Contract
 
-1.  **Traversal**: Agents may traverse links to assemble comparison sets (`intended_comparison_target`), trace lineage (`derived_from`), or group replicates (`replica_of`).
+1.  **Traversal**: Agents may traverse links to assemble comparison sets (`intended_comparison_target`), trace lineage (`derived_from`), group replicates (`replica_of`), or follow a measurement to its calibration standard (`calibration_of`) — across any domain, e.g. linking an XRD or XAS record to another spectrum of the same sample.
 2.  **Inference**: Agents **must not** infer agreement or disagreement between records unless `rel` is explicitly `validates` or `invalidates`.
 3.  **Neutrality**: A link of `intended_comparison_target` is a neutral assertion of relevance, not a judgment of similarity.
-4.  **No Cycles Assumption**: Graph cycles are not prohibited, but agents should not assume the graph is a Directed Acyclic Graph (DAG).
+4.  **Cycles Allowed**: Graph cycles are not prohibited, so agents should not assume the graph is a Directed Acyclic Graph (DAG).
 
 ## 6. Minimal Examples
 
@@ -90,9 +90,8 @@ If the plan is revised before execution, the revised intent links to the origina
 
 ## 7. Design Principles
 
-1.  **Links Connect Evidence, Not Meaning**: Use Links to build the graph; use Descriptors to interpret the nodes.
-2.  **Descriptors Make Claims; Links Build the Graph**: If you can query it (e.g., "value > 5"), it belongs in Descriptors, not Links.
-3.  **Strict Typing**: Ambiguity is the enemy of automated reasoning. Every link must have a strictly typed `rel`.
+1.  **Links Build the Graph; Descriptors Make the Claims**: Use Links to connect records; use Descriptors to interpret the nodes. If you can query it (e.g., "value > 5"), it belongs in Descriptors, not Links.
+2.  **Strict Typing**: Every link must have a strictly typed `rel`.
 
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)

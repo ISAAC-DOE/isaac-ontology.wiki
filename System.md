@@ -3,7 +3,9 @@
 ## 1. Definition and Scope
 
 ### 1.1 Definition
-The **System Block** describes the non-semantic infrastructure—experimental, computational, or facility-based—that enabled the creation of the record. It answers the question: *With what infrastructure was this record produced?*
+The **System Block** describes the non-semantic infrastructure—experimental, computational, or facility-based—that enabled the creation of the record: with what infrastructure the record was produced.
+
+The System block is domain-neutral. A plain ex-situ XRD or XPS measurement of an arbitrary material has a first-class System block, exactly like an electrochemical experiment or a DFT calculation; the electrochemistry/catalysis vocabulary is a tailored layer on top of this general substrate.
 
 ### 1.2 Separation of Concerns
 The System block captures the **infrastructure used to execute the record**, distinct from the scientific content:
@@ -12,7 +14,7 @@ The System block captures the **infrastructure used to execute the record**, dis
 *   **Not Measurement**: Does not describe the observed signals (Response).
 *   **Not Assets**: Does not contain the raw files or data objects (Evidence).
 
-**Normative Rule**: If removing the System block does not change the scientific meaning or validity of the record's claims, then the information belongs in System. If removal would render the record scientifically ambiguous (e.g., removing temperature), it belongs in Context.
+**Normative Rule**: Information belongs in System only if removing it does not change the scientific meaning or validity of the record's claims. If removal would render the record scientifically ambiguous (e.g., removing temperature), it belongs in Context.
 
 ## 2. Normative Object Structure
 
@@ -25,11 +27,11 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 *   **Values**:
     *   `experimental`: Physical data acquisition.
     *   `computational`: Simulated or theoretical calculation.
-*   **Role**: Used by agents for non-scientific infrastructure routing.
+*   **Role**: Used by agents for non-scientific infrastructure routing. Note: `system.domain` (experimental vs computational) is distinct from the record's scientific `record_domain` (characterization/performance/...); do not conflate them.
 
 ### 2.2 `system.technique`
 *   **Type**: Enum (Required)
-*   **Description**: The primary technique or computational method used to produce this record. This is a unified vocabulary covering experimental techniques (spectroscopy, scattering, electrochemistry, microscopy) and computational methods.
+*   **Description**: The primary technique or computational method used to produce this record. This is a unified vocabulary covering experimental techniques of any sample (spectroscopy, scattering, diffraction, microscopy, electrochemistry, analytical chemistry) and computational methods. A plain ex-situ XRD or XPS measurement of an arbitrary material is a first-class System block; the electrochemistry/catalysis entries are a tailored layer on top of this general substrate.
 
 #### X-ray Spectroscopy
 ```yaml
@@ -85,7 +87,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 
 #### Analytical Chemistry
 ```yaml
-- GC:                 Gas chromatography (product quantification, e.g. CO2RR gas-phase FE)
+- GC:                 Gas chromatography (gas-phase species/product quantification)
 - HPLC:               High-performance liquid chromatography (liquid product quantification)
 - ICP_MS:             Inductively coupled plasma mass spectrometry (elemental/isotopic analysis)
 - ICP_OES:            Inductively coupled plasma optical emission spectroscopy (elemental analysis)
@@ -95,24 +97,26 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 
 #### Vibrational and Optical Spectroscopy
 ```yaml
-- FTIR:               Fourier-transform infrared spectroscopy (molecular bonding, surface adsorbates, in situ/operando)
+- FTIR:               Fourier-transform infrared spectroscopy (molecular bonding, surface species; usable ex situ, in situ, or operando)
 - Raman:              Raman spectroscopy (molecular vibrations, crystal structure, phase identification)
 - UV_Vis:             UV-Visible spectroscopy (electronic transitions, band gap, optical properties)
 ```
 
-**Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling cross-domain queries (e.g., "find all DFT and XAS records for Cu").
+**Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling the cross-domain queries described in Section 6.2.
 
 ### 2.3 `system.facility`
 Describes the physical or organizational location of the system.
-*   **`facility_name`**: (String) e.g., "SSRL", "APS", "NERSC".
+*   **`facility_name`**: (String) Named facility or center, e.g., "Stanford Synchrotron Radiation Lightsource", "NERSC".
 *   **`organization`**: (String) e.g., "SLAC National Accelerator Laboratory", "DOE".
-*   **`location`**: (String, Optional) Physical site.
+*   **`site`**: (String, Optional) Synchrotron/lab site, e.g., "SSRL", "ESRF".
+*   **`endstation`**: (String, Optional) Endstation identifier.
+*   **`laboratory`**: (String, Optional) Laboratory name.
 *   **`beamline`**: (String, Optional) Specific beamline identifier (e.g., "15-2").
 *   **`cluster`**: (String, Optional) Logical compute cluster name (e.g., "Perlmutter").
 
 ### 2.4 `system.instrument`
 Describes the primary platform or engine.
-*   **`instrument_type`**: (Enum) **Closed Vocabulary**.
+*   **`instrument_type`**: (String) Controlled vocabulary, validated against `vocabulary.json` (not a JSON-schema enum).
     *   `beamline_endstation`
     *   `diffractometer`
     *   `spectrometer`
@@ -145,19 +149,22 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   `electrode_configuration` (e.g., "RDE", "three_electrode")
     *   ~~`reference_electrode`~~ — MOVED (2026-06-13): the structured home is `context.electrochemistry.reference_electrode`; the validator rejects it here
     *   `counter_electrode` (e.g., "CFP", "Pt_wire")
-    *   `membrane` (e.g., "Selemion AEM", "Nafion 117")
+    *   ~~`membrane`~~ — MOVED: structured home is `context.electrochemistry.membrane`; the validator rejects it here.
     *   `gc_column_type` (e.g., "PLOT_Q", "Hayesep D")
     *   `gc_model`
     *   `cell_geometry` (e.g., "1cm2_exposed")
-    *   `anolyte` (e.g., "0.1 M KHCO3")
+    *   ~~`anolyte`~~ — MOVED: structured home is `context.electrochemistry.anolyte`; the validator rejects it here (and it carries a numeric concentration, which configuration forbids).
     *   `product_detection_gas` (e.g., "online_GC")
     *   `product_detection_liquid` (e.g., "HPLC", "NMR")
+    *   `scan_rate_mV_s` (categorical/identifier use only; see note on the scan-range prohibition below)
+    *   `beam_attenuator`
 *   **Prohibited**:
     *   Slit sizes
     *   Voltages / Energies
     *   Temperatures
     *   Scan ranges / Time steps
     *   Convergence thresholds
+*   **Documented exception**: `scan_rate_mV_s` is an allowed key (see the generated vocab block) when it identifies a fixed, setup-stable acquisition rate rather than a swept parameter. A swept or optimized scan rate belongs in **Measurement**.
 
 ## 3. Computational System Rules
 
@@ -188,11 +195,10 @@ To maintain semantic clarity, the System block **must not contain**:
 
 ## 6. Agent Reasoning Contract
 
-1.  **Routing**: Agents may use `system.technique` and `system.facility` to route records to specialized parsers or validators.
+1.  **Infrastructure-based filtering**: Agents may use `system.technique` and `system.facility` to route records to specialized parsers or validators and to flag known hardware issues (e.g., "Flag records from Detector X during outage Y").
 2.  **Cross-domain discovery**: Agents may query `system.technique` to find both experimental and computational records for the same physical observable (e.g., XAS measurements and DFT simulations of the same edge).
 3.  **Provenance**: Agents may use System to audit the lineage of infrastructure (e.g., "Find all records produced by VASP 5.4.4").
-4.  **Checking**: Agents may check for known hardware issues (e.g., "Flag records from Detector X during outage Y").
-5.  **No Scientific Inference**: Agents **must not** infer scientific equivalence based on System similarity (e.g., two records from the same beamline are not necessarily comparable).
+4.  **No Scientific Inference**: Agents **must not** infer scientific equivalence based on System similarity (e.g., two records from the same beamline are not necessarily comparable).
 
 ## 7. Minimal Examples
 
@@ -202,7 +208,8 @@ To maintain semantic clarity, the System block **must not contain**:
   "domain": "experimental",
   "technique": "HERFD-XAS",
   "facility": {
-    "facility_name": "SSRL",
+    "facility_name": "Stanford Synchrotron Radiation Lightsource",
+    "site": "SSRL",
     "organization": "SLAC",
     "beamline": "15-2"
   },

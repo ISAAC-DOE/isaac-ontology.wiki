@@ -2,36 +2,45 @@
 
 ## 1. Conceptual Framing
 
-A **Descriptor** is a discrete scientific claim extracted from a record. A descriptor represents an asserted scientific claim, not a raw or intermediate observation. It represents interpreted knowledge—a property, a classification, or a derived parameter—that is decoupled from the raw data used to generate it.
+A **Descriptor** is a discrete scientific claim extracted from a record: interpreted knowledge—a property, a classification, or a derived parameter—decoupled from the raw data used to generate it.
 
-Descriptors are distinct from metadata. Metadata describes context (temperature, date); Descriptors assert findings (band gap, reaction rate, phase identity).
+Descriptors are distinct from metadata, which describes context (temperature, date); descriptors assert findings (band gap, reaction rate, phase identity).
 
 **Rule**: If a quantity can be directly used in reasoning, comparison, or modeling without further processing, it belongs in a descriptor.
 
 **Claim Grounding**: Every descriptor implicitly asserts a claim grounded in either the current record’s Measurement or an explicit cross-record reference. Descriptors must not exist without a grounding path, even if that path is implicit.
-*   **Grounding Pathways**: Satisfied by (1) Implicit grounding in the current record's **Measurement** (default), (2) Explicit grounding via cross-record references (`relative_to`, `reference_target`), or (3) Imported grounding when `source = imported` (e.g., literature).
+*   **Grounding Pathways**: Satisfied by (1) Implicit grounding in the current record's **Measurement** (default), (2) Explicit grounding via a cross-record reference (`relative_to`), or (3) Imported grounding when `source = imported` (e.g., literature).
 *   **Note**: Grounding does not require a pointer to raw data, only to an interpreted Measurement context.
 
-Descriptors are the primary unit of belief used by autonomous agents. Payloads support inspection; descriptors support reasoning. Descriptors **MUST NOT** duplicate raw vectors or payload data.
+Descriptors are the primary unit of belief used by autonomous agents. Descriptors **MUST NOT** duplicate raw vectors or payload data.
+
+The same envelope applies regardless of domain: whether the claim is a catalytic `turnover_frequency`, an XRD `phase_fraction`, or an XAS `edge_position`, it is the same machinery. Characterization claims (spectra of any material) are first-class descriptors, not a subordinate case of electrochemistry.
 
 ## 2. Descriptor Envelope
 
-Every descriptor must adhere to a strict structural envelope. The following fields are **mandatory**:
+Every descriptor object carries a strict structural envelope. The descriptor object has `additionalProperties: false` — only the fields below are permitted; any other key is **rejected** by the validator.
+
+**Required** (schema-enforced):
 
 *   `name`: Unique identifier string (lowercase, dot-delimited).
 *   `kind`: Enumerated type classification (see Section 3).
+*   `source`: Origin type (`auto` | `manual` | `imported`).
 *   `value`: The asserted quantity. Allowed types are:
     *   **scalar numeric**
     *   **scalar string** (categorical)
     *   **boolean**
     *   **small fixed-length numeric vectors** (model parameters only)
     Nested JSON objects are **forbidden** inside `value`.
-*   `unit`: Physical unit (Required for all numeric values).
-*   `definition`: Operational definition of the quantity (not narrative).
-*   `source`: Origin type (`auto` | `manual` | `imported`).
-*   `generated_utc`: Timestamp of generation (ISO 8601).
-*   `generated_by`: Identity of the agent or human author, including version/affiliation.
 *   `uncertainty`: Quantitative confidence or error bounds (see Section 4).
+
+**Optional**:
+
+*   `unit`: Physical unit. By convention, required whenever `value` is numeric (a convention, not a schema constraint).
+*   `definition`: Operational definition of the quantity (not narrative).
+*   `relative_to`: Reference state for `differential` descriptors (see Section 3).
+*   `at`: The independent-variable coordinate at which the claim holds (e.g., a potential or temperature).
+
+**Not descriptor fields**: `generated_utc` and `generated_by` are **not** part of the descriptor object — they belong to the enclosing **Descriptor Output** (see Section 6).
 
 **Constraint**: Descriptors without explicit uncertainty are invalid.
 
@@ -40,18 +49,18 @@ Every descriptor must adhere to a strict structural envelope. The following fiel
 The `kind` field must be one of the following enumerated values:
 
 ### `absolute`
-Intrinsic quantitative properties of the system.
+Intrinsic quantitative properties of the system — any domain. Covers spectroscopic, structural, and catalytic quantities alike.
 *   **Value Type**: Numeric.
-*   **Example**: `edge_position`, `turnover_frequency`, `mass`.
+*   **Example**: `edge_position` (XAS), `band_gap`, `mass`, `turnover_frequency`.
 
 ### `differential`
 Quantities defined relative to a specific reference state or record.
 *   **Value Type**: Numeric.
-*   **Required Field**: `relative_to` object containing:
-    *   `record_id`: UUID of the reference record (Required).
-    *   `descriptor_name`: Name of the specific descriptor in the reference record (Optional).
+*   **Required Field**: `relative_to`. The schema accepts **either** a bare string label (e.g., `"pure_Cu"`, `"IrO2"`) **or** a structured object containing:
+    *   `record_id`: ULID of the reference record.
+    *   `reference_label`: Human-readable name of the reference state.
     *   `operation`: The comparison operation (e.g., `subtract`, `ratio`, `delta`).
-*   **Constraint**: Must represent a mathematically defined operation between this record and a specific reference record (no abstract similarity). Ambiguous references (e.g., "baseline") without an explicit `record_id` are **prohibited**.
+*   **Constraint**: A `differential` claim must name the reference state it is measured against. For machine-traceable comparisons, prefer the structured object with an explicit `record_id` (ULID) over a bare label.
 
 ### `categorical`
 Discrete classifications or labels assigned to the system.
@@ -62,63 +71,56 @@ Discrete classifications or labels assigned to the system.
 ### `similarity`
 Claims about distance, similarity, or nearest neighbors in a feature space.
 *   **Value Type**: Numeric [0-1] or Distance metric.
-*   **Required Field**: `reference_target` containing `record_id` (UUID).
-*   **Required Field**: `metric` (e.g., `cosine`, `euclidean`).
-*   **Required Field**: `feature_space` or `method` definition.
-*   **Constraint**: Must represent a distance or similarity metric in a declared feature space (no simple numeric deltas). Similarity descriptors without declared metric semantics are **prohibited**.
+*   **Encoding**: The descriptor object has `additionalProperties: false`, so there is **no** `reference_target`, `metric`, or `feature_space` slot. Encode the reference record in `relative_to.record_id` (a ULID), and state the metric (e.g., `cosine`, `euclidean`) and feature space in `definition`.
+*   **Constraint**: A similarity claim must declare its metric semantics in `definition` (no simple numeric deltas). If a structured similarity envelope is needed, propose a schema extension first — do not emit ad-hoc keys, as the validator rejects them.
 
 ### `model`
 Parameters derived from fitting physical or statistical models.
 *   **Value Type**: Numeric or Vector.
-*   **Required Field**: `model_id` (pointer to model definition).
+*   **Encoding**: The descriptor object permits no `model_id` slot (`additionalProperties: false`). Identify the model in `definition`, and reference the fitting code/workflow via `asset_ids` on the parent record.
 *   **Example**: `coordination_number_fit`, `diffusion_coefficient`.
 
 ### `theoretical_metric`
 Key theoretical outcomes from computational studies.
 *   **Value Type**: Numeric.
-*   **Values**:
+*   **Values** (authoritative list in the generated vocab appendix below):
     *   `adsorption_energy`
     *   `pourbaix_stability`
     *   `activation_barrier`
     *   `projected_density_of_states`
     *   `band_gap`
     *   `surface_energy`
+    *   `d_band_center`
+    *   `total_energy`
+    *   `bond_length`
+    *   `reaction_energy`
 
 ## 4. Uncertainty Model
 
-Uncertainty is **mandatory** for all descriptors. "Unknown" or omitted uncertainty is not allowed. The representation depends on the nature of the claim:
-
-**Constraint**: Exactly one uncertainty representation is required per descriptor (sigma OR confidence_interval OR bounds, not multiple). Uncertainty represents confidence in the descriptor value, not raw measurement noise.
+As stated in the envelope (Section 2), uncertainty is mandatory; "unknown" or omitted uncertainty is not allowed. The `uncertainty` object has `additionalProperties: false` — the **only** permitted keys are `sigma`, `unit`, `confidence`, `basis`, `notes`, and `bounds`. Uncertainty represents confidence in the descriptor value, not raw measurement noise.
 
 ### Numeric
-*   `sigma`: Standard deviation (normal distribution assumption).
-*   `confidence_interval`: Explicit lower/upper bounds at a stated confidence level (e.g., 95%).
-*   `bounds`: Hard physical limits (min/max).
+*   `sigma` (+ `unit`): Standard deviation (normal distribution assumption). Preferred form.
+*   `bounds`: `[lower, upper]` interval (alternative to `sigma`).
+*   `confidence`: Confidence level for an interval (e.g., `0.95`).
 
 ### Categorical
 *   `confidence`: Probability score [0.0 - 1.0] for the assigned label.
-*   `distribution`: Optional map of probabilities for alternative labels.
 
-### Model
-*   `covariance`: Covariance matrix for coupled parameters.
-
-Qualitative descriptors (e.g., manual classification) require an estimated confidence score.
+### Provenance of the uncertainty
+*   `basis`: Where the uncertainty came from (`reported` | `digitization_estimate` | `assumed` | `not_reported`). Do **not** encode "not reported" as `sigma: 0`.
+*   `notes`: Optional free-text qualifier.
 
 ## 5. Provenance and Method
 
-Traceability is enforced via the `generated_by` field and an optional `method` block.
+Traceability is enforced at the **Descriptor Output** level (not on the individual descriptor) via the `generated_by` field and an optional `method` string.
 
-*   `generated_by`: Must identify the specific agent version (e.g., `isaac_xas_agent_v1.2`) or human reviewer.
-*   `method`: A descriptive summary of the extraction logic. This block is **descriptive**, not executable.
+*   `generated_by`: An object on the output `{agent, version, author, notes}` identifying the agent (e.g., `isaac_xas_agent`) and version, or the human reviewer.
+*   `method`: A descriptive summary of the extraction logic on the output. This is **descriptive**, not executable.
 
 Code, scripts, and workflows are never embedded in the descriptor. They must be referenced via `asset_ids` in the parent record if reproducibility is required.
 
-## 6. Product keys
-
-See the generated Controlled Vocabulary appendix below — product tokens and alias maps are rendered from `data/vocabulary.json` (Decision B: formula-style, e.g. `CH3COO` not `acetate`, `n_C3H7OH` not `C3H7OH`, `C1`/`C2plus` not `total_*`).
-
-
-## 7. Descriptor Outputs and Versioning
+## 6. Descriptor Outputs and Versioning
 
 Descriptors are grouped into **Descriptor Outputs**.
 *   Each output represents a single generation pass (e.g., "Auto-Analysis Run 1", "Expert Review 2").
@@ -127,7 +129,7 @@ Descriptors are grouped into **Descriptor Outputs**.
 *   Historical descriptors are never deleted or overwritten.
 *   Descriptor names must be unique *within* a single output block.
 
-## 8. Explicit Prohibitions
+## 7. Explicit Prohibitions
 
 To maintain integrity and performance, Descriptors **must not contain**:
 1.  **Raw Data**: No signals, images, or spectra.
@@ -142,9 +144,9 @@ To maintain integrity and performance, Descriptors **must not contain**:
 
 **Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity (and corrections_applied)`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
 
-## 6. Naming Policy
+## 8. Naming Policy
 
-Descriptor names must follow a strict policy to ensure cross-record queryability:
+Descriptor names must follow a strict policy to ensure cross-record queryability. Product tokens and alias maps are rendered from `data/vocabulary.json` in the generated Controlled Vocabulary appendix below (Decision B: formula-style, e.g. `CH3COO` not `acetate`, `n_C3H7OH` not `C3H7OH`, `C1`/`C2plus` not `total_*`).
 1.  **Format**: Lowercase, dot-delimited (e.g., `xanes.edge_position`).
 2.  **No Free Text**: Names must be structured keys, not sentences.
 3.  **Tiers**:
@@ -152,7 +154,26 @@ Descriptor names must follow a strict policy to ensure cross-record queryability
     *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
 4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
 
-### 6.1 Faradaic Efficiency Product Naming Convention
+### 8.1 Characterization (Spectroscopy / Scattering) Descriptor Names
+
+For a plain ex-situ spectrum of **any** material — with no electrochemistry at all — the learned claims are first-class descriptors. Spectra themselves live in `measurement.series`; descriptors carry what was **learned** from them. Using the canonical keys below enables cross-record queries like "find all XRD records with `lattice_parameter` in a given range."
+
+| Key | Description | Typical Unit |
+|-----|-------------|--------------|
+| `edge_position` | Absorption edge energy (XAS) | `eV` |
+| `white_line_energy` | White-line peak energy (XAS) | `eV` |
+| `white_line_intensity` | White-line peak intensity (XAS) | `dimensionless` |
+| `inflection_point_energy` | Edge inflection energy (XAS) | `eV` |
+| `edge_shift` | Edge shift vs a reference (`kind=differential`, with `relative_to`) | `eV` |
+| `oxidation_state.{element}` | Inferred oxidation state of an element | `dimensionless` |
+| `binding_energy.{level}` | Core-level binding energy (XPS) | `eV` |
+| `spin_orbit_splitting.{level}` | Spin-orbit splitting of a level (XPS) | `eV` |
+| `phase_fraction.{phase}` | Weight/mole fraction of a phase (XRD) | `fraction` |
+| `lattice_parameter.{phase}` | Lattice constant of a phase (XRD) | `angstrom` |
+| `peak_position.{reflection}` | Diffraction peak position (XRD) | `degree` or `1/angstrom` |
+| `peak_intensity.{reflection}` | Diffraction peak intensity (XRD) | `dimensionless` |
+
+### 8.2 Faradaic Efficiency Product Naming Convention
 
 Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is drawn from the controlled vocabulary below. Use molecular formulas for unambiguous species. The canonical unit is `fraction` (0–1), not percent.
 
@@ -166,10 +187,10 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 | `C2H6` | Ethane | C₂H₆ |
 | `CH3COO` | Acetate | CH₃COO⁻ |
 | `C2H5OH` | Ethanol | C₂H₅OH |
-| `C3H7OH` | n-Propanol | C₃H₇OH |
+| `n_C3H7OH` | n-Propanol | C₃H₇OH |
 | `CH3OH` | Methanol | CH₃OH |
-| `total_C1` | Total C1 products | (sum) |
-| `total_C2plus` | Total C2+ products | (sum) |
+| `C1` | Total C1 products | (sum) |
+| `C2plus` | Total C2+ products | (sum) |
 
 **Prohibited aliases**: Do not use common-name variants (`EtOH`, `ethanol`, `formate`, `acetate`, `n_propanol`) as descriptor keys. These create cross-record interoperability failures. Include both the common name and formula in the `definition` field for human readability.
 
@@ -186,7 +207,7 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 }
 ```
 
-### 6.2 Electrochemical Performance Descriptor Names
+### 8.3 Electrochemical Performance Descriptor Names
 
 For electrochemical performance records, descriptor names **SHOULD** use the canonical keys below. Using standard names enables cross-record queries like "find all records with onset_potential < 0.9 V" without name normalization.
 
@@ -199,7 +220,7 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `tafel_slope` | Slope of log(j) vs overpotential in kinetic region | `mV/dec` |
 | `exchange_current_density` | Extrapolated current at zero overpotential | `mA/cm2` |
 | `mass_activity` | Current normalized by catalyst mass | `A/mg` or `A/mg_Pt` |
-| `specific_activity` | Current normalized by ECSA | `mA/cm2_ECSA` |
+| `specific_activity` | Current normalized by ECSA | `mA/cm2` |
 | `ecsa` | Electrochemical surface area | `cm2` |
 | `roughness_factor` | ECSA / geometric area | `dimensionless` |
 | `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |

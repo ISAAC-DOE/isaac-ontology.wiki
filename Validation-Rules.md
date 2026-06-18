@@ -1,8 +1,8 @@
 # Validation Rules (ISAAC v1.05+)
 
-The ISAAC API validator (`POST /portal/api/validate` and `POST /portal/api/records`) enforces the JSON Schema at `schema/isaac_record_v1.json`. This page lists the rules that are most often relevant when authoring records, especially literature-mined ones.
+The ISAAC API validator (`POST /portal/api/validate` and `POST /portal/api/records`) enforces the JSON Schema at `schema/isaac_record_v1.json`. This page lists the validation rules most relevant when authoring records of any domain (spectra, performance, simulation, theory).
 
-## Hard rejection rules — your record will not be ingested if any of these fail
+## Hard rejection rules (ingestion blocked on failure)
 
 ### Unknown top-level blocks are rejected
 
@@ -10,8 +10,8 @@ The ISAAC API validator (`POST /portal/api/validate` and `POST /portal/api/recor
 
 ```
 isaac_record_version, record_id, record_type, record_domain, source_type,
-timestamps, sample, context, system, measurement, descriptors,
-computation, assets, links
+timestamps, sample, system, context, measurement, links, assets,
+descriptors, computation, attribution
 ```
 
 Do not invent a top-level `literature`, `notes`, `paper`, or any other block. If you need to attach citation metadata to a literature record, place it inside an `assets[]` entry with `content_role: "auxiliary_reference"`, the DOI as the `uri`, and a `citation` sub-object alongside the standard `asset_id`/`sha256`/`media_type` fields.
@@ -30,7 +30,7 @@ The validator rejects descriptor names matching any of these patterns:
 
 ### Forbidden `at:` sub-field keys on descriptors
 
-The `descriptors[].at` object is constrained to a controlled vocabulary. It exists to label the operating point of a descriptor within a series — never to encode sample identity or canonical operating conditions.
+The `descriptors[].at` object is constrained to a controlled vocabulary. It exists to label the operating point of a descriptor within a series — for example `time_s` within a stability run, or `temperature_K` for a spectroscopic feature measured at a non-ambient temperature — never to encode sample identity or canonical operating conditions.
 
 Allowed:
 - `temperature_K` (when descriptor is at a temperature different from `context.temperature_K`)
@@ -44,15 +44,18 @@ Forbidden (every one of these is a sign that the record should have been split i
 - `potential_V`, `potential_V_vs_RHE`, `current_density_mA_cm-2`, `current_setpoint_mA_cm2` — operating condition belongs in `context.electrochemistry.potential_setpoint_V` or `current_setpoint_mA_cm2`
 - `electrolyte`, `pH`, `concentration_M`, `cell_type` — cell context belongs in `context.electrochemistry`
 
-### Performance records must declare an operating condition
+### Electrochemical performance records must declare an operating condition
 
-| `record_domain` | `control_mode` | Required field |
-|---|---|---|
-| `performance` | (any) | `context.electrochemistry.control_mode` |
-| `performance` | `potentiostatic` | `context.electrochemistry.potential_setpoint_V` |
-| `performance` | `galvanostatic` | `context.electrochemistry.current_setpoint_mA_cm2` |
+These rules apply only when a `performance` record carries a `context.electrochemistry` block. Performance and characterization records without one (e.g., a general spectrum or a non-electrochemical metric) are unaffected.
 
-If your record describes a DFT slab, a microkinetic model, or any other simulation output, set `record_domain: "simulation"` — the control_mode requirement does not apply.
+| `record_domain` | `context.electrochemistry` present? | `control_mode` | Required field |
+|---|---|---|---|
+| `performance` | yes | (any) | `context.electrochemistry.control_mode` |
+| `performance` | yes | `potentiostatic` | `context.electrochemistry.potential_setpoint_V` |
+| `performance` | yes | `galvanostatic` | `context.electrochemistry.current_setpoint_mA_cm2` |
+| `performance` | no | — | no operating-condition rule fires |
+
+A `characterization` record — the canonical general-spectrum case (XRD/XPS/XAS of any material) — carries no control_mode requirement. The same goes for any `simulation` or `theory` record (a DFT slab, a microkinetic model, and so on).
 
 ### Descriptor object schema
 
@@ -67,14 +70,16 @@ No other fields are accepted. `additionalProperties: false` is enforced.
 
 ## Permissive rules (soft conventions)
 
-The schema does not enforce a totalitarian descriptor vocabulary. Multi-level dotted names like `adsorption_energy.CO.Cu111_4x4` and namespace prefixes like `herfd_xanes.white_line_energy` are accepted. Use the [[Controlled-Vocabulary]] page as the source-of-truth list of canonical classes when authoring new records, and prefer canonical names — but the validator will not block a name like `endpoint_energy.CHO_IS.xu_bilayer` if a paper genuinely requires it.
+The schema does not enforce a closed descriptor vocabulary. Multi-level dotted names like `adsorption_energy.CO.Cu111_4x4` (theory) and `white_line_energy` / `binding_energy.Cu_2p` (spectroscopy) are accepted, as long as they match the descriptor-name pattern. Use the [[Controlled-Vocabulary]] page as the source-of-truth list of canonical classes when authoring new records, and prefer canonical names — but the validator will not block a name like `endpoint_energy.CHO_IS.xu_bilayer` if a paper genuinely requires it.
 
 ## When in doubt
 
 1. Find an existing record in the database that's structurally similar to what you're authoring (`GET /portal/api/records?limit=N`).
 2. Use that record as a template — copy its block structure, field names, and units.
 3. Run your draft through `POST /portal/api/validate` before `POST /records`. The validator returns the same errors either way, but `validate` does not persist.
-4. If a legitimate descriptor name fails the pattern, ask before resorting to `custom.*` — the canonical vocabulary might just be missing it, and that's an oversight worth fixing.
+
+Not every record is electrochemical. A plain ex-situ XAS record of an arbitrary material is first-class here: set `record_domain: "characterization"`, give it an `edge_position` (or `white_line_energy`) descriptor with `at: {temperature_K: 300}`, and omit the `context.electrochemistry` block entirely. No control_mode, no potential, no pH is required — those rules only fire once an electrochemistry block is present.
+4. If a legitimate descriptor name fails the pattern, ask before resorting to `custom.*` — the canonical vocabulary might just be missing it.
 
 
 ## The Warnings Tier (live 2026-06-12)
@@ -89,4 +94,4 @@ Validation responses now carry three severities:
 
 Current warning codes: `MISSING_PH`, `MISSING_ELECTRODE_TYPE`, `GALVANOSTATIC_NO_POTENTIAL` (add the measured potential or declare `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}`), `NO_LINKS`, `QC_COMPROMISED_NO_EVIDENCE`, `FE_SUM_EXCEEDS_UNITY`. Info codes: `SIGMA_ZERO_PLACEHOLDER`, `UNIT_NOT_IN_VOCABULARY`.
 
-Treat warnings as a to-do list, not noise: a record that ingests with zero warnings is a record any agent can use without caveats.
+Each warning names a gap and its fix; resolve them so agents can use the record without caveats.

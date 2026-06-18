@@ -3,23 +3,25 @@
 
 ## The rule
 
-**Every ISAAC evidence record describes exactly one sample, in one cell configuration, at one operating condition, with one set of measured outcomes.**
+**Every ISAAC evidence record describes exactly one sample, in one context (one set of conditions), with one set of measured outcomes.** For an electrochemical measurement the context is a specific cell, potential, and electrolyte; for an ex-situ spectrum (XRD, XPS, XAS) the context may be as simple as `environment: ex_situ` with no cell at all.
 
-If two measurements differ in any of these, they are two records. Not one record with both inside.
+If two measurements differ in any of these, they are two records.
 
 | Different... | Same record? |
 |---|---|
-| Material (Cu vs Cu-Au, BiOBr vs BiOCl) | No → two records |
-| Potential (-0.8 V vs -1.0 V) | No → two records |
-| Cell architecture (flow cell vs H-cell) | No → two records |
-| Electrolyte (KHCO3 vs KOH) | No → two records |
+| Sample / material (Cu vs Cu-Au, BiOBr vs BiOCl) | No → two records |
+| Technique (XRD vs XAS on the same powder) | No → two records |
+| Environment (ex_situ vs operando) | No → two records |
+| (Electrochemistry) Potential (-0.8 V vs -1.0 V) | No → two records |
+| (Electrochemistry) Cell architecture (flow cell vs H-cell) | No → two records |
+| (Electrochemistry) Electrolyte (KHCO3 vs KOH) | No → two records |
 | Time point within a stability test | Yes → one record with `measurement.series` array |
 | Product (FE_H2 vs FE_C2H4 at the same condition) | Yes → multiple descriptors in one record |
 | Replicate measurement (same sample, same condition) | Yes → average and put uncertainty, OR two records linked with `replica_of` |
 
 ## Why
 
-The whole point of ISAAC is that records are atomic, queryable, comparable units. The AI agent and analysis pipelines all query in this form:
+ISAAC records are atomic, queryable, comparable units. The AI agent and analysis pipelines all query in this form. An electrochemistry query:
 
 ```
 GET records WHERE
@@ -27,6 +29,15 @@ GET records WHERE
     context.electrochemistry.reaction == "CO2RR" AND
     context.electrochemistry.cell_type == "flow_cell" AND
     context.electrochemistry.potential_setpoint_V BETWEEN -1.15 AND -1.05
+```
+
+A plain-spectrum query of an arbitrary material works the same way:
+
+```
+GET records WHERE
+    system.technique == "XRD" AND
+    sample.material.formula == "TiO2" AND
+    context.environment == "ex_situ"
 ```
 
 If you pack three catalysts × five potentials into one record with descriptor names like `peak_FE_C2H4_BOB_at_-1.0V`, that query returns nothing. The data is in the database but is invisible.
@@ -40,9 +51,9 @@ The paper (Yang et al., Nat. Catal. 2023, DOI 10.1038/s41929-023-01008-0) report
 ```
 sample.material.name: "BiOX nanoplatelets (X = Br/Cl/I)"
 descriptors.outputs[0].descriptors:
-  - name: peak_FE_HCOOH_BOB, value: 90, unit: percent, at: {potential: -1.0}
-  - name: peak_FE_HCOOH_BOI, value: 82, unit: percent, at: {potential: -1.0}
-  - name: peak_FE_HCOOH_BOC, value: 79, unit: percent, at: {potential: -1.0}
+  - name: peak_FE_HCOO_BOB, value: 90, unit: percent, at: {potential: -1.0}
+  - name: peak_FE_HCOO_BOI, value: 82, unit: percent, at: {potential: -1.0}
+  - name: peak_FE_HCOO_BOC, value: 79, unit: percent, at: {potential: -1.0}
   - ... 12 more
 ```
 
@@ -55,19 +66,19 @@ Record 1: 01...A
   sample.material.name: "BiOBr nanoplatelets (BOB)"
   context.electrochemistry.potential_setpoint_V: -0.8
   descriptors:
-    faradaic_efficiency.HCOOH: 0.62 fraction
-    partial_current_density.HCOOH: -40 mA_cm-2
+    faradaic_efficiency.HCOO: 0.62 fraction
+    partial_current_density.HCOO: -40 mA/cm2
 
 Record 2: 01...B
   sample.material.name: "BiOBr nanoplatelets (BOB)"
   context.electrochemistry.potential_setpoint_V: -0.9
   descriptors:
-    faradaic_efficiency.HCOOH: 0.78 fraction
+    faradaic_efficiency.HCOO: 0.78 fraction
     ...
 
 ... 13 more records (BOB at -1.0, -1.1, -1.2; BOI at -0.8 through -1.2; BOC at -0.8 through -1.2)
 
-Record 16: XANES on BOB (record_domain: characterization, no potential)
+Record 16: XANES on BOB (record_type: evidence, record_domain: characterization, no potential)
 Record 17: XANES on BOI
 Record 18: XANES on BOC
 Record 19: XANES on Bi metal reference
@@ -84,10 +95,11 @@ Each record is one node in a graph. The `links` block connects them:
 
 Use a series **inside one record** only when the data points share sample identity AND condition identity AND differ only in an independent variable that is normally swept within one experimental run:
 
+- A spectrum (single sample, single condition, photon energy swept) — e.g. an XAS scan across an absorption edge
+- A diffraction pattern (single sample, single condition, scattering angle swept)
 - A chronoamperometry time series: `independent_variables: [{name: "time", values: [0, 60, 120, ...]}]`
 - A polarization curve at fast sweep (single sample, single electrolyte, voltage swept continuously)
 - An EIS Nyquist plot (single sample, single condition, frequency swept)
-- A spectrum (single sample, single condition, photon energy swept)
 
 Do NOT use a series for:
 - Multiple discrete potentials with separate measurements at each (those are separate records)
@@ -96,7 +108,7 @@ Do NOT use a series for:
 
 ## When `at:` sub-fields are allowed
 
-Only for genuinely orthogonal conditions within a series, and only with controlled-vocabulary keys (see `controlled_vocabulary_v2.md`). Forbidden uses:
+Only for genuinely orthogonal conditions within a series, and only with controlled-vocabulary keys (see [Controlled-Vocabulary](Controlled-Vocabulary.md)). Forbidden uses:
 
 - `at.catalyst` — use separate records
 - `at.potential_V` — use separate records (or use the IV array in `measurement.series`)
@@ -104,10 +116,11 @@ Only for genuinely orthogonal conditions within a series, and only with controll
 
 ## Heuristic test
 
-If you cannot give your record a one-sentence title in the form **"{Material} at {potential} V vs RHE in {electrolyte} ({cell})"**, it is not granular enough. Split it.
+If you cannot give your record a one-sentence title naming exactly one sample, one technique/context, and one outcome set, it is not granular enough. Split it. For electrochemistry the title is usually **"{Material} at {potential} V vs RHE in {electrolyte} ({cell})"**; for a spectrum it is **"{Material}, {technique} ({environment})"**.
 
 Good titles:
 - "BiOBr at -1.05 V vs RHE in 1 M KHCO3 (flow cell)"
+- "BiOBr nanoplatelets, Cu K-edge XANES (ex situ, as-prepared)"
 - "Cu(100) hollow-site OH adsorption energy (BEEF-vdW, 8-layer slab)"
 - "2nm Cu nanoislands on Au at -1.1 V vs RHE in 0.1 M KHCO3 (flow cell)"
 

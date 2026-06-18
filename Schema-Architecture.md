@@ -1,6 +1,6 @@
-# ISAAC Record Architecture (v1.05 (June 2026 revision))
+# ISAAC Record Architecture (v1.05)
 
-**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py` — CI fails if it goes stale. Last regenerated: 2026-06-13 (schema v1.05 (June 2026 revision), post wave-2 hardening).
+**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py`; CI fails if it goes stale. Last regenerated: 2026-06-13 (schema v1.05).
 
 Legend: **[locked]** = `additionalProperties: false` — unknown fields are rejected with a teaching message listing the allowed fields. **[OPEN namespace]** = deliberately extensible (`sample.composition`, `sample.geometry`, `system.configuration` — the designated home for instrument/station-specific settings).
 
@@ -210,10 +210,12 @@ classDiagram
 
 ## The nine top-level blocks, one line each
 
+The minimal record is Sample + System + Context + Measurement (+ Descriptors for evidence records): a measurement of a sample under stated conditions. Computation and all electrochemistry sub-blocks (Electrochemistry, Transport, the Potential Contract) are OPTIONAL domain layers — present for catalysis, absent for a plain ex-situ XRD/XPS/XAS of any material.
+
 | Block | Role | One-line rule |
 |---|---|---|
 | **Sample** | the physical (or model) object | properties of the THING: identity, form, composition, geometry, plate position, `sample_id` |
-| **Context** | applied conditions | what the catalyst EXPERIENCES: reaction, electrolyte, potential (the Potential Contract lives here), feed, temperature |
+| **Context** | applied conditions | the conditions the sample is under. Always: environment (ex_situ/in_situ/operando/in_silico) + temperature_K. Optionally, for electrochemistry: reaction, electrolyte, potential (the Potential Contract), feed. An ex-situ spectrum's Context is just environment + temperature. |
 | **System** | how it was probed | facility, instrument, technique; `configuration` = the open namespace for station specifics |
 | **Measurement** | observations | raw/derived data series + processing + qc; simulated observables use `role=simulated_observable` |
 | **Computation** | method declaration ONLY | HOW the theory was done — never numerical results (those are descriptors or assets) |
@@ -222,4 +224,4 @@ classDiagram
 | **Links** | record graph | typed relations (`derived_from`, `same_sample_as`, ...) |
 | **Timestamps** | record lifecycle | creation/acquisition/revision times (RFC3339, enforced) |
 
-For the full decision tree on where any piece of information belongs, see the Block Boundary Doctrine (Validation-Rules page) and the Potential Contract (Context page).
+For the full placement decision tree, see the Block Boundary Doctrine (Validation-Rules) and the Potential Contract (Context).

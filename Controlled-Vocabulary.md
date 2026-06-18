@@ -4,15 +4,17 @@
 
 # Controlled Vocabulary (ISAAC v1.05+)
 
-This document is the source of truth for descriptor naming conventions. The validator (warnings tier) checks descriptor names, units, and `at:` sub-field keys against the tables below.
+This document is the source of truth for descriptor naming conventions. Descriptors are how ANY interpreted result — an XAS edge position, an XRD phase fraction, a DFT band gap, or an electrocatalytic Faradaic efficiency — gets a canonical, queryable name. The general descriptor model comes first; the faradaic_efficiency / partial_current_density product apparatus is the electrocatalysis specialization layered on top. The validator checks descriptor names, units, and `at:` sub-field keys against the tables below (see the Schema enforcement table for the exact tier of each rule).
 
 ## Descriptor naming pattern
 
 ```
-{descriptor_class}.{product_or_species}
+{descriptor_class}[.{species_or_target}]
 ```
 
-The class is a controlled enum. The product/species is from the products enum. **Do not** put catalyst identity in the descriptor name. Catalyst identity goes in `sample.material.name`. Operating condition (potential, current, temperature) goes in `context.electrochemistry`.
+The class is a controlled enum. The optional suffix names a species or target and is **required only for per-species reaction or spectroscopy descriptors** (e.g. `faradaic_efficiency.CO`, `binding_energy.Cu_2p3`, `oxidation_state.Cu`). Global metrics carry **no suffix** (e.g. `band_gap`, `cell_voltage`, `white_line_energy`, `work_function`). When a suffix is used, the species comes from the products enum. **Do not** put sample identity in the descriptor name — that goes in `sample.material.name`.
+
+Operating conditions go in `context`. For electrochemistry, potential/current setpoints go in `context.electrochemistry`; for any record, temperature/pressure and other physical conditions go in `context` (or the descriptor's `at:` for an operating point within a series).
 
 ### Descriptor classes (enum)
 
@@ -20,17 +22,19 @@ The class is a controlled enum. The product/species is from the products enum. *
 |---|---|---|---|
 | `faradaic_efficiency` | `faradaic_efficiency.HCOO` | `fraction` (0-1) | Per product |
 | `partial_current_density` | `partial_current_density.C2H4` | `mA/cm2` | Per product |
-| `production_rate` | `production_rate.HCOO` | `mmol/s/cm2` | Per product |
+| `production_rate` | `production_rate.HCOO` | `umol/cm2/h` | Per product |
 | `steady_state_current_density` | `steady_state_current_density` | `mA/cm2` | Total |
+| `limiting_current_density` | `limiting_current_density` | `mA/cm2` | Mass-transport limited |
+| `turnover_frequency` | `turnover_frequency` | `1/s` | Per active site |
 | `total_faradaic_efficiency` | `total_faradaic_efficiency` | `fraction` | Sum check |
 | `onset_potential` | `onset_potential` | `V_RHE` | |
 | `half_wave_potential` | `half_wave_potential` | `V_RHE` | |
 | `tafel_slope` | `tafel_slope.HCOO` | `mV/dec` | Optional per product |
 | `overpotential` | `overpotential.HCOO` | `V` | At a defined j |
 | `exchange_current_density` | `exchange_current_density` | `mA/cm2` | |
-| `mass_activity` | `mass_activity.C2H4` | `mA_mg-1` | |
-| `specific_activity` | `specific_activity.C2H4` | `mA_cm-2_ECSA` | Normalized to ECSA |
-| `ECSA` | `ECSA` | `cm-2` | Electrochemically active surface area |
+| `mass_activity` | `mass_activity.C2H4` | `mA/mg` | |
+| `specific_activity` | `specific_activity.C2H4` | `mA/cm2` | Normalized to ECSA |
+| `ecsa` | `ecsa` | `cm2` | Electrochemically active surface area |
 | `roughness_factor` | `roughness_factor` | `dimensionless` | |
 | `electron_transfer_number` | `electron_transfer_number.HCOO` | `dimensionless` | n |
 | `stability_retention_percent` | `stability_retention_percent.C2H4` | `percent` | Only place percent is canonical |
@@ -38,9 +42,9 @@ The class is a controlled enum. The product/species is from the products enum. *
 | `energy_efficiency` | `energy_efficiency.HCOO` | `fraction` | |
 | `adsorption_energy` | `adsorption_energy.CO` | `eV` | DFT |
 | `activation_barrier` | `activation_barrier.OCCO` | `eV` | DFT |
-| `pourbaix_stability` | `pourbaix_stability` | `eV_atom-1` | DFT |
+| `pourbaix_stability` | `pourbaix_stability` | `eV` | DFT (per-atom convention noted in record) |
 | `band_gap` | `band_gap` | `eV` | |
-| `surface_energy` | `surface_energy` | `J_m-2` | |
+| `surface_energy` | `surface_energy` | `J/m^2` | DFT |
 | `white_line_energy` | `white_line_energy` | `eV` | XANES |
 | `edge_shift` | `edge_shift` | `eV` | XANES relative to reference |
 | `d_band_center` | `d_band_center` | `eV` | DFT |
@@ -48,6 +52,8 @@ The class is a controlled enum. The product/species is from the products enum. *
 | `oxidation_state` | `oxidation_state` | `dimensionless` | From XANES/XPS |
 
 ### Products enum (suffix after `.`)
+
+The products enum applies only when a descriptor's suffix names a **reaction product or species** (per-species CO2RR/CORR/NRR descriptors). A general record — `band_gap`, `white_line_energy`, `oxidation_state`, `phase_fraction` of an arbitrary material — takes no product suffix at all (or, for spectroscopy, an element/level/phase suffix; see the spectroscopy table below).
 
 **Canonical tokens are formula-style** (Decision B, 2026-06-11). Single species use molecular formulas; class tokens cover category-level measurements; two trivial names are pragmatic exceptions where no practical formula exists.
 
@@ -78,7 +84,7 @@ The class is a controlled enum. The product/species is from the products enum. *
 
 All 1,580 records in the production database were migrated to canonical tokens on 2026-06-11.
 
-**DFT intermediates:** `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
+**DFT intermediates** (free-form, NOT a closed enum — common examples): `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
 
 ## Unit grammar (Decision A, 2026-06-11)
 
@@ -88,18 +94,18 @@ All 1,580 records in the production database were migrated to canonical tokens o
 
 | Deprecated | Canonical |
 |---|---|
-| `mA/cm2`, `mA_cm2`, `mA cm-2` | `mA/cm2` |
-| `V_RHE` | `V_RHE` |
+| `mA_cm-2`, `mA_cm2`, `mA cm-2` | `mA/cm2` |
+| `V_vs_RHE` | `V_RHE` |
 | `V_vs_SHE` | `V_SHE` |
-| `umol/cm2/h`, `umol_h-1_cm-2` | `umol/cm2/h` |
-| `mmol/s/cm2` | `mmol/s/cm2` |
+| `umol_cm-2_h-1`, `umol_h-1_cm-2` | `umol/cm2/h` |
+| `mmol_s-1_cm-2` | `mmol/s/cm2` |
 | `mol_L-1` | `mol/L` |
 | `%` | `percent` |
 | `Å⁻¹` (non-ASCII) | `angstrom^-1` |
 | `unitless`, `none` | `dimensionless` |
 | `arbitrary_units` | `arb` |
 
-FE values are **fractions (0–1)**, never percent. `percent` remains canonical only for quantities defined in percent (e.g. `stability_retention_percent`).
+`percent` remains canonical only for quantities defined in percent (e.g. `stability_retention_percent`); FE values are fractions (0–1), as encoded in the class table and the error-tier rule below.
 
 
 ## `at:` sub-field controlled vocabulary
@@ -110,10 +116,10 @@ The `at:` sub-field is allowed ONLY for describing the operating point of a desc
 
 | Key | Type | Example | Notes |
 |---|---|---|---|
-| `temperature_K` | number | `298.15` | If different from context.temperature_K |
-| `time_s` | number | `3600` | Within a stability test |
+| `temperature_K` | number | `298.15` | E.g. the operating point in a variable-temperature XRD/XAS series, or if different from context.temperature_K |
+| `time_s` | number | `3600` | Within a stability or time-resolved series |
 | `pressure_bar` | number | `1.0` | |
-| `feed_CO_partial_pressure_bar` | number | `0.1` | For CORR mixing studies |
+| `feed_CO_partial_pressure_bar` | number | `0.1` | For CORR mixing studies (electrochemistry-specific) |
 
 ### Forbidden `at:` keys (validator error)
 

@@ -3,18 +3,15 @@
 ## 1. Role and Scope
 
 ### 1.1 Definition
-The **Assets Block** contains references to external, immutable objects that support the record. It serves as the bridge between the semantic graph (the JSON record) and the archival storage (files, databases, repositories).
+The **Assets Block** contains references to external, immutable objects that support the record. It is the bridge between the semantic graph (the JSON record) and the archival storage that holds the underlying files.
 
 Assets are **never** interpreted directly by agents during semantic reasoning. They exist to provide:
-*   **Reproducibility**: The exact inputs and code used.
+*   **Reproducibility**: The raw measurement files and processing scripts (or, for computation, the inputs and code).
 *   **Auditability**: The full raw evidence backing the claims.
 *   **Provenance**: The lineage of data transformation.
 
 ### 1.2 Separation of Concerns
-Assets are distinct from all other blocks:
-*   **Not Data Payloads**: They do not contain values for plotting or comparison.
-*   **Not Descriptors**: They do not contain queryable claims or conclusions.
-*   **Not Context**: They do not describe environmental conditions.
+Assets are distinct from all other blocks — they never hold data payloads, descriptors, or context. The full distinction is laid out in the Boundaries table in [Section 3](#3-boundaries-asset-vs-record).
 
 **Normative Rule**: A record must remain syntactically valid and scientifically interpretable even if all referenced Assets are offline or unreachable. The record contains the *Meaning*; the Assets contain the *Evidence Files*.
 
@@ -23,23 +20,25 @@ Assets are distinct from all other blocks:
 Each entry in the `assets` list must contain the following fields.
 
 ### 2.1 Mandatory Fields
+The schema requires exactly four fields on every asset: `asset_id`, `content_role`, `uri`, and `sha256`.
+
 *   **`asset_id`**: (String) A record-unique, stable identifier (e.g., `raw_scans`, `vis_structure`).
-*   **`content_role`**: (Enum) The semantic role of the file (see Section 3).
+*   **`content_role`**: (Enum) The semantic role of the file (see the [Controlled Vocabulary](#controlled-vocabulary-generated-from-datavocabularyjson-schema-v105) section below).
 *   **`uri`**: (String) An opaque, scheme-agnostic locator string. No specific protocol is assumed; resolution is handled by external ISAAC resolvers.
     *   *Examples*: `repo://my-workflow/v1`, `nersc://scratch/job1`, `s3://bucket/data.h5`, `https://doi.org/10.1234/dataset`, `doi://10.1234`
-*   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`).
-*   **`sha256`**: (String) The SHA-256 checksum of the resource.
-    *   *Constraint*: **Mandatory** for all assets that are content-addressable or mutable by storage systems. Ensures strict fixity and integrity.
+*   **`sha256`**: (String) The SHA-256 checksum of the resource, ensuring strict fixity and integrity.
 
-### 2.2 Optional Fields
+### 2.2 Recommended / Optional Fields
+*   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
+*   **Literature-asset fields**: Assets ingested from a publication may also carry `citation`, `caption_verbatim`, `caption_highlights`, `figure_label`, `page`, and `paper_conclusions_about_figure` to preserve the bibliographic and figure context of the source.
 
 ### 2.3 Prohibitions
 1.  **No Embedded Data**: Binary blobs (Base64), inline arrays, or file contents must not be stored in the Asset block.
 2.  **No Interpretation**: Fields like "quality", "pass_fail", or "measured_value" belong in Descriptors or Measurement QC, not Assets.
-3.  **No Semantic Duplication**: Assets must not duplicate information already present in Sample, Context, Measurement, or Descriptors, even if stored in machine-readable form.
+3.  **No Semantic Duplication** *(editorial guidance)*: Assets should not duplicate information already present in Sample, Context, Measurement, or Descriptors. This is a best practice for clean records, not a rule the validator enforces.
 
-## 4. Boundaries: Asset vs. Record
+## 3. Boundaries: Asset vs. Record
 
 | Feature | Queryable Record (Payload/Descriptor) | Asset |
 | :--- | :--- | :--- |
@@ -51,31 +50,61 @@ Each entry in the `assets` list must contain the following fields.
 
 **Rule**: If an agent needs to filter by a value (e.g., "Find records with T > 300K"), that value **must** be in Context or Descriptors. It cannot be buried in an Asset.
 
-### 4.1 Cross-Block References
+### 3.1 Cross-Block References
 Other blocks (Measurement, Computation) may reference assets by their `asset_id` (e.g., `measurement.processing_recipe` pointing to an asset). This creates a linkage trace but does not import the asset's content or semantics into the block.
 
-## 5. Immutability and Versioning
+## 4. Immutability and Versioning
 
-*   **Immutable**: An Asset typically represents a static file. If the file changes, it is a *new* Asset with a new SHA256 and potentially a new URI.
+*   **Immutable**: An Asset represents a static file. If the file changes, it is a *new* Asset with a new SHA256 (and potentially a new URI) — updating a referenced URI without updating its `sha256` invalidates the record's integrity.
 *   **Versioning**: Version control happens at the Asset level, not the Record level.
     *   *Example*: A record may point to `processing_script_v1.py` and `processing_script_v2.py` as two distinct assets if both are relevant.
-*   **No Silent Replacements**: Updating the content of a referenced URI without changing the `sha256` or `asset_id` in the record invalidates the record's integrity.
 
-## 6. Simulation-Specific Guidance
+## 5. Content-Role Mapping by File Type
 
-For `in_silico` records, the distinction between the **Sample** (Intent) and **Asset** (File) is critical.
+Assets are general: the canonical case is a raw measured spectrum of any sample — an XRD pattern, an XPS survey, an XAS scan — and computation files are simply one specialization. The table below maps common file types to the `content_role` enum so the right role is easy to pick.
 
-*   **Sample Block**: Describes the "Cu(111) slab" object semantically.
-*   **Asset (`input_structure`)**: Points to the `POSCAR` file containing the specific coordinates.
+| Example file | `content_role` |
+| :--- | :--- |
+| Raw beamline/instrument spectrum (HDF5, `.dat`) | `raw_data` |
+| Pointer to a large raw archive (tar, remote run directory) | `raw_data_pointer` |
+| Reduced/parsed spectrum (XDI, CSV, JSON) | `reduction_product` |
+| Detector image or micrograph | `supplementary_image` |
+| Calibration or reference scan | `calibration_reference` |
+| Auxiliary lookup or reference file | `auxiliary_reference` |
+| Method notes, README, protocol docs | `documentation` |
+| Captured run/environment metadata | `metadata_snapshot` |
+| DFT/MD input structure (`POSCAR`, `.cif`, `input.xyz`) | `input_structure` |
+| Input decks + run scripts (`INCAR`, `KPOINTS`) | `workflow_recipe` |
+| Standalone analysis/processing script | `processing_script` |
 
-**Mapping Table**:
-*   `POSCAR` / `input.xyz` / `.cif` $\rightarrow$ `input_structure`
-*   Full DFT outputs (`OUTCAR`, `vasprun.xml`) $\rightarrow$ `raw_data_pointer`
-*   Wavefunctions (`WAVECAR`), Restart files $\rightarrow$ `raw_data_pointer`
-*   Parsed/Reduced Spectra (XDI, CSV) $\rightarrow$ `reduction_product`
-*   Input Decks (`INCAR`, `KPOINTS`), Run Scripts $\rightarrow$ `workflow_recipe`
+### 5.1 Simulation Note
 
-## 7. Minimal Example
+For `in_silico` records, keep the **Sample** (Intent) distinct from the **Asset** (File): the Sample block describes the "Cu(111) slab" object semantically, while an `input_structure` asset points to the `POSCAR` file with the specific coordinates. Full DFT outputs (`OUTCAR`, `vasprun.xml`) and restart files (`WAVECAR`) map to `raw_data_pointer`.
+
+## 6. Minimal Examples
+
+A plain ex-situ spectrum of an arbitrary material — the most common Asset case — needs only the raw scan and, optionally, its reduced form:
+
+```json
+"assets": [
+  {
+    "asset_id": "raw_xas_scan",
+    "content_role": "raw_data",
+    "uri": "s3://beamline/2026/xas/sample_A_run01.h5",
+    "media_type": "application/x-hdf5",
+    "sha256": "TBD"
+  },
+  {
+    "asset_id": "reduced_spectrum",
+    "content_role": "reduction_product",
+    "uri": "s3://beamline/2026/xas/sample_A_run01.xdi",
+    "media_type": "text/plain",
+    "sha256": "TBD"
+  }
+]
+```
+
+A computation record points at its inputs, bulk outputs, and reduced results:
 
 ```json
 "assets": [
@@ -83,7 +112,7 @@ For `in_silico` records, the distinction between the **Sample** (Intent) and **A
     "asset_id": "structure_initial",
     "content_role": "input_structure",
     "uri": "repo://materials/cu_slab/poscar_v1",
-    "media_type": "chemical/x-vasp",
+    "media_type": "text/plain",
     "sha256": "TBD"
   },
   {
@@ -103,12 +132,11 @@ For `in_silico` records, the distinction between the **Sample** (Intent) and **A
 ]
 ```
 
-## 8. Common Anti-Patterns
+## 7. Common Anti-Patterns
 
 > [!WARNING] Common Mistakes
-> *   **Hiding Data**: Putting processed spectra or key results *only* in assets (confuses agents).
 > *   **Leaking Provenance**: Putting synthesis notes, history, or preparation details in assets (belongs in **Sample Provenance**).
-> *   **Hiding QC**: Putting "pass/fail" decisions or quality assessment logs in assets (belongs in **Measurement QC**).
+> *   **Hiding Data or QC**: Putting processed results or "pass/fail" decisions *only* in assets, where agents can't see them — see Prohibitions 1 and 2 in Section 2.3. Results belong in Descriptors/Measurement; QC logs belong in Measurement QC.
 
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)

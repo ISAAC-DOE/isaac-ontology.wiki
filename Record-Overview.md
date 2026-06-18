@@ -2,9 +2,7 @@
 
 ## 1. Definition
 
-An **ISAAC Record** is a stable, versioned unit of interpreted scientific knowledge. It captures a discrete quantum of scientific evidence—whether experimental, computational, or theoretical—structured specifically for meaningful exchange between automated systems.
-
-A record represents one coherent, interpreted unit of scientific evidence, distinct from a single raw scan or an entire experimental campaign.
+An **ISAAC Record** is a stable, versioned unit of interpreted scientific knowledge—whether experimental, computational, or theoretical. A record represents one coherent, interpreted unit of scientific evidence, distinct from a single raw scan or an entire experimental campaign, and is structured for meaningful exchange between automated systems.
 
 Records are designed to be:
 *   **Comparable**: A "Performance" record from a synchrotron facility is structurally identical to one from a benchtop lab or a simulation.
@@ -40,17 +38,18 @@ Answers: *Where did this knowledge originate?*
 
 Every record must describe *what* is being studied and *how*:
 
-*   **Sample**: The material being studied, including its identity, physical form, composition, and geometry (e.g., "Cu nanoparticles on GDE, 1.5 mg/cm2, 1 cm2 area"). Electrode and device properties (geometric area, catalyst loading, electrode type) are part of the Sample block — see `sample.geometry` and `sample.composition`.
+*   **Sample**: The material being studied — its identity, physical form (`sample.sample_form`), composition, and geometry. The sample can be anything: a powder, a single-crystal wafer, a thin film, a nanoparticle, or an electrode. When the sample is an electrode, its device properties (geometric area in `sample.geometry`, catalyst loading in `sample.composition`, electrode type in `sample.electrode_type`) live in the Sample block — there is no separate Device block.
 *   **System**: The hardware or software probing the sample (e.g., beamline endstation, potentiostat, DFT engine).
 
-**Constraint**: The Sample block must be present for all evidence records. Device-level properties have one home each: geometric area and physical dimensions in `sample.geometry` (canonical key `geometric_area_cm2`), catalyst loading in `sample.composition` (canonical key `catalyst_loading_mg_cm2`), device tracking IDs in `sample.material.identifiers` — there is no separate Device block.
+**Constraint**: The Sample block must be present for all evidence records, but the only universal cores are `material` and `sample_form` — a bare ex-situ spectrum of an arbitrary material needs nothing more. When the sample is an electrode, device-level properties have one home each: geometric area and physical dimensions in `sample.geometry` (canonical key `geometric_area_cm2`), catalyst loading in `sample.composition` (canonical key `catalyst_loading_mg_cm2`; note `sample.geometry` also exposes a distinct `loading_mg_cm2`), device tracking IDs in `sample.material.identifiers` — there is no separate Device block.
 
 ## 4. Content Blocks
 
-The scientific evidence is contained within three logically distinct but composable blocks. At least one must be present:
+The scientific evidence is contained within composable content blocks; at least one must be present:
 
-*   **Measurement**: Quantitative observations from physical instruments (used by Facility/Laboratory sources).
-*   **Computation**: Parameters and outputs from numerical simulations (used by Computation source).
+*   **Measurement**: Quantitative observations from physical instruments (Facility/Laboratory sources) — e.g., an XRD, XPS, or XAS scan of any material.
+*   **Computation**: Parameters and outputs from numerical simulations (Computation source).
+*   **Descriptors**: The interpreted knowledge claims extracted from either (see Section 5).
 
 Multiple blocks may coexist. For example, a literature-derived record contains an **Assets** entry with `citation` metadata (there is NO top-level Literature block — the validator rejects it) alongside a **Descriptors** block carrying the claims extracted from that paper.
 
@@ -60,11 +59,11 @@ Descriptors are the primary machine-readable payload. They encode scientific mea
 *   **Absolute Descriptors**: Intrinsic properties (e.g., "Edge Position = 8980.4 eV").
 *   **Differential Descriptors**: Changes relative to a reference state (e.g., "Shift vs. Reference = +0.5 eV").
 
-Descriptors are the preferred surface for autonomous agentic reasoning, with full payloads serving as supporting context when detailed inspection is required. Descriptors must always include **provenance** (who/what generated them) and **uncertainty** (strict error bars).
+Every descriptor must carry **provenance** (who/what generated it, via `generated_by` / `generated_utc`) and **uncertainty** (an error bar). Agents should reason over descriptors first and consult the full Measurement/Computation payload only for detailed inspection.
 
 ## 6. Assets
 
-Assets are external digital objects linked to the record. They ensure reproducibility without bloating the semantic graph.
+Assets are external digital objects referenced by URI; never embedded.
 *   **Raw Data Pointers**: URIs to immutable archives of instrument logs.
 *   **Reduction Products**: URIs to full-resolution processed files (e.g., CSV, XDI) that are too large to embed.
 *   **Processing Recipes**: URIs to the specific code/workflow versions used to generate the record.
@@ -75,7 +74,7 @@ An ISAAC record must satisfy three layers of validation before it can be persist
 
 ### 7.1 Schema Validation (Structural)
 The record must conform to the JSON Schema (`isaac_record_v1.json`). This enforces:
-*   All required fields are present (`record_id`, `record_type`, `record_domain`, `source_type`, `timestamps`).
+*   All required fields are present (`isaac_record_version`, `record_id`, `record_type`, `record_domain`, `source_type`, `timestamps`).
 *   Field types are correct (strings, numbers, arrays, objects).
 *   Enum-constrained fields use values from the controlled vocabulary.
 *   `record_id` matches the ULID pattern (`^[0-9A-Z]{26}$`).
@@ -100,7 +99,7 @@ The following are common patterns that fail validation:
 | **Blank form** with placeholder timestamps | `generated_utc` is not a valid ISO 8601 timestamp | Fill in real timestamps when data is generated |
 | **Equipment inventory** (what instruments exist, where files are stored) | This is metadata about infrastructure, not interpreted scientific evidence | Store as facility documentation outside the record database |
 
-**Rule**: Every record in the ISAAC database must represent a discrete quantum of *interpreted scientific knowledge*. If you can remove all descriptors and the record still "makes sense," it is not an evidence record — it is documentation.
+**Rule**: Every record in the ISAAC database must represent a discrete quantum of *interpreted scientific knowledge* (the no-empty-claims test from 7.3).
 
 ## 8. Record Types
 
@@ -122,7 +121,7 @@ A record that aggregates or synthesizes information from multiple primary record
 ## 9. Design Principles
 
 1.  **Semantic Stability**: The schema definition is versioned and immutable once published.
-2.  **Minimal Required Structure**: Optionality is maximized to prevent "schema fatigue," provided the core semantic contract is met.
+2.  **Minimal Required Structure**: Optionality is maximized so authors fill in only what is scientifically meaningful, provided the core semantic contract is met.
 3.  **Extensibility**: New domains or techniques can be added without breaking existing parsers.
 4.  **Agentic Reasoning**: The structure prioritizes unambiguous key-value pairs and relationships over free-text descriptions, enabling autonomous agents to traverse the knowledge graph.
 5.  **No Empty Claims**: A record exists to assert scientific findings. Infrastructure descriptions, blank templates, and equipment inventories belong outside the record database.
