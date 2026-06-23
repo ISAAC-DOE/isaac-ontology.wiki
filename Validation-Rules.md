@@ -95,3 +95,26 @@ Validation responses now carry three severities:
 Current warning codes: `MISSING_PH`, `MISSING_ELECTRODE_TYPE`, `GALVANOSTATIC_NO_POTENTIAL` (add the measured potential or declare `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}`), `NO_LINKS`, `QC_COMPROMISED_NO_EVIDENCE`, `FE_SUM_EXCEEDS_UNITY`. Info codes: `SIGMA_ZERO_PLACEHOLDER`, `UNIT_NOT_IN_VOCABULARY`.
 
 Each warning names a gap and its fix; resolve them so agents can use the record without caveats.
+
+<!-- BEGIN GENERATED:validation-codes -->
+## Validation codes (generated from `portal/validation.py`)
+
+> Generated — do not hand-edit between the markers. CI fails if this drifts from the validator or if a new code is emitted without a registry entry. **Errors** block ingestion (HTTP 400); **warnings** are accepted (201) and teach; **info** suggests.
+
+| Code | Tier | Meaning |
+|---|---|---|
+| `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
+| `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
+| `FE_ROLE_VIOLATION` | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
+| `FE_SERIES_DUPLICATE` | warning | A single-point series channel duplicates an FE descriptor of the same name. |
+| `FE_SUM_EXCEEDS_UNITY` | warning | Product faradaic efficiencies in one output block sum to > 1.05. |
+| `GALVANOSTATIC_NO_POTENTIAL` | warning | Galvanostatic record carries no measured voltage; add steady_state_potential / cell_voltage, or declare potential_vs_RHE rhe_basis not_reported / not_applicable. |
+| `IMPLAUSIBLE_CURRENT_DENSITY` | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
+| `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
+| `MISSING_PH` | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
+| `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
+| `NO_LINKS` | warning | Record has no links[]; if it belongs to a series or derives from another record, add same_sample_as / derived_from / intended_comparison_target. |
+| `QC_COMPROMISED_NO_EVIDENCE` | warning | qc.status='compromised' without a concrete evidence sentence. |
+| `SIGMA_ZERO_PLACEHOLDER` | info | uncertainty.sigma=0.0 with a 'not reported' note reads as zero uncertainty to a machine. |
+| `UNIT_NOT_IN_VOCABULARY` | info | A unit is not in the canonical unit vocabulary and is not a known alias. |
+<!-- END GENERATED:validation-codes -->
