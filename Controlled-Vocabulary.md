@@ -82,7 +82,7 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 | `total_C2plus` | `C2plus` |
 | `C2plus_alcohol` | `C2plus_alcohols` |
 
-All 1,580 records in the production database were migrated to canonical tokens on 2026-06-11.
+The production records were migrated to canonical tokens on 2026-06-11, and the wiki→DB vocabulary sync keeps the corpus canonical on every subsequent ingest (run `tools/generate_wiki_vocab.py`).
 
 **DFT intermediates** (free-form, NOT a closed enum — common examples): `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
 
@@ -120,6 +120,10 @@ The `at:` sub-field is allowed ONLY for describing the operating point of a desc
 | `time_s` | number | `3600` | Within a stability or time-resolved series |
 | `pressure_bar` | number | `1.0` | |
 | `feed_CO_partial_pressure_bar` | number | `0.1` | For CORR mixing studies (electrochemistry-specific) |
+| `CO_partial_pressure_bar` | number | `0.1` | CO partial pressure at the measurement point |
+| `glyoxal_concentration_mM` | number | `5.0` | For glyoxal (C2 oxygenate) reduction studies |
+
+> This list is schema-enforced (`descriptors…at` is `additionalProperties:false`). These six keys are the complete allowed set.
 
 ### Forbidden `at:` keys (validator error)
 
@@ -136,8 +140,7 @@ These rules are enforced by the validator at the levels indicated:
 | Descriptor name uses `class.product` pattern | warning |
 | Descriptor class is in the enum above | warning |
 | Product suffix is in the products enum | warning |
-| FE value with `fraction` unit is in [0, 1] | **error** |
-| FE value with `percent` unit is in [0, 100] | **error** |
+| Descriptor named `faradaic_efficiency.*` or `total_faradaic_efficiency` has value in **[0, 1.5]** (FE is a fraction; >1.5 reads as percent-encoded) | **error** |
 | `at:` sub-field contains a forbidden key (catalyst, potential, etc.) | **error** |
 | Unit string is in the canonical list | warning (suggest canonical) |
 | Performance record has `potential_setpoint_V` or `current_setpoint_mA_cm2` | **error** |

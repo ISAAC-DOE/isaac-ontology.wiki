@@ -155,7 +155,7 @@ Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 
 ### Conversion provenance
 
-`conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 2 mV.
+`conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 5 mV.
 
 ### Calibrated conversion constants (added 2026-06-12, with JCAP/Caltech)
 
