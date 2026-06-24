@@ -9,11 +9,12 @@ classDiagram
     direction LR
 
     class Record {
-    +String record_id
     +String isaac_record_version
+    +String record_id
     +String record_type
     +String record_domain
     +String source_type
+    +String[] tags
     }
 
     class Sample["Sample [locked]"] {
@@ -104,6 +105,12 @@ classDiagram
     +string derived_from_record_id
     }
     Record *-- Timestamps
+
+    class Attribution["Attribution [locked]"] {
+    +string uploaded_by
+    +array contributors
+    }
+    Record *-- Attribution
 
     class Electrochemistry["Electrochemistry [locked]"] {
     +enum reaction
