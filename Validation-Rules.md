@@ -113,7 +113,7 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
 | `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
-| `NO_LINKS` | warning | Record has no links[]; if it belongs to a series or derives from another record, add same_sample_as / derived_from / intended_comparison_target. |
+| `NO_LINKS` | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `QC_COMPROMISED_NO_EVIDENCE` | warning | qc.status='compromised' without a concrete evidence sentence. |
 | `SIGMA_ZERO_PLACEHOLDER` | info | uncertainty.sigma=0.0 with a 'not reported' note reads as zero uncertainty to a machine. |
 | `UNIT_NOT_IN_VOCABULARY` | info | A unit is not in the canonical unit vocabulary and is not a known alias. |

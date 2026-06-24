@@ -139,3 +139,12 @@ record_type:
   description: "Fundamental nature of the record."
   values: [evidence, intent, synthesis]
 ```
+
+
+## Grouping records with tags
+
+`tags` (root-level, optional) is a free-form array of labels for grouping an arbitrary SET of records — a campaign, a material system, a study, an imported archive. A record may carry several (e.g. `["jcap-hte", "nifecoce-oer-screen"]`): it belongs to the broad archive AND a specific campaign. Finer sub-groupings are simply more specific tags — there is no rigid hierarchy to maintain.
+
+**Convention:** lowercase, hyphenated, scoped — `org-topic-year` style (`jcap-hte`, `caltech-2014-oer`). Tags must have no leading/trailing whitespace and be unique within a record.
+
+The physical hierarchy of high-throughput data (which plate, which spot) stays in `sample.library.{plate_id, sample_no}`; tags are the human/agent-facing grouping on top. A record with at least one tag is considered grouped and does not raise the `NO_LINKS` advisory.
