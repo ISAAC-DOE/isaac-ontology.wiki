@@ -154,6 +154,8 @@ Descriptor names must follow a strict policy to ensure cross-record queryability
     *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
 4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
 
+> **Namespaced descriptors in active use (corpus snapshot 2026-06-24).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (100 each — instrument-averaged final current/potential from high-throughput screening), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
+
 ### 8.1 Characterization (Spectroscopy / Scattering) Descriptor Names
 
 For a plain ex-situ spectrum of **any** material — with no electrochemistry at all — the learned claims are first-class descriptors. Spectra themselves live in `measurement.series`; descriptors carry what was **learned** from them. Using the canonical keys below enables cross-record queries like "find all XRD records with `lattice_parameter` in a given range."

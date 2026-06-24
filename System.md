@@ -166,6 +166,15 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   Convergence thresholds
 *   **Documented exception**: `scan_rate_mV_s` is an allowed key (see the generated vocab block) when it identifies a fixed, setup-stable acquisition rate rather than a swept parameter. A swept or optimized scan rate belongs in **Measurement**.
 
+#### Observed configuration keys by domain (corpus snapshot 2026-06-24)
+
+`system.configuration` is an **open namespace** — the validator accepts any categorical/identifier key here (subject to the numeric-scan prohibition above). It is **not** an electrochemistry field: the same namespace carries each technique's station specifics. Reuse an existing key before inventing a synonym. Counts are out of 678 records and indicate convention strength, not a requirement.
+
+*   **X-ray photoelectron / absorption spectroscopy:** `analyzer`, `analyzer_slit_um`, `pass_energy_eV`, `pass_energy_basis`, `photon_energy_eV`, `excitation_energy_eV`, `entrance_slit`, `exit_slit`, `sample_position_xyz` (~95 each).
+*   **Electrochemistry station:** `counter_electrode` (221), `product_detection_gas` (229), `product_detection_liquid` (224), `electrode_configuration` (101), `instrument_id`/`channel_id`/`booster_amps` (100).
+
+The XPS cluster and the EC cluster sharing one open namespace is the schema working as intended: a fixed spine, domain-specific leaves.
+
 ## 3. Computational System Rules
 
 For `domain = "computational"`:

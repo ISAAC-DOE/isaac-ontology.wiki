@@ -52,9 +52,10 @@ Defines the electrode or substrate configuration when the sample is part of an e
 ### 2.4 `sample.composition` (Realization-Level)
 Defines uniform loading or ratios specific to this realization.
 
-*   **Structure**: `composition` is a flat object containing scalar, unit-qualified fields (e.g., `loading_wt_percent`).
+*   **Structure**: `composition` is a flat object containing scalar, unit-qualified fields (e.g., `loading_wt_percent`). It is an **open namespace** — any unit-qualified key is accepted.
 *   **Rule**: `composition` describes material ratios or loadings; `geometry` describes physical dimensions or normalization areas. No field may appear in both.
 *   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
+*   **Observed keys (corpus snapshot 2026-06-24, reuse before inventing):** loading per area — `catalyst_loading_mg_cm2` (141), `catalyst_loading_nmol_mm2` (100), per-element `loading_nmol_{El}_mm2`; atomic fractions — `{El}_at_fraction` (e.g. `Au_at_fraction` 97, `Cu_at_fraction` 66); these generalize to any multi-element material. Always carry the unit in the key name (`_mg_cm2`, `_at_fraction`) so the value is self-describing.
 
 ### 2.5 `sample.geometry`
 Defines macroscopic physical dimensions relevant to the measurement, for ANY sample (e.g. `particle_size_nominal_nm` for an XRD powder). For electrochemical records this also carries electrode/device geometry — there is no separate Device block.

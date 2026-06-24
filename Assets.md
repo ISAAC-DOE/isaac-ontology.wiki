@@ -31,7 +31,8 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 ### 2.2 Recommended / Optional Fields
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
-*   **Literature-asset fields**: Assets ingested from a publication may also carry `citation`, `caption_verbatim`, `caption_highlights`, `figure_label`, `page`, and `paper_conclusions_about_figure` to preserve the bibliographic and figure context of the source.
+*   **Literature-asset fields**: Assets ingested from a publication may also carry `citation`, `caption_verbatim`, `caption_highlights`, `figure_label`, `page`, and `paper_conclusions_about_figure` to preserve the bibliographic and figure context of the source. These are generic to *any* literature-sourced record (a spectrum digitized from a paper, a reported synthesis yield), not catalysis-specific.
+    *   **`caption_highlights`** (open object) is the structured digitization context for a figure. Recurring sub-keys in the corpus (counts of 678): `panel_scope` (335), `series` (323), `error_bars` (243), `axes`/`x_axis`/`y_axis` (~160), `digitization_rule` (44), `source_panels`, `figure_label`, plus technique-specific caveats (`potential_caveat`, `glyoxal_caveat`, …). Reuse these before inventing a synonym. Use it to record *how* a value was read off a plot (which panel, which trace, whether error bars were captured) so an agent can trust the digitized number.
 
 ### 2.3 Prohibitions
 1.  **No Embedded Data**: Binary blobs (Base64), inline arrays, or file contents must not be stored in the Asset block.

@@ -55,6 +55,19 @@ Each entry in `series` represents a coherent dataset and must contain:
 
 **Invariance Rule**: `measurement.series` must be invariant under reprocessing of the same raw data; changes in reduction parameters or algorithms create a new record, not a new series.
 
+#### `series[].conditions` (open namespace) — the per-series operating point
+
+Each series entry may carry an optional `conditions` object recording the operating point *for that series* (distinct from the record-level `context`, which holds the conditions shared by the whole record). It is **open** — the validator accepts any key — so it adapts to any technique. This is the most-used open namespace in the corpus; the recurring keys (counts of 678) are:
+
+| Key | Count | Notes |
+|---|---|---|
+| `control_mode` | 305 | per-series acquisition mode |
+| `electrolyte_name`, `electrolyte_concentration_M` | 292 | EC series condition |
+| `feed_gas_composition` | 254 | EC/gas-feed series |
+| `potential_setpoint_V` / `..._V_vs_RHE` | ~100 | the applied point for this series |
+
+Reuse these spellings rather than inventing synonyms. **Do not** use `current_density_mA_cm-2` (deprecated unit grammar → `mA/cm2`) or `actual_iR_corrected_potential_V_vs_RHE` (the canonical home for a derived RHE potential is `context.electrochemistry.potential_vs_RHE`, the Potential Contract). For a non-EC technique, put that technique's per-series setpoints here with descriptive keys (e.g. a temperature point in a variable-T XRD scan).
+
 ### 3.2 `measurement.processing`
 Describes the reduction steps applied to transform raw data into the reported payload.
 *   **`steps`**: (List<Enum>) Atomic processing steps applied, in order. Using atomic steps instead of compound strings avoids combinatorial explosion and enables precise querying (e.g., "find all records with iR_correction").
