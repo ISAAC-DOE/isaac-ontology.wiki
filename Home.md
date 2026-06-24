@@ -48,7 +48,7 @@ This standard is intended for use by facility staff, data scientists, and autono
 
 *   Three designated open namespaces (`sample.composition`, `sample.geometry`, `system.configuration`); all other blocks locked with teaching rejections
 *   Validation: errors / warnings / info tiers at a single chokepoint (all ingestion doors identical); CI battery on every PR
-*   Key pages: [Schema-Architecture](Schema-Architecture) (generated from schema), [Controlled-Vocabulary](Controlled-Vocabulary), [Validation-Rules](Validation-Rules), [Query-API](Query-API), [Context — The Potential Contract](Context)
+*   Key pages: [Schema-Architecture](Schema-Architecture) (generated from schema), [Constraint-Matrix](Constraint-Matrix) (every rule × scope × tier), [Controlled-Vocabulary](Controlled-Vocabulary), [Validation-Rules](Validation-Rules), [Query-API](Query-API), [Context — The Potential Contract](Context)
 
 
 ## Reading paths (start here)
@@ -59,6 +59,7 @@ This standard is intended for use by facility staff, data scientists, and autono
 |---|---|---|
 | **Author a record** | [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~3k |
 | **Query the database** | [Query-API](Query-API) (incl. cookbook) | ~2k |
-| **Understand the structure** | [Schema-Architecture](Schema-Architecture) (generated diagram + 9-block table) | ~1.5k |
+| **Understand the structure** | [Schema-Architecture](Schema-Architecture) (generated diagram + 10-block table) | ~1.5k |
 | **Place a field correctly** | [Context](Context) Potential Contract + block one-line rules | ~2k |
-| **Know what gets rejected** | [Validation-Rules](Validation-Rules) (tiers + warning codes) | ~1.5k |
+| **Know what gets rejected (one table)** | [Constraint-Matrix](Constraint-Matrix) (every rule × scope × tier, generated) | ~1.5k |
+| **See the warning/error codes** | [Validation-Rules](Validation-Rules) (codes + doctrine) | ~1.5k |
