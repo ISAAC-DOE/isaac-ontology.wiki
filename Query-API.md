@@ -80,3 +80,5 @@ This filters on `system.technique` and a `descriptors.spectroscopy` name, with n
 **Count records per reaction:** `SELECT data->'context'->'electrochemistry'->>'reaction' AS rx, COUNT(*) FROM records GROUP BY 1 ORDER BY 2 DESC`
 
 **All records of one physical sample:** `SELECT record_id FROM records WHERE data->'sample'->>'sample_id' = '<your_sample_id>'`
+
+**All records in a tagged dataset/campaign:** `SELECT record_id FROM records WHERE data->'tags' ? '<your-tag>'` — `tags[]` is a free-form root-level array (e.g. `'jcap-hte'`, `'co2rr-flowcell'`); the `?` operator tests array membership. Combine tags with `data->'tags' ?& array['jcap-hte','co2rr-flowcell']` (has ALL) or `?| array[...]` (has ANY).

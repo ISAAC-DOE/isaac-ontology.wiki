@@ -11,7 +11,7 @@ The ISAAC API validator (`POST /portal/api/validate` and `POST /portal/api/recor
 ```
 isaac_record_version, record_id, record_type, record_domain, source_type,
 timestamps, sample, system, context, measurement, links, assets,
-descriptors, computation, attribution
+descriptors, computation, attribution, tags
 ```
 
 Do not invent a top-level `literature`, `notes`, `paper`, or any other block. If you need to attach citation metadata to a literature record, place it inside an `assets[]` entry with `content_role: "auxiliary_reference"`, the DOI as the `uri`, and a `citation` sub-object alongside the standard `asset_id`/`sha256`/`media_type` fields.

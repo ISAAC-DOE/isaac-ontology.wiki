@@ -215,9 +215,9 @@ classDiagram
 
 > **Attribution (2026-06-15)**: the tenth block — `uploaded_by` (server-stamped from the authenticated identity, tamper-proof) + `contributors[]` with roles `data_owner / performed_measurement / performed_analysis / curated_record` (+ ORCID). Whose data, who analyzed, who uploaded — queryable.
 
-## The nine top-level blocks, one line each
+## The ten top-level blocks, one line each
 
-The minimal record is Sample + System + Context + Measurement (+ Descriptors for evidence records): a measurement of a sample under stated conditions. Computation and all electrochemistry sub-blocks (Electrochemistry, Transport, the Potential Contract) are OPTIONAL domain layers — present for catalysis, absent for a plain ex-situ XRD/XPS/XAS of any material.
+The minimal record is Sample + System + Context + Measurement (+ Descriptors for evidence records): a measurement of a sample under stated conditions. Computation and all electrochemistry sub-blocks (Electrochemistry, Transport, the Potential Contract) are OPTIONAL domain layers — present for catalysis, absent for a plain ex-situ XRD/XPS/XAS of any material. **Attribution** is the tenth block (provenance; see its row below). One scalar-ish root field sits outside the blocks: **`tags[]`** — a free-form array of grouping labels (e.g. `["jcap-hte", "co2rr-flowcell"]`) for collecting records into datasets/campaigns without a typed link.
 
 | Block | Role | One-line rule |
 |---|---|---|
@@ -230,5 +230,6 @@ The minimal record is Sample + System + Context + Measurement (+ Descriptors for
 | **Assets** | files | pointers with checksums; literature citations live on assets |
 | **Links** | record graph | typed relations (`derived_from`, `same_sample_as`, ...) |
 | **Timestamps** | record lifecycle | creation/acquisition/revision times (RFC3339, enforced) |
+| **Attribution** | provenance | `uploaded_by` (server-stamped, tamper-proof) + `contributors[]` with roles + ORCID — whose data, who analyzed, who uploaded |
 
 For the full placement decision tree, see the Block Boundary Doctrine (Validation-Rules) and the Potential Contract (Context).

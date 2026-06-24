@@ -46,7 +46,7 @@ Macroscopic state variables imposed on the system.
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
 *   **`reaction`**: (Enum) The intended electrochemical reaction.
-    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `N2RR`, `AOR` (alcohol oxidation), `FOR` (formic acid oxidation), `water_splitting`, `surface_oxidation`, `stripping_voltammetry`, `None`.
+    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `N2RR`, `NO3RR` (nitrate reduction), `urea_synthesis`, `AOR` (alcohol oxidation), `FOR` (formic acid oxidation), `water_splitting`, `surface_oxidation`, `stripping_voltammetry`, `None`.
 *   **`cell_type`**: (Enum) The specific hardware rig body.
     *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`, `scanning_droplet_cell`.
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
@@ -149,6 +149,7 @@ To maintain semantic clarity, the Context block **must not contain**:
 | 4 | `derived_nominal` | Converted with tabulated/assumed offset + nominal pH |
 | — | `in_silico_setpoint` | CHE / grand-canonical applied potential |
 | ∅ | `not_convertible_no_pH`, `not_convertible_no_reference_offset`, `not_reported` | value_V null, reason explicit |
+| ∅ | `not_applicable` | value_V null; no half-cell projection exists (full-cell electrolyzer / two-electrode) — distinct from `not_reported` |
 
 Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 
