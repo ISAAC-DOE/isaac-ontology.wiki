@@ -105,6 +105,8 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 |---|---|---|
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
+| `COMPUTATION_METHOD_INCOMPLETE` | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
+| `COMPUTATION_METHOD_MISSING` | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
 | `FE_ROLE_VIOLATION` | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
 | `FE_SERIES_DUPLICATE` | warning | A single-point series channel duplicates an FE descriptor of the same name. |
 | `FE_SUM_EXCEEDS_UNITY` | warning | Product faradaic efficiencies in one output block sum to > 1.05. |
