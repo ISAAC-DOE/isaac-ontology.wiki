@@ -31,6 +31,8 @@ One legible, generated view of every validation rule, its enforcement tier, and 
 | `IMPLAUSIBLE_CURRENT_DENSITY` | electrochemistry | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
 | `MISSING_ELECTRODE_TYPE` | electrochemistry | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | electrochemistry | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
+| `COMPUTATION_METHOD_INCOMPLETE` | computation | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
+| `COMPUTATION_METHOD_MISSING` | computation | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
 | `SIGMA_ZERO_PLACEHOLDER` | all records | info | uncertainty.sigma=0.0 with a 'not reported' note reads as zero uncertainty to a machine. |
 | `UNIT_NOT_IN_VOCABULARY` | all records | info | A unit is not in the canonical unit vocabulary and is not a known alias. |
 
