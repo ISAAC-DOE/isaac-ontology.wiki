@@ -44,6 +44,46 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 
 **Constraint**: Descriptors without explicit uncertainty are invalid.
 
+
+## 2b. Component Sets, Aggregates and Completeness
+
+Some descriptors are **shares of a whole**: a product distribution, a selectivity slate, a
+phase or composition breakdown, branching ratios, isotope abundances. Their members sum to a
+known total, usually 1. Nothing here applies to descriptors with no total to close against — an
+adsorption energy, a band gap, a barrier, an MLIP force.
+
+### `aggregates` (descriptor field)
+(Array<String>) Names of other descriptors **in the same output block** that this descriptor
+sums. Two consequences, both arithmetic:
+*   The aggregate is excluded from any closure sum, so it is not counted alongside its own
+    members.
+*   Where the members are present, their sum is checked against the aggregate
+    (`AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` beyond 0.02).
+
+For common families the aggregation is already known from
+`descriptors.aggregate_descriptors` in the [[Controlled-Vocabulary]]; a record's own
+`aggregates` takes precedence, so a novel grouping needs no vocabulary change.
+
+### `completeness` (output-block field)
+Does the block report ALL the components, or only some?
+*   **`quantified`**: (Enum) `all_components`, `major_components_only`, `partial`, `unknown`.
+*   **`unquantified`**: (Array<String>) Components believed present but not measured. Naming
+    them is what makes the gap re-usable.
+*   **`expected_total`**: (Scalar) Defaults to 1.0 for fractions.
+*   **`notes`**: (String).
+
+Calibration to better than ~10% is difficult and minor species routinely go unquantified, so a
+slate that does not close is **normal science**. The closure band is symmetric at ±10% and
+nothing inside 0.90–1.10 is flagged. What a machine cannot do is tell an undeclared gap from a
+measurement that failed to balance — so declaring `completeness` silences the advisory
+entirely, while over-closure still warns because it has no benign reading.
+
+```json
+"completeness": {"quantified": "major_components_only",
+                 "unquantified": ["liquid products", "carbonate crossover"],
+                 "expected_total": 1.0}
+```
+
 ## 3. Descriptor Kinds
 
 The `kind` field must be one of the following enumerated values:

@@ -53,6 +53,21 @@ The scientific evidence is contained within composable content blocks; at least 
 
 Multiple blocks may coexist. For example, a literature-derived record contains an **Assets** entry with `citation` metadata (there is NO top-level Literature block — the validator rejects it) alongside a **Descriptors** block carrying the claims extracted from that paper.
 
+### `attribution` — who deposited, and who produced
+
+*   **`uploaded_by`**: (String) Who deposited the record into ISAAC.
+*   **`produced_by`**: (Object) Who **produced** the result — a measurement, a calculation or a
+    curation pass alike.
+    *   **`group`**, **`organization`**, **`people`** (Array), **`contact`**.
+    *   *Constraint*: `organization` should use a canonical name from
+        `system.organizations` in the [[Controlled-Vocabulary]], each of which carries its
+        [ROR](https://ror.org) id. `SLAC` and `SLAC National Accelerator Laboratory` are one
+        laboratory, and scoring them as two inflates how independent a body of evidence looks.
+    *   *Why the two are separate*: a curator depositing a hundred records from twenty groups
+        is **one uploader and twenty sources**, and only the second number says anything about
+        independence. Results from one group share method culture and systematic practice; see
+        [[Links]].
+
 ## 5. Descriptors
 
 Descriptors are the primary machine-readable payload. They encode scientific meaning, not raw observables.

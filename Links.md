@@ -109,3 +109,22 @@ derived_from, intended_comparison_target, calibration_of, same_sample_as, replic
 ```
 
 <!-- END GENERATED:vocab -->
+
+## Links as independence signals
+
+Beyond navigation, two link types tell a consumer that evidence is **not independent**:
+
+*   **`same_sample_as`** — the two records measure the same specimen. One preparation, one
+    history: they can be wrong together.
+*   **`replica_of`** — this record is a deliberate repeat of its target.
+
+The discovery engine groups cited evidence by shared cause of error rather than by record id,
+and these links are the strongest signal it reads. Two records linked this way corroborate a
+hypothesis like **one** measurement, not two, and do not raise `n_decisive`. Records sharing
+only an instrument-and-session, or only an organization, are weaker cases of the same idea —
+see [[System]] and [[Attribution]].
+
+**Silence is not correlation.** A record declaring no such link and no session is treated as
+independent: the platform will not infer overlap from a missing field. The practical
+consequence runs the other way — un-recorded provenance is scored as independence that may not
+have been earned.

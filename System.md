@@ -175,6 +175,24 @@ Describes static or semi-static hardware/software configuration identifiers.
 
 The XPS cluster and the EC cluster sharing one open namespace is the schema working as intended: a fixed spine, domain-specific leaves.
 
+
+### 2.6 `system.session`
+The measurement **sitting** a record came from: one continuous period under one calibration, on
+one instrument. Optional.
+*   **`session_id`**: (String) Stable identifier for the sitting. Any scheme, consistent within
+    a lab.
+*   **`started_utc`**: (ISO 8601).
+*   **`calibration_ref`**: (String) Identifier of the calibration in force.
+*   **`notes`**: (String).
+*   *Why it exists*: two records from one session share calibration, drift and setup, so they
+    are **not independent confirmations of each other** however separately they are stored. The
+    discovery engine reads this when deciding what corroborates what — see
+    [[Ecosystem]].
+*   *Constraint*: for a COMPUTED record there is no session to declare. The equivalent shared
+    cause is the calculational setup, which lives in `computation.method` (`code`,
+    `code_version`, `functional_name`, `pseudopotential`) — see [[Computation]]. Do not
+    duplicate it here.
+
 ## 3. Computational System Rules
 
 For `domain = "computational"`:

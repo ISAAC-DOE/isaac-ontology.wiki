@@ -90,6 +90,60 @@ For `in_silico` records, the model-level handling of physical conditions.
 
 *   *Prohibition*: Numerical/engine parameters (dielectric constant, applied field, thermostat, barostat, time steps, k-point meshes, energy cutoffs, smearing widths) belong in **Computation.method**, not Context. They are not Context fields in v1.05; if intended as such, the schema must be amended first.
 
+### 3.6 `context.modulation`
+A control variable **driven periodically** rather than held constant. One structure serves a
+modulated electrode potential, chopped illumination, a temperature programme, pulsed reactant
+dosing and modulation-excitation spectroscopy — which is why it sits in Context and not inside
+`context.electrochemistry`. Optional; omit entirely for a static experiment.
+*   **`driven_variable`**: (String) Which condition is driven. Canonical list in
+    `context.modulation_driven_variables`: `potential`, `current`, `temperature`, `pressure`,
+    `illumination`, `reactant_concentration`, `flow_rate`, `magnetic_field`, `electric_field`,
+    `strain`, `pH`, `composition`.
+*   **`waveform`**: (Enum) `square`, `pulse_train`, `sine`, `triangle`, `sawtooth`, `step`,
+    `ramp`, `arbitrary`.
+*   **`frequency_Hz`** / **`period_s`**: (Scalar) The rate.
+    *   *Constraint*: give ONE. Both together can disagree (`MODULATION_RATE_OVERSPECIFIED`).
+*   **`duty_cycle`**: (Scalar, 0–1) Fraction of each cycle spent at the first level.
+*   **`levels`**: (Array<Object>) The values the variable alternates between, in order.
+    *   **`value`**, **`unit`** (required), **`hold_s`**, **`label`**.
+*   **`amplitude`**, **`mean`**: (Object) `{value, unit}`. Amplitude is peak-to-peak unless
+    `notes` says otherwise; `mean` is the cycle time-average.
+*   **`n_cycles`**: (Integer).
+*   **`descriptors_represent`**: (Enum) `cycle_averaged`, `phase_resolved`,
+    `at_a_single_level`, `transient`, `unspecified`. **The load-bearing field.** A
+    cycle-averaged quantity is a DIFFERENT PHYSICAL QUANTITY from a steady-state one of the
+    same name and unit; without this a consumer cannot tell them apart, and a query for
+    performance at one setpoint silently mixes the two.
+*   **`phase_deg`**: (Scalar) For `phase_resolved` descriptors, the phase within the cycle.
+*   **`settling`**: (Object) `reached_periodic_steady_state`, `equilibration_cycles`, `basis`.
+*   *Prohibition*: do not encode the drive in a filename, a technique string or free text. A
+    record whose assets or notes mention modulated/pulsed/chopped behaviour with no
+    `context.modulation` block reads to every machine as a **static** measurement at its
+    setpoints, and the validator says so (`MODULATION_EVIDENT_BUT_UNDECLARED`).
+*   *Note*: "pulsed" and "modulated" are the same concept — a pulse train is a square wave
+    with a duty cycle away from 0.5. There is no separate pulsed-experiment structure.
+
+**Example — modulated potential**
+```json
+"modulation": {
+  "driven_variable": "potential", "waveform": "square", "frequency_Hz": 1.3,
+  "levels": [{"value": -1.3, "unit": "V_RHE", "hold_s": 0.38},
+             {"value": -0.6, "unit": "V_RHE", "hold_s": 0.38}],
+  "descriptors_represent": "cycle_averaged",
+  "settling": {"reached_periodic_steady_state": true, "equilibration_cycles": 50}
+}
+```
+
+**Example — chopped illumination, phase-resolved**
+```json
+"modulation": {
+  "driven_variable": "illumination", "waveform": "pulse_train",
+  "frequency_Hz": 10, "duty_cycle": 0.5,
+  "levels": [{"value": 100, "unit": "mW_cm2"}, {"value": 0, "unit": "mW_cm2"}],
+  "descriptors_represent": "phase_resolved", "phase_deg": 90
+}
+```
+
 ## 4. Minimal Required for Semantic Completeness
 
 These fields are optional but strongly recommended; omitting them limits agent reasoning.
