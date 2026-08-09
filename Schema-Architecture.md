@@ -44,6 +44,7 @@ classDiagram
     +object facility
     +object instrument
     +object configuration
+    +object session
     }
     Record *-- System
 
@@ -109,6 +110,7 @@ classDiagram
     class Attribution["Attribution [locked]"] {
     +string uploaded_by
     +array contributors
+    +object produced_by
     }
     Record *-- Attribution
 
@@ -209,8 +211,6 @@ classDiagram
     +number position_y_mm
     }
     Sample *-- Library
-
-
 ```
 
 > **Attribution (2026-06-15)**: the tenth block — `uploaded_by` (server-stamped from the authenticated identity, tamper-proof) + `contributors[]` with roles `data_owner / performed_measurement / performed_analysis / curated_record` (+ ORCID). Whose data, who analyzed, who uploaded — queryable.

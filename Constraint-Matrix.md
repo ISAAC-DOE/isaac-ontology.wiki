@@ -21,19 +21,22 @@ One legible, generated view of every validation rule, its enforcement tier, and 
 | `SIGN_CONVENTION` | electrochemistry | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
 | `WRONG_BLOCK` | electrochemistry | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
 | `context.electrochemistry.potential_vs_RHE` with a derived `rhe_basis` ⇒ `value_V` + `conversion` present | electrochemistry | error | The Potential Contract: a derived potential must carry its provenance. Only relevant when an electrochemistry context exists. |
+| `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | all records | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |
+| `COMPONENT_SET_EXCEEDS_TOTAL` | all records | warning | Leaf members of a component family (a product distribution, selectivity slate, phase or composition breakdown) sum to more than 110% of the expected total in one output block. Aggregate descriptors are excluded from the sum by design. Unlike under-closure this has no benign reading — check for percent encoding or a component counted twice. |
+| `COMPONENT_SET_INCOMPLETE_UNDECLARED` | all records | warning | Leaf members sum to less than 90% of the expected total and the block does not say why. Usually fine — minor and hard-to-detect species routinely go unquantified — but an undeclared gap is indistinguishable from a measurement that failed to balance. Declare descriptors.outputs[].completeness and this goes silent. Raised as info when less than 20% is missing and as a warning above that. |
 | `NO_DATA_OWNER` | all records | warning | Evidence record declares no attribution.contributors with role data_owner. |
 | `NO_LINKS` | all records | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `QC_COMPROMISED_NO_EVIDENCE` | all records | warning | qc.status='compromised' without a concrete evidence sentence. |
+| `SIGMA_ZERO_PLACEHOLDER` | all records | warning | uncertainty.sigma=0.0 with no uncertainty.basis. To a machine this asserts the value is EXACT, and downstream scoring that divides by a noise scale will treat it as infinitely precise. If the source reported no uncertainty write sigma: null with basis: 'not_reported'; if it is genuinely exact (a set point, an integer count) say basis: 'exact'. |
 | `FE_ROLE_VIOLATION` | electrochemistry | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
 | `FE_SERIES_DUPLICATE` | electrochemistry | warning | A single-point series channel duplicates an FE descriptor of the same name. |
-| `FE_SUM_EXCEEDS_UNITY` | electrochemistry | warning | Product faradaic efficiencies in one output block sum to > 1.05. |
 | `GALVANOSTATIC_NO_POTENTIAL` | electrochemistry | warning | Galvanostatic record carries no measured voltage; add steady_state_potential / cell_voltage, or declare potential_vs_RHE rhe_basis not_reported / not_applicable. |
 | `IMPLAUSIBLE_CURRENT_DENSITY` | electrochemistry | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
 | `MISSING_ELECTRODE_TYPE` | electrochemistry | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | electrochemistry | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
 | `COMPUTATION_METHOD_INCOMPLETE` | computation | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
 | `COMPUTATION_METHOD_MISSING` | computation | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
-| `SIGMA_ZERO_PLACEHOLDER` | all records | info | uncertainty.sigma=0.0 with a 'not reported' note reads as zero uncertainty to a machine. |
+| `UNCERTAINTY_BASIS_NOT_IN_VOCABULARY` | all records | info | uncertainty.basis is outside the canonical set (reported, digitization_estimate, assumed, propagated, method, exact, not_reported). Free-text bases cannot be filtered or compared across records. |
 | `UNIT_NOT_IN_VOCABULARY` | all records | info | A unit is not in the canonical unit vocabulary and is not a known alias. |
 
 ### Open extension points (any domain may add its own keys here)

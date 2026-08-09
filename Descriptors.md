@@ -247,6 +247,23 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
+**`descriptors.aggregate_descriptors`** — Descriptors that AGGREGATE other descriptors in the same output block, mapped to the members they aggregate. Two uses, both arithmetic: an aggregate is excluded from a closure sum so it is not double-counted alongside its own members, and where both the aggregate and its members are present their values must agree. Domain-specific content lives HERE, as data, not in validator code - other domains extend this map without touching Python. A record may also declare aggregation inline via the descriptor's own `aggregates` field, which takes precedence over this table.
+| rejected alias | canonical |
+|---|---|
+| `faradaic_efficiency.C1` | `['faradaic_efficiency.CH4', 'faradaic_efficiency.CO', 'faradaic_efficiency.HCOO', 'faradaic_efficiency.CH3OH']` |
+| `faradaic_efficiency.C2` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6']` |
+| `faradaic_efficiency.C2_products_sum` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6']` |
+| `faradaic_efficiency.C2plus` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6', 'faradaic_efficiency.n_C3H7OH', 'faradaic_efficiency.i_C3H7OH', 'faradaic_efficiency.C3H6']` |
+| `faradaic_efficiency.C3plus` | `['faradaic_efficiency.n_C3H7OH', 'faradaic_efficiency.i_C3H7OH', 'faradaic_efficiency.C3H6', 'faradaic_efficiency.C3H5OH']` |
+| `faradaic_efficiency.gas` | `[]` |
+| `faradaic_efficiency.liquid` | `[]` |
+| `faradaic_efficiency.total` | `[]` |
+
+**`descriptors.component_families`** — Descriptor name PREFIXES whose dotted members are SHARES OF A WHOLE, so that the members present in one output block can be summed and compared against a known total. This is what lets the validator check closure arithmetically without knowing any chemistry: it sums what the record declares and compares it to the total the record declares. Add a prefix here when a family has that shares-of-a-whole property in your domain; the default whole is 1.0 and a block may override it via descriptors.outputs[].completeness.expected_total.
+```
+faradaic_efficiency, mole_fraction, mass_fraction, atomic_fraction, phase_fraction, selectivity, branching_ratio, isotope_abundance
+```
+
 **`descriptors.electrochemical_performance`** — Canonical descriptor names for electrochemical performance metrics. Descriptor names SHOULD use these keys for cross-record queryability.
 ```
 steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function, degradation_rate, operating_duration
@@ -296,6 +313,11 @@ adsorption_energy, activation_barrier, reaction_energy, total_energy, formation_
 **`descriptors.theoretical_metric`** — [In Silico] Key theoretical outcomes. Use dot-notation for specificity (e.g., adsorption_energy.CO, activation_barrier.OCCO_coupling, d_band_center.Cu_surface).
 ```
 adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_states, band_gap, surface_energy, d_band_center, total_energy, bond_length, reaction_energy
+```
+
+**`descriptors.uncertainty_basis`** — How the uncertainty on a descriptor value was arrived at. Generic across every domain and every descriptor class. `not_reported` is the honest entry when the source gives no uncertainty, and it is what a value should carry INSTEAD of sigma: 0 - a zero sigma tells a machine the value is exact.
+```
+reported, digitization_estimate, assumed, propagated, method, exact, not_reported
 ```
 
 **`theoretical_aliases`** — Deprecated theoretical descriptor spellings -> canonical (validator rejects aliases with rename message).

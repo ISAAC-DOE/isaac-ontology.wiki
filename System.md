@@ -295,6 +295,36 @@ experimental, computational
 beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer
 ```
 
+**`system.organization_aliases`** — Deprecated or abbreviated organization spellings mapped to their canonical name in system.organizations. Same accept-and-teach pattern as unit aliases: a record using an alias is ACCEPTED and the validator says which canonical form to prefer. Built from the strings actually present in the repository.
+| rejected alias | canonical |
+|---|---|
+| `ANL` | `Argonne National Laboratory` |
+| `APS` | `Argonne National Laboratory` |
+| `Advanced Photon Source, Argonne National Laboratory` | `Argonne National Laboratory` |
+| `Berkeley Lab` | `Lawrence Berkeley National Laboratory` |
+| `Caltech` | `California Institute of Technology` |
+| `ESRF` | `European Synchrotron Radiation Facility` |
+| `LBL` | `Lawrence Berkeley National Laboratory` |
+| `LBNL` | `Lawrence Berkeley National Laboratory` |
+| `Lawrence Berkeley National Laboratory / UC Berkeley` | `Lawrence Berkeley National Laboratory` |
+| `NERSC` | `National Energy Research Scientific Computing Center` |
+| `SLAC` | `SLAC National Accelerator Laboratory` |
+| `TU Eindhoven` | `Eindhoven University of Technology` |
+| `TU/e` | `Eindhoven University of Technology` |
+| `UC Berkeley` | `University of California, Berkeley` |
+| `UToronto` | `University of Toronto` |
+| `XJTU` | `Xi'an Jiaotong University` |
+
+**`system.organization_placeholders`** — Strings that appear in the organization slot but name NO institution. These must never be treated as an organization key: two records both saying 'not_specified_in_source' are not thereby the same lab, and scoring them as one would invent a correlation the records do not assert. The discovery engine treats these as ABSENT provenance, which leaves the evidence independent rather than correlated.
+```
+not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literature, N/A, na
+```
+
+**`system.organizations`** — Canonical research organizations, identified by ROR (Research Organization Registry, ror.org) — the same registry funders and publishers use. An organization string is only usable for reasoning if two records naming the same institution produce the same key: the discovery engine treats results from one organization as sharing method culture and systematic practice, so 'SLAC' and 'SLAC National Accelerator Laboratory' scoring as two different labs silently inflates how independent the evidence looks. Every ROR id below was resolved against the live registry, not recalled. Add entries by looking the institution up at ror.org; do not invent an id.
+```
+SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility
+```
+
 **`system.technique`** — Primary technique or computational method used to produce this record.
 ```
 XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR, Raman, UV_Vis

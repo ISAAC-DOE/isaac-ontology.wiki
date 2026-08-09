@@ -105,11 +105,13 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 |---|---|---|
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
+| `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |
+| `COMPONENT_SET_EXCEEDS_TOTAL` | warning | Leaf members of a component family (a product distribution, selectivity slate, phase or composition breakdown) sum to more than 110% of the expected total in one output block. Aggregate descriptors are excluded from the sum by design. Unlike under-closure this has no benign reading — check for percent encoding or a component counted twice. |
+| `COMPONENT_SET_INCOMPLETE_UNDECLARED` | warning | Leaf members sum to less than 90% of the expected total and the block does not say why. Usually fine — minor and hard-to-detect species routinely go unquantified — but an undeclared gap is indistinguishable from a measurement that failed to balance. Declare descriptors.outputs[].completeness and this goes silent. Raised as info when less than 20% is missing and as a warning above that. |
 | `COMPUTATION_METHOD_INCOMPLETE` | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
 | `COMPUTATION_METHOD_MISSING` | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
 | `FE_ROLE_VIOLATION` | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
 | `FE_SERIES_DUPLICATE` | warning | A single-point series channel duplicates an FE descriptor of the same name. |
-| `FE_SUM_EXCEEDS_UNITY` | warning | Product faradaic efficiencies in one output block sum to > 1.05. |
 | `GALVANOSTATIC_NO_POTENTIAL` | warning | Galvanostatic record carries no measured voltage; add steady_state_potential / cell_voltage, or declare potential_vs_RHE rhe_basis not_reported / not_applicable. |
 | `IMPLAUSIBLE_CURRENT_DENSITY` | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
 | `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
@@ -117,6 +119,7 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
 | `NO_LINKS` | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `QC_COMPROMISED_NO_EVIDENCE` | warning | qc.status='compromised' without a concrete evidence sentence. |
-| `SIGMA_ZERO_PLACEHOLDER` | info | uncertainty.sigma=0.0 with a 'not reported' note reads as zero uncertainty to a machine. |
+| `SIGMA_ZERO_PLACEHOLDER` | warning | uncertainty.sigma=0.0 with no uncertainty.basis. To a machine this asserts the value is EXACT, and downstream scoring that divides by a noise scale will treat it as infinitely precise. If the source reported no uncertainty write sigma: null with basis: 'not_reported'; if it is genuinely exact (a set point, an integer count) say basis: 'exact'. |
+| `UNCERTAINTY_BASIS_NOT_IN_VOCABULARY` | info | uncertainty.basis is outside the canonical set (reported, digitization_estimate, assumed, propagated, method, exact, not_reported). Free-text bases cannot be filtered or compared across records. |
 | `UNIT_NOT_IN_VOCABULARY` | info | A unit is not in the canonical unit vocabulary and is not a known alias. |
 <!-- END GENERATED:validation-codes -->
