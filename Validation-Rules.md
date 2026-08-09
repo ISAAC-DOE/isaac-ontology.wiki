@@ -116,10 +116,14 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `IMPLAUSIBLE_CURRENT_DENSITY` | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
 | `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
+| `MODULATED_DESCRIPTORS_UNSPECIFIED` | warning | context.modulation is declared but descriptors_represent is unset. A cycle-averaged quantity and a steady-state quantity of the same name are DIFFERENT QUANTITIES; without this a consumer cannot tell them apart. |
+| `MODULATION_DRIVEN_VARIABLE_MISSING` | warning | context.modulation is present but driven_variable is unset, so a consumer cannot tell which condition was being driven. |
+| `MODULATION_RATE_OVERSPECIFIED` | warning | Both frequency_Hz and period_s are given and they can disagree. Declare one. |
 | `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
 | `NO_LINKS` | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `QC_COMPROMISED_NO_EVIDENCE` | warning | qc.status='compromised' without a concrete evidence sentence. |
 | `SIGMA_ZERO_PLACEHOLDER` | warning | uncertainty.sigma=0.0 with no uncertainty.basis. To a machine this asserts the value is EXACT, and downstream scoring that divides by a noise scale will treat it as infinitely precise. If the source reported no uncertainty write sigma: null with basis: 'not_reported'; if it is genuinely exact (a set point, an integer count) say basis: 'exact'. |
+| `MODULATION_EVIDENT_BUT_UNDECLARED` | info | Assets or notes mention a modulated, pulsed, chopped or square-wave experiment but no context.modulation block is declared, so every machine reading the record treats the measurement as static and its setpoints as the condition of the whole run. |
 | `UNCERTAINTY_BASIS_NOT_IN_VOCABULARY` | info | uncertainty.basis is outside the canonical set (reported, digitization_estimate, assumed, propagated, method, exact, not_reported). Free-text bases cannot be filtered or compared across records. |
 | `UNIT_NOT_IN_VOCABULARY` | info | A unit is not in the canonical unit vocabulary and is not a known alias. |
 <!-- END GENERATED:validation-codes -->

@@ -35,6 +35,7 @@ classDiagram
     +object transport
     +object thermodynamics
     +object simulation_assumptions
+    +object modulation
     }
     Record *-- Context
 
