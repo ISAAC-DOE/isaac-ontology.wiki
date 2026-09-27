@@ -71,6 +71,16 @@ These rules apply only when a `performance` record carries a `context.electroche
 
 A `characterization` record — the canonical general-spectrum case (XRD/XPS/XAS of any material) — carries no control_mode requirement. The same goes for any `simulation` or `theory` record (a DFT slab, a microkinetic model, and so on).
 
+### A potential belongs to this experiment, and the cell is described
+
+- Only the potential measured in this experiment, or reported for it by the source, goes on the axis. A `steady_state_potential`, `onset_potential` or `half_wave_potential` on an experimental record whose definition says it was stated for a model or a calculation is rejected (`POTENTIAL_FROM_OTHER_CONTEXT`).
+- A galvanostatic performance record states its potential, or states that the source reports only the current: `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` for a half cell, `"not_applicable"` for a two-electrode device (`GALVANOSTATIC_NO_POTENTIAL`).
+- An electrochemical performance record names its cell body in `cell_type` (`CELL_TYPE_MISSING`). `three_electrode` names wiring and draws a warning (`DEPRECATED_CELL_TYPE`).
+- A `gde_cell`, `mea_cell` or `zero_gap_cell` declares its feed in `context.transport.feed` (`FEED_UNDECLARED`).
+- An `mea_cell` or `zero_gap_cell` declares the membrane and the active area (`FULL_CELL_DESCRIPTION_INCOMPLETE`), and carries a half-cell potential only with a declared reference electrode (`HALF_CELL_POTENTIAL_IN_FULL_CELL`).
+
+See Context, "The Potential Contract" and "Full-cell electrolyzers".
+
 ### Descriptor object schema
 
 Each descriptor must have:
@@ -118,12 +128,18 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | Code | Tier | Meaning |
 |---|---|---|
 | `AT_READOUT_WITHOUT_SWEEP` | error | A read-out key (at.current_density_mA_cm2, at.current_density_ECSA_mA_cm2, at.potential_V_RHE) is used on a record that is not a sweep. Read-out keys locate a value on a potentiodynamic sweep; a record held at one potential or current states it in context.electrochemistry. |
+| `CELL_TYPE_MISSING` | error | An electrochemical performance record does not name its cell body in context.electrochemistry.cell_type. Performance is a property of a catalyst in a cell. |
 | `CLASS_UNIT_MISMATCH` | error | A numeric descriptor of a canonical class is not in that class's canonical unit (descriptors.class_units). Convert the value; do not relabel the unit. |
 | `CONDITION_IN_DESCRIPTOR_NAME` | error | A descriptor name contains an operating condition (a current density, potential, temperature, time or an _at_ point). Conditions go in the descriptor's `at` or in context; the name is the quantity class, e.g. overpotential with at.current_density_mA_cm2 = 10. |
 | `DESCRIPTOR_CLASS_ALIAS` | error | A descriptor uses a deprecated spelling listed in descriptors.class_aliases; the message names the canonical class. |
 | `DESCRIPTOR_CLASS_NOT_LOWERCASE` | error | The class part of a descriptor name (before the first dot) is not lowercase. Element, species or layer labels are qualifiers after the dot: layer_thickness.Cu, oxidation_state.Cu. |
 | `DUPLICATE_DESCRIPTOR_NAME` | error | The same descriptor name appears twice in one output block. One name, one value per block: a second value is a different condition (state it in `at`) or a different record. |
+| `FEED_UNDECLARED` | error | A gde_cell, mea_cell or zero_gap_cell record does not declare context.transport.feed {phase, composition, ...}. What the cell is fed decides the reaction environment. |
+| `FULL_CELL_DESCRIPTION_INCOMPLETE` | error | An mea_cell or zero_gap_cell record lacks the membrane or the active area. A two-electrode device is described by its catalysts and loadings on each side, the membrane, the active area, the feed and the temperature. |
+| `GALVANOSTATIC_NO_POTENTIAL` | error | A galvanostatic performance record says nothing about its potential. Add the measured potential (steady_state_potential in V_RHE, or the series), or state openly that the source reports only the current: rhe_basis not_reported for a half cell, not_applicable for a two-electrode device (with cell_voltage in V_cell when given). |
+| `HALF_CELL_POTENTIAL_IN_FULL_CELL` | error | An mea_cell or zero_gap_cell record carries a half-cell potential without a reference electrode. A two-electrode device reports cell_voltage (V_cell) and potential_vs_RHE rhe_basis not_applicable, unless a reference electrode was integrated and is declared. |
 | `MISSING_REACTION` | error | A performance record does not state its reaction in context.reaction {name, drive, catalysis}. The message spells out the move for records that still use the deprecated context.electrochemistry.reaction. |
+| `POTENTIAL_FROM_OTHER_CONTEXT` | error | A potential on an experimental record comes from another context: its definition says it was stated for a DFT model or a simulation. Only the potential measured in this experiment, or reported for it by the source, goes on the axis. If the source reports only the current, declare potential_vs_RHE {value_V: null, rhe_basis: not_reported} and describe the cell. |
 | `PREFIX_IN_DESCRIPTOR_NAME` | error | A descriptor name begins with a reaction, technique or method token (orr_, oer_, dft_, xanes., ...; descriptors.name_prefix_tokens). The reaction lives in context, the technique in system.technique, experimental vs computational in system.domain; the name carries only the quantity. |
 | `REACTION_DRIVE_INCONSISTENT` | error | context.reaction.drive contradicts the record: an electrochemical drive without a context.electrochemistry block, or an electrochemical control_mode with a non-electrochemical drive. |
 | `REACTION_MISMATCH` | error | context.reaction.name and the deprecated context.electrochemistry.reaction disagree. A record has one reaction. |
@@ -136,9 +152,9 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `COMPONENT_SET_INCOMPLETE_UNDECLARED` | warning | Leaf members sum to less than 90% of the expected total and the block does not say why. Usually fine — minor and hard-to-detect species routinely go unquantified — but an undeclared gap is indistinguishable from a measurement that failed to balance. Declare descriptors.outputs[].completeness and this goes silent. Raised as info when less than 20% is missing and as a warning above that. |
 | `COMPUTATION_METHOD_INCOMPLETE` | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
 | `COMPUTATION_METHOD_MISSING` | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
+| `DEPRECATED_CELL_TYPE` | warning | cell_type three_electrode names the wiring, not the cell body. Name the body (beaker_cell, h_cell, flow_cell, ...) and put the electrode configuration in system.configuration. |
 | `FE_ROLE_VIOLATION` | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
 | `FE_SERIES_DUPLICATE` | warning | A single-point series channel duplicates an FE descriptor of the same name. |
-| `GALVANOSTATIC_NO_POTENTIAL` | warning | Galvanostatic record carries no measured voltage; add steady_state_potential / cell_voltage, or declare potential_vs_RHE rhe_basis not_reported / not_applicable. |
 | `IMPLAUSIBLE_CURRENT_DENSITY` | warning | A current density exceeds ~10 A/cm2 — almost always a unit/area-normalization bug. |
 | `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |

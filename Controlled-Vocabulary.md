@@ -160,6 +160,13 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Deprecated `context.electrochemistry.reaction` disagrees with `context.reaction.name` | **error** (`REACTION_MISMATCH`) |
 | Curator-written text contains a hypothesis label, a verdict, benchmark machinery or a case identifier | **error** (`REASONING_IN_RECORD`) |
 | A tag names a use (benchmark case or item, hypothesis) rather than the data | **error** (`TAG_ENCODES_USE`) |
+| Experimental potential whose definition says it was stated for a model or a calculation | **error** (`POTENTIAL_FROM_OTHER_CONTEXT`) |
+| Galvanostatic performance record says nothing about its potential | **error** (`GALVANOSTATIC_NO_POTENTIAL`) |
+| Electrochemical performance record names no `cell_type` | **error** (`CELL_TYPE_MISSING`) |
+| `gde_cell`, `mea_cell` or `zero_gap_cell` without `context.transport.feed` | **error** (`FEED_UNDECLARED`) |
+| `mea_cell` or `zero_gap_cell` without the membrane or the active area | **error** (`FULL_CELL_DESCRIPTION_INCOMPLETE`) |
+| Half-cell potential on an `mea_cell` or `zero_gap_cell` without a reference electrode | **error** (`HALF_CELL_POTENTIAL_IN_FULL_CELL`) |
+| `cell_type: three_electrode` | warning (`DEPRECATED_CELL_TYPE`) |
 | Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)

@@ -65,8 +65,9 @@ Macroscopic state variables imposed on the system.
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
 *   **`reaction`**: DEPRECATED. The reaction lives in `context.reaction` (section 3.1b), which serves every kind of chemistry. Kept only so stored records validate; when present it must equal `context.reaction.name`.
-*   **`cell_type`**: (Enum) The specific hardware rig body.
-    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`, `scanning_droplet_cell`.
+*   **`cell_type`**: (Enum, **required on electrochemical performance records**) The cell body. Performance is a property of a catalyst in a cell; without the cell, two performance records cannot be compared (`CELL_TYPE_MISSING`).
+    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `scanning_droplet_cell`. `three_electrode` names the wiring, draws a `DEPRECATED_CELL_TYPE` warning and stays in the enum only so stored records validate (see "cell_type = cell BODY" below).
+    *   `gde_cell`, `mea_cell` and `zero_gap_cell` are fed cells and require `context.transport.feed` (section 3.4). `mea_cell` and `zero_gap_cell` are two-electrode devices with a required device description (see "Full-cell electrolyzers" below).
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
     *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV).
 *   **`electrolyte`**: (Object) Canonical structured form:
@@ -94,7 +95,7 @@ External mass transport conditions imposed on the sample.
 *   **`flow_mode`**: (Enum) `stagnant`, `flowing_liquid`, `bubbling_gas`, `gas_diffusion`, `rotating_disk`. (Note: `flow_cell` is a `cell_type`, NOT a `flow_mode`.)
 *   **`rotation_speed_rpm`**: (Scalar).
     *   *Constraint*: Valid only if `flow_mode` is `rotating_disk`.
-*   **`feed`**: (Object)
+*   **`feed`**: (Object; **required when `cell_type` is `gde_cell`, `mea_cell` or `zero_gap_cell`**, `FEED_UNDECLARED`) The reactant stream the cell is fed. What a gas-diffusion or membrane cell is fed decides the reaction environment, so it is part of the cell description. For a two-electrode device, name the side in `notes` ("cathode"); a liquid anolyte goes in `context.electrochemistry.anolyte`.
     *   **`phase`**: (Enum) `gas`, `liquid`.
     *   **`composition`**: (String) e.g., "CO2", "0.1M KHCO3".
     *   **`flow_rate`**: (Scalar) Value.
@@ -226,6 +227,42 @@ To maintain semantic clarity, the Context block **must not contain**:
 
 Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
 
+### Only this experiment's potential goes on the axis (enforced 2026-09-27)
+
+A potential on an experimental record is a statement about this experiment: measured in it, or reported for it by the source. The axis never carries:
+
+- **a potential the source states for its DFT model or simulation.** Nothing was measured at it. If the calculation matters, it is its own record with `system.domain: computational` and `rhe_basis: in_silico_setpoint` (see Computation).
+- **a potential from another experiment**, in the same paper or another one. Each record carries its own potential, and `links` relate the records.
+- **a number the curator estimated.** A curator's own conversion is `derived_nominal` or `derived_calibrated` with its full `conversion` block, and the validator recomputes it.
+
+The validator rejects a `steady_state_potential`, `onset_potential` or `half_wave_potential` on an experimental record whose definition says it was stated for a model or a calculation (`POTENTIAL_FROM_OTHER_CONTEXT`).
+
+### When the source reports only the current
+
+Many papers on gas-diffusion and membrane-electrode-assembly cells run at a fixed current report the current and the products, and never the electrode potential. The record then carries exactly what the source reports, and says so:
+
+- `control_mode: galvanostatic` and `current_setpoint_mA_cm2` (negative for a reduction, ADR-001);
+- `potential_vs_RHE: {value_V: null, rhe_basis: "not_reported"}` for a half cell, or `"not_applicable"` for a two-electrode device, with `cell_voltage` in `V_cell` when the source gives it;
+- the complete cell description: `cell_type`, the feed (`context.transport.feed`), the electrolyte and any anolyte, the temperature, and for a two-electrode device the membrane, the active area and the catalyst and loading on each side.
+
+A galvanostatic performance record that says nothing about its potential is rejected (`GALVANOSTATIC_NO_POTENTIAL`). A record that states the potential was not reported is complete: it stays off the potential axis and is found by its current, its cell and its products.
+
+Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
+
+```json
+"context": {
+  "environment": "in_situ", "temperature_K": 298.15,
+  "reaction": {"name": "CO2RR", "drive": "electrochemical", "catalysis": "heterogeneous"},
+  "electrochemistry": {
+    "cell_type": "gde_cell", "control_mode": "galvanostatic", "current_setpoint_mA_cm2": -200.0,
+    "electrolyte": {"name": "KOH", "concentration_M": 1.0}, "pH": 14.0, "pH_basis": "nominal",
+    "potential_vs_RHE": {"value_V": null, "rhe_basis": "not_reported"}
+  },
+  "transport": {"flow_mode": "gas_diffusion",
+                "feed": {"phase": "gas", "composition": "CO2", "flow_rate": 20, "flow_rate_unit": "sccm"}}
+}
+```
+
 ### Conversion provenance
 
 `conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 5 mV.
@@ -262,9 +299,19 @@ A 2-electrode electrolyzer (PEM/AEM, `cell_type: mea_cell` or `zero_gap_cell`) i
 - **Voltage may be absent entirely.** Many electrolyzer papers report only the current density (and duration). A record whose sole performance metric is `steady_state_current_density` (+ optionally `operating_duration`) is complete and valid — the validator does not require voltage for a full-cell record.
 - Device identity (anode + cathode + membrane) lives in the open `sample.composition` (`anode_catalyst`, `cathode_catalyst`, `membrane`, `anode_loading_mg_cm2`, `cathode_loading_mg_cm2`, `active_area_cm2`); the separator also has `context.electrochemistry.membrane`; anolyte/catholyte split via `anolyte`/`electrolyte`.
 
+**Required device description (enforced 2026-09-27).** An `mea_cell` or `zero_gap_cell` record declares:
+
+| What | Where | Code when missing |
+|---|---|---|
+| Membrane | `context.electrochemistry.membrane` or `sample.composition.membrane` | `FULL_CELL_DESCRIPTION_INCOMPLETE` |
+| Active area | `sample.geometry.geometric_area_cm2` or `sample.composition.active_area_cm2` | `FULL_CELL_DESCRIPTION_INCOMPLETE` |
+| Feed | `context.transport.feed` (e.g. humidified CO2 to the cathode, deionized water to the anode) | `FEED_UNDECLARED` |
+
+A two-electrode device has no half-cell potential. A non-null `potential_vs_RHE.value_V` on an `mea_cell` or `zero_gap_cell` is rejected unless the record declares the integrated reference electrode in `context.electrochemistry.reference_electrode` (`HALF_CELL_POTENTIAL_IN_FULL_CELL`).
+
 ## cell_type = cell BODY; wiring is electrode_configuration (ADR-001, 2026-06-13)
 
-`cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only as deprecated-accepted while legacy records are mapped to their actual cell bodies.
+`cell_type` answers "what physical cell architecture": `h_cell` (divided/undivided noted in `notes`), `flow_cell`, `mea_cell`, `scanning_droplet_cell`, ... The two/three-electrode distinction is WIRING and lives in `system.configuration.electrode_configuration`. `three_electrode` remains in the enum only so legacy records validate; a record using it draws the warning `DEPRECATED_CELL_TYPE`.
 
 <!-- BEGIN GENERATED:vocab -->
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
