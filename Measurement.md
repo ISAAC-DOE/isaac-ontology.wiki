@@ -229,6 +229,11 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
+**`measurement.processing.publication_extraction_steps`** — Processing steps that mean the record's numbers were extracted from a publication. A record carrying one is source_type literature (LITERATURE_SOURCE_UNDECLARED).
+```
+digitized_from_published_figure, user_verified_digitization_rules
+```
+
 **`measurement.processing.steps`** — Atomic processing steps applied to transform raw data into the reported payload. Use a list of steps instead of compound strings. Extended 2026-06-11 with literature-mining pipeline steps (figure digitization, verification, record splitting).
 ```
 background_correction, averaging, normalization, calibration, iR_correction, steady_state_extraction, gc_analysis, hplc_analysis, nmr_analysis, icpms_quantification, fe_calculation, spectrum_merging, energy_alignment, broadening, digitized_from_published_figure, user_verified, manual_record_split, user_verified_digitization_rules, duplicate_condition_deduplication, energy_referencing, thermodynamic_summation, rietveld_refinement, article_style_replot_checked, overlay_comparison_checked

@@ -414,7 +414,7 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
 - **Potential** (a run at fixed current whose source reports only the current): `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` with the complete cell description. Never a potential the source states for a model or another experiment (Context, "When the source reports only the current").
 - **Functional** (a calculation from a paper that does not name it): `computation.method.functional_name: "not_reported"`.
 
-## The 8 mistakes that reject most first records
+## The 10 mistakes that reject most first records
 
 1. Alias units (`mA_cm-2`, `V_vs_RHE`) — canonical is slash-form: `mA/cm2`, `V_RHE` (Decision A).
 2. Alias product tokens (`acetate`, `HCOOH`, `C3H7OH`) — canonical is formula-style: `CH3COO`, `HCOO`, `n_C3H7OH` (Decision B).
@@ -424,6 +424,8 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
 6. Positive cathodic currents — IUPAC signed convention: reduction currents are NEGATIVE (ADR-001).
 7. No producer. `attribution.produced_by {group, organization}` names who produced the result: your group for your own work, the authors' group for a paper. The server stamps `uploaded_by`, which only says who deposited the record.
 8. A calculation typed as a measurement. A DFT, molecular-dynamics or microkinetic result, including one taken from a paper, has `system.domain: computational`, `context.environment: in_silico`, a model `sample_form`, `provenance: theoretical` and `computation.method` (Record-Overview, "Measurement or calculation, where it came from, and who produced it").
+9. Numbers from a paper under another source type. Values taken from a publication, its figures or its public data make the record `source_type: literature`; any other paper the record mentions is cited with its `relation` (`reports_this_work` or `reference`).
+10. The code of a calculation in `system.instrument`. The code and its version live only in `computation.method.code` and `code_version`; the computer goes in `system.facility`.
 
 ## Non-electrochemistry records
 

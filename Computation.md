@@ -97,7 +97,9 @@ The fields split into a **universal method substrate** (`computation.method`, §
 
 Declares the core method settings for any simulation — DFT, MD, machine-learning potentials, or simulated spectroscopy of any material. Must minimally specify the method family and (for DFT) the functional, plus the code and version.
 
-**Required on every calculation (enforced 2026-09-27).** A record that is a calculation (`system.domain: computational`, a computational `system.technique`, or `source_type: computation`) declares `computation.method.family` (`COMPUTATION_METHOD_MISSING`). For the families `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD` and `CHE` it also declares `functional_name` (`COMPUTATION_METHOD_INCOMPLETE`); when the source does not state the functional, write `functional_name: "not_reported"`, which every consumer reads as unknown. A calculation reported in a paper copies the method the paper states and keeps `source_type: literature`, with the authors' group in `attribution.produced_by` (Record-Overview).
+**Required on every calculation (enforced 2026-09-27).** A record that is a calculation (`system.domain: computational`, a computational `system.technique`, or `source_type: computation`) declares the method fields listed in the vocabulary, below: `computation.method_requirements` (`family` and `code`, for every calculation) and `computation.method_requirements_by_family` (what a given family adds, such as `functional_name` for the density-functional families). A missing family is `COMPUTATION_METHOD_MISSING`, any other missing field `COMPUTATION_METHOD_INCOMPLETE`. Write `"not_reported"` for a value the source does not state; every consumer reads it as unknown. The requirements are data, so a family gains a requirement through a vocabulary proposal, with no change to the validator. A calculation reported in a paper copies the method the paper states and keeps `source_type: literature`, with the authors' group in `attribution.produced_by` (Record-Overview).
+
+**The code has one home: `computation.method.code` (with `code_version`).** It is free text, not a closed list, so any code is accepted: use its usual name, join chained codes in order with `" + "` (`"VASP + OCEAN"`), and write `"not_reported"` when the source does not say. `system.instrument` describes measurement hardware and stays empty for a calculation; a `system.configuration` key named `code`, `*_code` or `code_version` is rejected too (`CODE_OUTSIDE_METHOD`). The computer a calculation ran on is `system.facility` (`facility_name`, `organization`, `cluster`).
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -198,10 +200,7 @@ As of schema **v1.05**, the Computation block is locked (`additionalProperties: 
 planewave, LCAO, real_space, mixed
 ```
 
-**`computation.method.code`** — Common simulation codes for computation.method.code.
-```
-VASP, Quantum ESPRESSO, JDFTx, CP2K, GPAW, FHI-aims, ABINIT, CASTEP, ORCA, Gaussian, LAMMPS, ASE
-```
+**`computation.method.code`** — Free text, not a closed list: any code is accepted. Use the code's usual name (for example VASP, Quantum ESPRESSO, GPAW, CP2K, ORCA, LAMMPS, COMSOL Multiphysics); a workflow that chains codes joins them in order with ' + '; 'not_reported' when the source does not state it. This is the only place a record states its code (CODE_OUTSIDE_METHOD).
 
 **`computation.method.dispersion`** — Van der Waals dispersion correction.
 ```
@@ -222,6 +221,20 @@ LDA, GGA, meta_GGA, hybrid, double_hybrid, RPA
 ```
 none, collinear, noncollinear, SOC
 ```
+
+**`computation.method_requirements`** — Fields of computation.method that every calculation declares, whatever its method family (COMPUTATION_METHOD_MISSING, COMPUTATION_METHOD_INCOMPLETE). Write 'not_reported' for a value the source does not state; the family is always known.
+```
+family, code
+```
+
+**`computation.method_requirements_by_family`** — Further fields of computation.method that a calculation of the given family declares (COMPUTATION_METHOD_INCOMPLETE); 'not_reported' is accepted. A family missing from this table has only the requirements above. Extend it through a vocabulary proposal.
+| family | also required |
+|---|---|
+| `AIMD` | `functional_name` |
+| `CHE` | `functional_name` |
+| `DFT` | `functional_name` |
+| `DFT_U` | `functional_name` |
+| `hybrid_DFT` | `functional_name` |
 
 **`computation.output_quantity.quantity`** — The thermodynamic quantity reported in descriptors. Records with different output quantities MUST NOT be compared without correction.
 ```

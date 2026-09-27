@@ -31,7 +31,25 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 ### 2.2 Recommended / Optional Fields
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
-*   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`.
+*   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi, relation: "source"}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`. A paper cited only as a `reference` is not the record's source.
+*   **How a cited publication relates to the record (`citation.relation`, enforced 2026-09-27)**. Every publication a record mentions, by a DOI anywhere in the record, is cited by an asset whose `citation` says how it relates:
+
+    | `relation` | Meaning | Then |
+    |---|---|---|
+    | `source` | the record's numbers were taken from this publication, its figures, tables, supplementary information or data repository | the record is `source_type: literature` |
+    | `reports_this_work` | the publication reports the same measurement or calculation, and the numbers come from the producer's own data | any source type |
+    | `reference` | related work: a method paper, the experiment a calculation models, a comparison | any source type |
+
+    A record that is not `source_type: literature` or `database` is rejected when it mentions a publication without this relation (`CITATION_RELATION_UNDECLARED`), and when it shows that its numbers came from a publication (`LITERATURE_SOURCE_UNDECLARED`): a relation `source`, a processing step in `measurement.processing.publication_extraction_steps`, references to the source's figures (`source_figure_ref(s)`), or figure captions and page numbers on an asset. A DOI that identifies the material in `sample.material.identifiers` needs no citation.
+*   **The entry of a database record (`database_entry`, required, `DATABASE_ENTRY_MISSING`)**: a record with `source_type: database` carries an asset with `database_entry {database, entry_id, collection, version}`: `database` names the database, `entry_id` is the database's own identifier for the entry, `collection` the dataset or publication the database files it under, `version` the database release when entries are versioned. The asset `uri` opens the entry, or its collection when the database has no page per entry:
+
+    ```json
+    {"asset_id": "database_entry", "content_role": "raw_data_pointer",
+     "uri": "https://www.catalysis-hub.org/publications/PasumarthiDoubleLayer2023",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "database_entry": {"database": "Catalysis-Hub", "entry_id": "452799",
+                        "collection": "PasumarthiDoubleLayer2023"}}
+    ```
 *   **Literature-asset fields**: Assets ingested from a publication may also carry `citation`, `caption_verbatim`, `caption_highlights`, `figure_label`, `page`, and `paper_conclusions_about_figure` to preserve the bibliographic and figure context of the source. These are generic to *any* literature-sourced record (a spectrum digitized from a paper, a reported synthesis yield), not catalysis-specific.
     *   **`caption_highlights`** (open object) is the structured digitization context for a figure. Recurring sub-keys in the corpus (counts of 678): `panel_scope` (335), `series` (323), `error_bars` (243), `axes`/`x_axis`/`y_axis` (~160), `digitization_rule` (44), `source_panels`, `figure_label`, plus technique-specific caveats (`potential_caveat`, `glyoxal_caveat`, …). Reuse these before inventing a synonym. Use it to record *how* a value was read off a plot (which panel, which trace, whether error bars were captured) so an agent can trust the digitized number.
 
@@ -144,6 +162,11 @@ A computation record points at its inputs, bulk outputs, and reduced results:
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`assets.citation.relation`** — How a cited publication relates to the record. source: the record's numbers were taken from this publication, its figures, tables, supplementary information or data repository (the record is then source_type literature). reports_this_work: the publication reports the same measurement or calculation, and the record's numbers come from the producer's own data. reference: related work, such as a method paper or the experiment a calculation models. Required on every cited publication of a record that is not source_type literature or database (CITATION_RELATION_UNDECLARED).
+```
+source, reports_this_work, reference
+```
 
 **`assets.content_role`** — Role of the external file.
 ```

@@ -172,7 +172,11 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Calculation without `computation.method.family` | **error** (`COMPUTATION_METHOD_MISSING`) |
 | DFT-type method without `functional_name` (`"not_reported"` accepted) | **error** (`COMPUTATION_METHOD_INCOMPLETE`) |
 | Evidence record without `attribution.produced_by` (a group, or a real organization) | **error** (`PRODUCED_BY_MISSING`) |
-| Literature record without a citation asset | **error** (`LITERATURE_CITATION_MISSING`) |
+| Literature record without a citation asset whose relation is `source` | **error** (`LITERATURE_CITATION_MISSING`) |
+| Numbers taken from a publication on a record that is not `literature` | **error** (`LITERATURE_SOURCE_UNDECLARED`) |
+| A publication mentioned (a DOI) without an asset citation stating its `relation` | **error** (`CITATION_RELATION_UNDECLARED`) |
+| Database record without `database_entry {database, entry_id}` | **error** (`DATABASE_ENTRY_MISSING`) |
+| Code of a calculation outside `computation.method.code` | **error** (`CODE_OUTSIDE_METHOD`) |
 | Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)
@@ -193,4 +197,4 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 
 **HTE library membership** — `sample.library` block (`plate_id`, `sample_no`, `position_x_mm`, `position_y_mm`) locates a sample on a composition-spread plate, making plate coordinates queryable instead of buried in asset URIs.
 
-**Computation** — `computation.method.code` + `code_version` (VASP, Quantum ESPRESSO, JDFTx, ...) are now schema fields with a vocabulary list.
+**Computation** — `computation.method.code` + `code_version` are schema fields. Since 2026-09-27 the code is free text (any code is accepted) and its only home.

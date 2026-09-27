@@ -28,7 +28,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
     *   `experimental`: Physical data acquisition.
     *   `computational`: Simulated or theoretical calculation.
 *   **Role**: Used by agents for non-scientific infrastructure routing. Note: `system.domain` (experimental vs computational) is distinct from the record's scientific `record_domain` (characterization/performance/...); do not conflate them.
-*   **Enforced (2026-09-27)**: every evidence record carries `system.domain` (`SYSTEM_DOMAIN_MISSING`), and it agrees with the other fields that say calculation or measurement (`DOMAIN_INCONSISTENT`; the full list is in Record-Overview, "Measurement or calculation, where it came from, and who produced it"). A computational technique (`DFT`, `ab_initio_MD`, `classical_MD`, `kinetic_monte_carlo`, `microkinetic_modeling`, `machine_learning_potential`) makes the record a calculation. A simulated spectrum may name the spectroscopy it simulates (`XAS`) under `system.domain: computational`. A result reported in a paper keeps the domain of the work the paper did.
+*   **Enforced (2026-09-27)**: every evidence record carries `system.domain` (`SYSTEM_DOMAIN_MISSING`), and it agrees with the other fields that say calculation or measurement (`DOMAIN_INCONSISTENT`). Which field values say which is the vocabulary table `system.domain_signals` at the end of this page; a new technique, sample form or environment is classified there, with no change to the validator. A computational technique (`DFT`, `ab_initio_MD`, `classical_MD`, `kinetic_monte_carlo`, `microkinetic_modeling`, `machine_learning_potential`) makes the record a calculation. A simulated spectrum may name the spectroscopy it simulates (`XAS`) under `system.domain: computational`. A result reported in a paper keeps the domain of the work the paper did.
 
 ### 2.2 `system.technique`
 *   **Type**: Enum (Required)
@@ -116,20 +116,18 @@ Describes the physical or organizational location of the system.
 *   **`cluster`**: (String, Optional) Logical compute cluster name (e.g., "Perlmutter").
 
 ### 2.4 `system.instrument`
-Describes the primary platform or engine.
+Describes the hardware that made a measurement. **A calculation has no instrument** (`CODE_OUTSIDE_METHOD`): its code is `computation.method.code` and the computer it ran on is `system.facility` (section 3).
 *   **`instrument_type`**: (String) Controlled vocabulary, validated against `vocabulary.json` (not a JSON-schema enum).
     *   `beamline_endstation`
     *   `diffractometer`
     *   `spectrometer`
     *   `microscope`
-    *   `supercomputer_partition`
-    *   `simulation_engine`
     *   `potentiostat`
     *   `chromatograph`
     *   `mass_spectrometer`
     *   `nmr_spectrometer`
 *   **`instrument_name`**: (String) Local name or ID (e.g., "HiQ", "Station 1", "Titan").
-*   **`vendor_or_project`**: (String, Optional) Manufacturer or Project (e.g., "VASP", "Thermo Fisher").
+*   **`vendor_or_project`**: (String, Optional) Manufacturer (e.g., "Thermo Fisher", "BioLogic").
 
 **Constraint**: Logical subsystems (detectors, monochromators, electrodes) must not be elevated to instrument; they belong in `system.configuration`.
 **Prohibition**: No active settings (e.g., voltage, scan range) in this block.
@@ -200,10 +198,9 @@ For `domain = "computational"`:
 
 *   **System Describes**:
     *   The technique (`system.technique` = "DFT").
-    *   The code identity (`system.instrument.vendor_or_project` = "VASP").
-    *   The specific version (`system.configuration.code_version` = "6.3.0").
-    *   The hardware environment (`system.facility.cluster` = "Perlmutter").
-*   **System Must NOT Describe**:
+    *   The computer (`system.facility` = {`facility_name`: "NERSC", `organization`, `cluster`: "Perlmutter"}).
+*   **System Must NOT Describe** (enforced, `CODE_OUTSIDE_METHOD`):
+    *   The code and its version → `computation.method.code` and `code_version`, their only home. No `system.instrument`, and no `system.configuration` key named `code`, `*_code` or `code_version`.
     *   Physical attributes (Functionals, Pseudopotentials) → **Computation.method**.
     *   Numerical parameters (Cutoffs, K-points) → **Computation.method**.
 
@@ -261,19 +258,16 @@ To maintain semantic clarity, the System block **must not contain**:
   "technique": "DFT",
   "facility": {
     "facility_name": "NERSC",
-    "organization": "LBNL",
+    "organization": "Lawrence Berkeley National Laboratory",
     "cluster": "Perlmutter"
   },
-  "instrument": {
-    "instrument_type": "simulation_engine",
-    "instrument_name": "VASP_Standard",
-    "vendor_or_project": "VASP"
-  },
   "configuration": {
-    "code_version": "6.4.1",
     "compute_architecture": "CPU_Milan",
     "container_image": "vasp:6.4.1-cuda"
   }
+},
+"computation": {
+  "method": {"family": "DFT", "functional_name": "RPBE", "code": "VASP", "code_version": "6.4.1"}
 }
 ```
 
@@ -309,25 +303,70 @@ detector_model, monochromator_crystal, spectrometer_geometry, compute_architectu
 experimental, computational
 ```
 
-**`system.instrument.instrument_type`** — Primary platform type.
+**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation.
+| field = value | says |
+|---|---|
+| `context.environment=ex_situ` | `measurement` |
+| `context.environment=in_silico` | `calculation` |
+| `context.environment=in_situ` | `measurement` |
+| `context.environment=operando` | `measurement` |
+| `record_domain=simulation` | `calculation` |
+| `sample.material.provenance=commercial` | `measurement` |
+| `sample.material.provenance=fabricated` | `measurement` |
+| `sample.material.provenance=natural` | `measurement` |
+| `sample.material.provenance=synthesized` | `measurement` |
+| `sample.material.provenance=theoretical` | `calculation` |
+| `sample.sample_form=cluster_model` | `calculation` |
+| `sample.sample_form=continuum_model` | `calculation` |
+| `sample.sample_form=film` | `measurement` |
+| `sample.sample_form=fluids` | `measurement` |
+| `sample.sample_form=gas` | `measurement` |
+| `sample.sample_form=liquid` | `measurement` |
+| `sample.sample_form=membrane_electrode_assembly` | `measurement` |
+| `sample.sample_form=molecule_model` | `calculation` |
+| `sample.sample_form=monolith` | `measurement` |
+| `sample.sample_form=nanoparticle` | `measurement` |
+| `sample.sample_form=pellet` | `measurement` |
+| `sample.sample_form=powder` | `measurement` |
+| `sample.sample_form=single_crystal` | `measurement` |
+| `sample.sample_form=slab_model` | `calculation` |
+| `sample.sample_form=unit_cell` | `calculation` |
+| `source_type=computation` | `calculation` |
+| `system.domain=computational` | `calculation` |
+| `system.domain=experimental` | `measurement` |
+| `system.technique=DFT` | `calculation` |
+| `system.technique=ab_initio_MD` | `calculation` |
+| `system.technique=classical_MD` | `calculation` |
+| `system.technique=kinetic_monte_carlo` | `calculation` |
+| `system.technique=machine_learning_potential` | `calculation` |
+| `system.technique=microkinetic_modeling` | `calculation` |
+
+**`system.instrument.instrument_type`** — Kind of measurement hardware. A calculation has no instrument: its code is computation.method.code and its computer system.facility (CODE_OUTSIDE_METHOD).
 ```
-beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_partition, simulation_engine, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer
+beamline_endstation, diffractometer, spectrometer, microscope, potentiostat, chromatograph, mass_spectrometer, nmr_spectrometer
 ```
 
 **`system.organization_aliases`** — Deprecated or abbreviated organization spellings mapped to their canonical name in system.organizations. Same accept-and-teach pattern as unit aliases: a record using an alias is ACCEPTED and the validator says which canonical form to prefer. Built from the strings actually present in the repository.
 | rejected alias | canonical |
 |---|---|
+| `ALS` | `Lawrence Berkeley National Laboratory` |
 | `ANL` | `Argonne National Laboratory` |
 | `APS` | `Argonne National Laboratory` |
+| `Advanced Light Source` | `Lawrence Berkeley National Laboratory` |
 | `Advanced Photon Source, Argonne National Laboratory` | `Argonne National Laboratory` |
 | `Berkeley Lab` | `Lawrence Berkeley National Laboratory` |
 | `Caltech` | `California Institute of Technology` |
 | `ESRF` | `European Synchrotron Radiation Facility` |
+| `HFIR` | `Oak Ridge National Laboratory` |
 | `LBL` | `Lawrence Berkeley National Laboratory` |
 | `LBNL` | `Lawrence Berkeley National Laboratory` |
 | `Lawrence Berkeley National Laboratory / UC Berkeley` | `Lawrence Berkeley National Laboratory` |
 | `NERSC` | `National Energy Research Scientific Computing Center` |
+| `ORNL` | `Oak Ridge National Laboratory` |
+| `Oak Ridge National Lab` | `Oak Ridge National Laboratory` |
 | `SLAC` | `SLAC National Accelerator Laboratory` |
+| `SNS` | `Oak Ridge National Laboratory` |
+| `Spallation Neutron Source` | `Oak Ridge National Laboratory` |
 | `TU Eindhoven` | `Eindhoven University of Technology` |
 | `TU/e` | `Eindhoven University of Technology` |
 | `UC Berkeley` | `University of California, Berkeley` |
@@ -341,7 +380,7 @@ not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literat
 
 **`system.organizations`** — Canonical research organizations, identified by ROR (Research Organization Registry, ror.org) — the same registry funders and publishers use. An organization string is only usable for reasoning if two records naming the same institution produce the same key: the discovery engine treats results from one organization as sharing method culture and systematic practice, so 'SLAC' and 'SLAC National Accelerator Laboratory' scoring as two different labs silently inflates how independent the evidence looks. Every ROR id below was resolved against the live registry, not recalled. Add entries by looking the institution up at ror.org; do not invent an id.
 ```
-SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility
+SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility, Oak Ridge National Laboratory
 ```
 
 **`system.technique`** — Primary technique or computational method used to produce this record.

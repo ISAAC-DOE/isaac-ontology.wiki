@@ -87,6 +87,7 @@ classDiagram
     +array paper_conclusions_about_figure
     +string figure_label
     +number/string page
+    +object database_entry
     }
     Record *-- Assets
 

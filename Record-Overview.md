@@ -52,16 +52,18 @@ The combinations a reader must be able to tell apart:
 |---|---|---|---|---|
 | a measurement you made | `experimental` | `laboratory`, `facility` or `industrial` | your group | |
 | another lab's measurement you curate | `experimental` | where it was made | that lab | |
-| a measurement reported in a paper | `experimental` | `literature` | the authors' group | a citation asset with the DOI |
+| a measurement reported in a paper | `experimental` | `literature` | the authors' group | a citation asset with the DOI, `relation: source` |
 | a calculation you ran | `computational` | `computation` | your group | `computation.method` |
-| a calculation reported in a paper | `computational` | `literature` | the authors' group | `computation.method` as the paper states it; a citation asset |
-| a database entry | what the entry is | `database` | the group that produced the entry | the entry in `assets` |
+| a calculation reported in a paper | `computational` | `literature` | the authors' group | `computation.method` as the paper states it; a citation asset, `relation: source` |
+| a database entry | what the entry is | `database` | the group that produced the entry | an asset with `database_entry {database, entry_id}` |
+
+A record that cites a paper without having taken its numbers from it (the experiment a calculation models, a method paper, the paper that reports the producer's own data) says so with the citation's `relation` (Assets). Numbers taken from a paper, its figures, tables, supplementary information or data repository make the record `literature`, whatever else it is, and the validator rejects a record that shows such an origin under another source type (`LITERATURE_SOURCE_UNDECLARED`, `CITATION_RELATION_UNDECLARED`).
 
 `uploaded_by` is stamped by the server and records who deposited the record; it cannot say who produced the result. A calculation reported in a paper is still a calculation: it keeps `source_type: literature` and carries every calculation field.
 
 **The fields that say "calculation" agree with each other.** A calculation has `system.domain: computational`, `context.environment: in_silico`, a model `sample.sample_form` (`slab_model`, `cluster_model`, `unit_cell`, `molecule_model`, `continuum_model`), `sample.material.provenance: theoretical` and a declared `computation.method`. A computational `system.technique` (`DFT`, `ab_initio_MD`, `classical_MD`, `kinetic_monte_carlo`, `microkinetic_modeling`, `machine_learning_potential`), `source_type: computation` and `record_domain: simulation` also say calculation. A measurement has `system.domain: experimental`, a physical sample form and a physical environment. A record whose fields point both ways is rejected, and the message names every field on each side (`DOMAIN_INCONSISTENT`).
 
-Enforced at upload: `SYSTEM_DOMAIN_MISSING`, `DOMAIN_INCONSISTENT`, `COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`, `PRODUCED_BY_MISSING`, `LITERATURE_CITATION_MISSING`. Intent records describe work that has not happened yet and are exempt.
+Enforced at upload: `SYSTEM_DOMAIN_MISSING`, `DOMAIN_INCONSISTENT`, `COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`, `PRODUCED_BY_MISSING`, `LITERATURE_CITATION_MISSING`, `LITERATURE_SOURCE_UNDECLARED`, `CITATION_RELATION_UNDECLARED`, `DATABASE_ENTRY_MISSING`. Intent records describe work that has not happened yet and are exempt. `CODE_OUTSIDE_METHOD` applies to every record type.
 
 ## 3. Core Entities
 
