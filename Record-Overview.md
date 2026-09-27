@@ -36,6 +36,33 @@ Answers: *Where did this knowledge originate?*
 
 **Design Rationale**: Decoupling *Source* from *Domain* ensures that a "Performance" record has a consistent schema regardless of whether it was measured yesterday or extracted from a 1980s paper. Literature is treated as a valid *Source* of data, not a separate schema.
 
+### Measurement or calculation, where it came from, and who produced it (enforced 2026-09-27)
+
+Three fields answer three separate questions, and every evidence record answers all three:
+
+| Question | Field | Values |
+|---|---|---|
+| Was the result measured or computed? | `system.domain` | `experimental`, `computational` |
+| Where does the record take it from? | `source_type` | your own `laboratory`, `facility`, `computation` or `industrial` work; `literature`; a `database` |
+| Who produced it? | `attribution.produced_by` | `{group, organization, people}` |
+
+The combinations a reader must be able to tell apart:
+
+| The result is | `system.domain` | `source_type` | `produced_by` | Also required |
+|---|---|---|---|---|
+| a measurement you made | `experimental` | `laboratory`, `facility` or `industrial` | your group | |
+| another lab's measurement you curate | `experimental` | where it was made | that lab | |
+| a measurement reported in a paper | `experimental` | `literature` | the authors' group | a citation asset with the DOI |
+| a calculation you ran | `computational` | `computation` | your group | `computation.method` |
+| a calculation reported in a paper | `computational` | `literature` | the authors' group | `computation.method` as the paper states it; a citation asset |
+| a database entry | what the entry is | `database` | the group that produced the entry | the entry in `assets` |
+
+`uploaded_by` is stamped by the server and records who deposited the record; it cannot say who produced the result. A calculation reported in a paper is still a calculation: it keeps `source_type: literature` and carries every calculation field.
+
+**The fields that say "calculation" agree with each other.** A calculation has `system.domain: computational`, `context.environment: in_silico`, a model `sample.sample_form` (`slab_model`, `cluster_model`, `unit_cell`, `molecule_model`, `continuum_model`), `sample.material.provenance: theoretical` and a declared `computation.method`. A computational `system.technique` (`DFT`, `ab_initio_MD`, `classical_MD`, `kinetic_monte_carlo`, `microkinetic_modeling`, `machine_learning_potential`), `source_type: computation` and `record_domain: simulation` also say calculation. A measurement has `system.domain: experimental`, a physical sample form and a physical environment. A record whose fields point both ways is rejected, and the message names every field on each side (`DOMAIN_INCONSISTENT`).
+
+Enforced at upload: `SYSTEM_DOMAIN_MISSING`, `DOMAIN_INCONSISTENT`, `COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`, `PRODUCED_BY_MISSING`, `LITERATURE_CITATION_MISSING`. Intent records describe work that has not happened yet and are exempt.
+
 ## 3. Core Entities
 
 Every record must describe *what* is being studied and *how*:
@@ -58,8 +85,8 @@ Multiple blocks may coexist. For example, a literature-derived record contains a
 ### `attribution` — who deposited, and who produced
 
 *   **`uploaded_by`**: (String) Who deposited the record into ISAAC.
-*   **`produced_by`**: (Object) Who **produced** the result — a measurement, a calculation or a
-    curation pass alike.
+*   **`produced_by`**: (Object, **required on evidence records**, `PRODUCED_BY_MISSING`) Who **produced** the result — a measurement, a calculation or a
+    curation pass alike. It needs a `group`, or an `organization` that names a real institution (the placeholders in `system.organization_placeholders`, such as `not_specified_in_source`, name none).
     *   **`group`**, **`organization`**, **`people`** (Array), **`contact`**.
     *   *Constraint*: `organization` should use a canonical name from
         `system.organizations` in the [[Controlled-Vocabulary]], each of which carries its

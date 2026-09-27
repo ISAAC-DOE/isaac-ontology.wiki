@@ -167,6 +167,12 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | `mea_cell` or `zero_gap_cell` without the membrane or the active area | **error** (`FULL_CELL_DESCRIPTION_INCOMPLETE`) |
 | Half-cell potential on an `mea_cell` or `zero_gap_cell` without a reference electrode | **error** (`HALF_CELL_POTENTIAL_IN_FULL_CELL`) |
 | `cell_type: three_electrode` | warning (`DEPRECATED_CELL_TYPE`) |
+| Evidence record without `system.domain` | **error** (`SYSTEM_DOMAIN_MISSING`) |
+| Fields that say calculation and fields that say measurement disagree | **error** (`DOMAIN_INCONSISTENT`) |
+| Calculation without `computation.method.family` | **error** (`COMPUTATION_METHOD_MISSING`) |
+| DFT-type method without `functional_name` (`"not_reported"` accepted) | **error** (`COMPUTATION_METHOD_INCOMPLETE`) |
+| Evidence record without `attribution.produced_by` (a group, or a real organization) | **error** (`PRODUCED_BY_MISSING`) |
+| Literature record without a citation asset | **error** (`LITERATURE_CITATION_MISSING`) |
 | Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)

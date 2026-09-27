@@ -37,9 +37,8 @@ The intrinsic chemical identity of the substance.
 Defines the physical or logical manifestation of the specimen.
 
 *   **Type**: Enum (**Mandatory** for all records).
-*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model`, `cluster_model`, `unit_cell`.
-*   **Consistency Rule**: `sample.sample_form` must be logically compatible with `system.domain`. Incompatible combinations (e.g., `slab_model` with `system.domain = experimental`) are invalid.
-*   **Constraint**: If `system.domain = computational`, `sample_form` must be one of `slab_model`, `cluster_model`, or `unit_cell`.
+*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model`, `cluster_model`, `unit_cell` (any periodic simulation cell, including a molecular-dynamics box), `molecule_model` (a molecular complex, as in homogeneous catalysis), `continuum_model` (a microkinetic or continuum model with no atomistic structure).
+*   **Consistency Rule (enforced, `DOMAIN_INCONSISTENT`)**: a calculation uses a computational form and a measurement a physical one. `slab_model` with `system.domain: experimental`, or `film` on a DFT record, is rejected. The same holds for `provenance`: `theoretical` is the provenance of a model, and `commercial`, `synthesized`, `fabricated` and `natural` are provenances of a physical material. A calculation reported in a paper uses the model form and `theoretical`.
 
 ### 2.3 `sample.electrode_type` (Optional, electrochemistry layer)
 Defines the electrode or substrate configuration when the sample is part of an electrochemical device. For a general ex-situ spectrum (XRD/XPS/XAS of an arbitrary material) this field is simply absent.
@@ -181,9 +180,9 @@ doi, inchi, cas, materials_project, internal, ase_db
 commercial, synthesized, fabricated, theoretical, literature, natural
 ```
 
-**`sample.sample_form`** — Physical realization of the sample.
+**`sample.sample_form`** — Physical realization of the sample. A calculation uses a model form: slab_model, cluster_model, unit_cell (any periodic simulation cell, including a molecular-dynamics box), molecule_model (a molecular complex, as in homogeneous catalysis) or continuum_model (a microkinetic or continuum model with no atomistic structure). A measurement uses a physical form. The two sets never mix (DOMAIN_INCONSISTENT).
 ```
-powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids
+powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids, molecule_model, continuum_model
 ```
 
 <!-- END GENERATED:vocab -->

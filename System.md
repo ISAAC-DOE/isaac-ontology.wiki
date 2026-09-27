@@ -28,6 +28,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
     *   `experimental`: Physical data acquisition.
     *   `computational`: Simulated or theoretical calculation.
 *   **Role**: Used by agents for non-scientific infrastructure routing. Note: `system.domain` (experimental vs computational) is distinct from the record's scientific `record_domain` (characterization/performance/...); do not conflate them.
+*   **Enforced (2026-09-27)**: every evidence record carries `system.domain` (`SYSTEM_DOMAIN_MISSING`), and it agrees with the other fields that say calculation or measurement (`DOMAIN_INCONSISTENT`; the full list is in Record-Overview, "Measurement or calculation, where it came from, and who produced it"). A computational technique (`DFT`, `ab_initio_MD`, `classical_MD`, `kinetic_monte_carlo`, `microkinetic_modeling`, `machine_learning_potential`) makes the record a calculation. A simulated spectrum may name the spectroscopy it simulates (`XAS`) under `system.domain: computational`. A result reported in a paper keeps the domain of the work the paper did.
 
 ### 2.2 `system.technique`
 *   **Type**: Enum (Required)
@@ -335,7 +336,7 @@ beamline_endstation, diffractometer, spectrometer, microscope, supercomputer_par
 
 **`system.organization_placeholders`** — Strings that appear in the organization slot but name NO institution. These must never be treated as an organization key: two records both saying 'not_specified_in_source' are not thereby the same lab, and scoring them as one would invent a correlation the records do not assert. The discovery engine treats these as ABSENT provenance, which leaves the evidence independent rather than correlated.
 ```
-not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literature, N/A, na
+not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literature, N/A, na, not_reported
 ```
 
 **`system.organizations`** — Canonical research organizations, identified by ROR (Research Organization Registry, ror.org) — the same registry funders and publishers use. An organization string is only usable for reasoning if two records naming the same institution produce the same key: the discovery engine treats results from one organization as sharing method culture and systematic practice, so 'SLAC' and 'SLAC National Accelerator Laboratory' scoring as two different labs silently inflates how independent the evidence looks. Every ROR id below was resolved against the live registry, not recalled. Add entries by looking the institution up at ror.org; do not invent an id.

@@ -97,6 +97,8 @@ The fields split into a **universal method substrate** (`computation.method`, §
 
 Declares the core method settings for any simulation — DFT, MD, machine-learning potentials, or simulated spectroscopy of any material. Must minimally specify the method family and (for DFT) the functional, plus the code and version.
 
+**Required on every calculation (enforced 2026-09-27).** A record that is a calculation (`system.domain: computational`, a computational `system.technique`, or `source_type: computation`) declares `computation.method.family` (`COMPUTATION_METHOD_MISSING`). For the families `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD` and `CHE` it also declares `functional_name` (`COMPUTATION_METHOD_INCOMPLETE`); when the source does not state the functional, write `functional_name: "not_reported"`, which every consumer reads as unknown. A calculation reported in a paper copies the method the paper states and keeps `source_type: literature`, with the authors' group in `attribution.produced_by` (Record-Overview).
+
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `family` | enum | `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD`, `classical_MD`, `CHE`, `microkinetic`, `machine_learning`, `semi_empirical` |

@@ -381,7 +381,28 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
     ]
    }
   ]
- }
+ },
+ "attribution": {
+  "contributors": [
+   {
+    "name": "Example PI",
+    "role": "data_owner",
+    "affiliation": "LBNL"
+   },
+   {
+    "name": "Example Curator",
+    "role": "curated_record"
+   }
+  ],
+  "produced_by": {
+   "group": "Example PI group",
+   "organization": "Lawrence Berkeley National Laboratory"
+  }
+ },
+ "tags": [
+  "lbnl-cu-au",
+  "co2rr-flowcell"
+ ]
 }
 ```
 
@@ -390,8 +411,10 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
 - **Temperature**: `context.temperature_K` is REQUIRED whenever context is present. If the paper does not state it, use ambient `298.15` and add `"[temperature nominal ambient — not reported in source]"` to a notes field. For vacuum DFT use `0` (electronic structure) or `298.15` when free-energy corrections are applied.
 - **Acquisition dates**: only `created_utc` is required; omit `acquired_*` rather than inventing placeholders (placeholders are rejected).
 - **Instrument unknown** (literature): omit `instrument_name` rather than writing "unknown" — `system.domain` + `technique` suffice.
+- **Potential** (a run at fixed current whose source reports only the current): `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` with the complete cell description. Never a potential the source states for a model or another experiment (Context, "When the source reports only the current").
+- **Functional** (a calculation from a paper that does not name it): `computation.method.functional_name: "not_reported"`.
 
-## The 6 mistakes that reject most first records
+## The 8 mistakes that reject most first records
 
 1. Alias units (`mA_cm-2`, `V_vs_RHE`) — canonical is slash-form: `mA/cm2`, `V_RHE` (Decision A).
 2. Alias product tokens (`acetate`, `HCOOH`, `C3H7OH`) — canonical is formula-style: `CH3COO`, `HCOO`, `n_C3H7OH` (Decision B).
@@ -399,6 +422,8 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
 4. `generated_utc`/`generated_by`/`label` on individual descriptors — they belong at the `outputs[]` level.
 5. Inventing fields in locked blocks — instrument/station specifics go in `system.configuration` (the open namespace).
 6. Positive cathodic currents — IUPAC signed convention: reduction currents are NEGATIVE (ADR-001).
+7. No producer. `attribution.produced_by {group, organization}` names who produced the result: your group for your own work, the authors' group for a paper. The server stamps `uploaded_by`, which only says who deposited the record.
+8. A calculation typed as a measurement. A DFT, molecular-dynamics or microkinetic result, including one taken from a paper, has `system.domain: computational`, `context.environment: in_silico`, a model `sample_form`, `provenance: theoretical` and `computation.method` (Record-Overview, "Measurement or calculation, where it came from, and who produced it").
 
 ## Non-electrochemistry records
 

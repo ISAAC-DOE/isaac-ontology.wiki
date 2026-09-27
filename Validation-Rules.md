@@ -81,6 +81,16 @@ A `characterization` record — the canonical general-spectrum case (XRD/XPS/XAS
 
 See Context, "The Potential Contract" and "Full-cell electrolyzers".
 
+### What a record is, where it came from, and who produced it
+
+- Every evidence record says whether it is a measurement or a calculation in `system.domain` (`SYSTEM_DOMAIN_MISSING`).
+- The fields that say calculation (`system.domain: computational`, a computational `system.technique`, `source_type: computation`, `context.environment: in_silico`, a model `sample_form`, `provenance: theoretical`, `record_domain: simulation`) and the fields that say measurement never mix (`DOMAIN_INCONSISTENT`). A calculation reported in a paper is still a calculation.
+- A calculation declares `computation.method.family`, and the functional for DFT-type families, `"not_reported"` when the source omits it (`COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`).
+- Every evidence record names who produced the result in `attribution.produced_by` (`PRODUCED_BY_MISSING`); `uploaded_by` only records who deposited it.
+- A literature record carries its source as a citation asset (`LITERATURE_CITATION_MISSING`).
+
+See Record-Overview, "Measurement or calculation, where it came from, and who produced it".
+
 ### Descriptor object schema
 
 Each descriptor must have:
@@ -130,28 +140,32 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `AT_READOUT_WITHOUT_SWEEP` | error | A read-out key (at.current_density_mA_cm2, at.current_density_ECSA_mA_cm2, at.potential_V_RHE) is used on a record that is not a sweep. Read-out keys locate a value on a potentiodynamic sweep; a record held at one potential or current states it in context.electrochemistry. |
 | `CELL_TYPE_MISSING` | error | An electrochemical performance record does not name its cell body in context.electrochemistry.cell_type. Performance is a property of a catalyst in a cell. |
 | `CLASS_UNIT_MISMATCH` | error | A numeric descriptor of a canonical class is not in that class's canonical unit (descriptors.class_units). Convert the value; do not relabel the unit. |
+| `COMPUTATION_METHOD_INCOMPLETE` | error | computation.method.family is DFT, DFT_U, hybrid_DFT, AIMD or CHE and functional_name is missing. An energy or a barrier is comparable only next to its functional. Write 'not_reported' when the source does not state it. |
+| `COMPUTATION_METHOD_MISSING` | error | A calculation (system.domain computational, a computational technique, or source_type computation) has no computation.method.family. Declare the family, the functional, the code and the settings the source states; for a calculation taken from a paper, copy the method the paper states. |
 | `CONDITION_IN_DESCRIPTOR_NAME` | error | A descriptor name contains an operating condition (a current density, potential, temperature, time or an _at_ point). Conditions go in the descriptor's `at` or in context; the name is the quantity class, e.g. overpotential with at.current_density_mA_cm2 = 10. |
 | `DESCRIPTOR_CLASS_ALIAS` | error | A descriptor uses a deprecated spelling listed in descriptors.class_aliases; the message names the canonical class. |
 | `DESCRIPTOR_CLASS_NOT_LOWERCASE` | error | The class part of a descriptor name (before the first dot) is not lowercase. Element, species or layer labels are qualifiers after the dot: layer_thickness.Cu, oxidation_state.Cu. |
+| `DOMAIN_INCONSISTENT` | error | The fields that say calculation (system.domain computational, a computational system.technique, source_type computation, environment in_silico, a model sample_form, provenance theoretical, record_domain simulation) and the fields that say measurement disagree. The message names every field on each side. A calculation reported in a paper is still a calculation. |
 | `DUPLICATE_DESCRIPTOR_NAME` | error | The same descriptor name appears twice in one output block. One name, one value per block: a second value is a different condition (state it in `at`) or a different record. |
 | `FEED_UNDECLARED` | error | A gde_cell, mea_cell or zero_gap_cell record does not declare context.transport.feed {phase, composition, ...}. What the cell is fed decides the reaction environment. |
 | `FULL_CELL_DESCRIPTION_INCOMPLETE` | error | An mea_cell or zero_gap_cell record lacks the membrane or the active area. A two-electrode device is described by its catalysts and loadings on each side, the membrane, the active area, the feed and the temperature. |
 | `GALVANOSTATIC_NO_POTENTIAL` | error | A galvanostatic performance record says nothing about its potential. Add the measured potential (steady_state_potential in V_RHE, or the series), or state openly that the source reports only the current: rhe_basis not_reported for a half cell, not_applicable for a two-electrode device (with cell_voltage in V_cell when given). |
 | `HALF_CELL_POTENTIAL_IN_FULL_CELL` | error | An mea_cell or zero_gap_cell record carries a half-cell potential without a reference electrode. A two-electrode device reports cell_voltage (V_cell) and potential_vs_RHE rhe_basis not_applicable, unless a reference electrode was integrated and is declared. |
+| `LITERATURE_CITATION_MISSING` | error | A literature record carries no source: no asset with citation.doi, citation title and year, or a doi.org uri. |
 | `MISSING_REACTION` | error | A performance record does not state its reaction in context.reaction {name, drive, catalysis}. The message spells out the move for records that still use the deprecated context.electrochemistry.reaction. |
 | `POTENTIAL_FROM_OTHER_CONTEXT` | error | A potential on an experimental record comes from another context: its definition says it was stated for a DFT model or a simulation. Only the potential measured in this experiment, or reported for it by the source, goes on the axis. If the source reports only the current, declare potential_vs_RHE {value_V: null, rhe_basis: not_reported} and describe the cell. |
 | `PREFIX_IN_DESCRIPTOR_NAME` | error | A descriptor name begins with a reaction, technique or method token (orr_, oer_, dft_, xanes., ...; descriptors.name_prefix_tokens). The reaction lives in context, the technique in system.technique, experimental vs computational in system.domain; the name carries only the quantity. |
+| `PRODUCED_BY_MISSING` | error | An evidence record does not name who produced the result in attribution.produced_by (a group, or an organization that is not a placeholder). The server-stamped uploaded_by says who deposited the record, not who measured or computed it; source_type and produced_by together distinguish a published calculation, the uploader's own calculation and someone else's measurement. |
 | `REACTION_DRIVE_INCONSISTENT` | error | context.reaction.drive contradicts the record: an electrochemical drive without a context.electrochemistry block, or an electrochemical control_mode with a non-electrochemical drive. |
 | `REACTION_MISMATCH` | error | context.reaction.name and the deprecated context.electrochemistry.reaction disagree. A record has one reaction. |
 | `REASONING_IN_RECORD` | error | A curator-written field (sample name or notes, QC notes or evidence, a descriptor definition, context notes) contains a hypothesis label, a verdict, benchmark machinery, a case or item identifier, or the purpose the record serves. A record is knowledge; reasoning about it belongs to whatever uses it, outside the repository. Quotes of a source stored in assets are not scanned. |
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
+| `SYSTEM_DOMAIN_MISSING` | error | An evidence record does not say whether it is a measurement or a calculation (system.domain experimental | computational). A result reported in a paper keeps the domain of the work the paper did. |
 | `TAG_ENCODES_USE` | error | A tag names how the record is used (a benchmark case or item, a hypothesis) rather than what the data is. Tags group data: a dataset, a campaign, a material system, a facility, a publication. |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
 | `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |
 | `COMPONENT_SET_EXCEEDS_TOTAL` | warning | Leaf members of a component family (a product distribution, selectivity slate, phase or composition breakdown) sum to more than 110% of the expected total in one output block. Aggregate descriptors are excluded from the sum by design. Unlike under-closure this has no benign reading — check for percent encoding or a component counted twice. |
 | `COMPONENT_SET_INCOMPLETE_UNDECLARED` | warning | Leaf members sum to less than 90% of the expected total and the block does not say why. Usually fine — minor and hard-to-detect species routinely go unquantified — but an undeclared gap is indistinguishable from a measurement that failed to balance. Declare descriptors.outputs[].completeness and this goes silent. Raised as info when less than 20% is missing and as a warning above that. |
-| `COMPUTATION_METHOD_INCOMPLETE` | warning | computation.method is missing family or functional_name — the comparability keys for a computed energy/barrier. |
-| `COMPUTATION_METHOD_MISSING` | warning | A computation record (source_type=computation / domain=simulation) has no computation.method block; declare family + functional_name (PBE/RPBE/BEEF-vdW/...) + code so the result is comparable across functionals. |
 | `DEPRECATED_CELL_TYPE` | warning | cell_type three_electrode names the wiring, not the cell body. Name the body (beaker_cell, h_cell, flow_cell, ...) and put the electrode configuration in system.configuration. |
 | `FE_ROLE_VIOLATION` | warning | A faradaic_efficiency series channel claims role=measured_response; FE is a derived claim (role must be derived_signal). |
 | `FE_SERIES_DUPLICATE` | warning | A single-point series channel duplicates an FE descriptor of the same name. |
