@@ -11,6 +11,7 @@ GET /records?reaction=OER&full=true            # full records, page capped at 50
 ```
 
 - Supported params: `limit`, `offset`, `record_type`, `record_domain`, `reaction`, `material_contains`, `created_after`, `created_before`, `full`.
+- `reaction` matches `context.reaction.name` (the one home of the reaction), and also the deprecated `context.electrochemistry.reaction` on records that still carry it.
 - Unknown params are rejected with HTTP 400 (no silent pass-through). These filters are domain-agnostic: `material_contains`, `created_after`, `record_domain`, `record_type`, and `reaction` apply to characterization/spectroscopy records (e.g. an XAS or XRD scan with no electrochemistry block) just as well as to electrochemical ones.
 - The `X-Total-Count` response header carries the total matching count for pagination.
 
@@ -25,7 +26,7 @@ POST /records/batch        {"record_ids": ["01ABC...", ...]}     # max 200
 ```
 POST /records/query        {"sql": "SELECT data->'sample'->'material'->>'name' AS material,
                                             COUNT(*) FROM records
-                                     WHERE data->'context'->'electrochemistry'->>'reaction' = 'CO2RR'
+                                     WHERE COALESCE(data->'context'->'reaction'->>'name', data->'context'->'electrochemistry'->>'reaction') = 'CO2RR'
                                      GROUP BY 1 ORDER BY 2 DESC", "max_rows": 100}
 ```
 
@@ -51,7 +52,7 @@ GET /quality/summary                # DB-wide counts by warning code (curation d
 ```sql
 SELECT record_id, data->'sample'->'material'->>'name' AS material
 FROM records
-WHERE data->'context'->'electrochemistry'->>'reaction' = 'CO2RR'
+WHERE COALESCE(data->'context'->'reaction'->>'name', data->'context'->'electrochemistry'->>'reaction') = 'CO2RR'
   AND (data->'context'->'electrochemistry'->'potential_vs_RHE'->>'value_V')::float BETWEEN -1.15 AND -1.05
 ```
 Note: query `potential_vs_RHE.value_V`, NOT `potential_setpoint_V` — galvanostatic records have no setpoint. Filter trust with `->>'rhe_basis' IN ('measured_direct','derived_calibrated')` for meta-analyses.
@@ -77,7 +78,7 @@ ORDER BY material
 ```
 This filters on `system.technique` and a `descriptors.spectroscopy` name, with no electrochemistry block in play — proving a bare XPS/XAS/XRD record of an arbitrary sample is first-class and fully queryable through the same GIN-indexed `data` column.
 
-**Count records per reaction:** `SELECT data->'context'->'electrochemistry'->>'reaction' AS rx, COUNT(*) FROM records GROUP BY 1 ORDER BY 2 DESC`
+**Count records per reaction:** `SELECT COALESCE(data->'context'->'reaction'->>'name', data->'context'->'electrochemistry'->>'reaction') AS rx, COUNT(*) FROM records GROUP BY 1 ORDER BY 2 DESC`
 
 **All records of one physical sample:** `SELECT record_id FROM records WHERE data->'sample'->>'sample_id' = '<your_sample_id>'`
 

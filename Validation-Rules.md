@@ -28,6 +28,10 @@ The validator rejects descriptor names matching any of these patterns:
 | `current_fraction.*` | Mechanism-attribution derivative | Compute from the canonical partial currents |
 | `*.partial_sum_*` | Derived sum | Store the individual product FEs; sum at query time |
 
+### Every performance record states its reaction
+
+`context.reaction {name, drive, catalysis}` is required on performance records (`MISSING_REACTION`), for any chemistry: electrocatalysis, thermal, photo-, homogeneous or enzymatic catalysis. An electrochemical drive needs the `context.electrochemistry` block, and an electrochemical control mode needs an electrochemical drive (`REACTION_DRIVE_INCONSISTENT`). The old `context.electrochemistry.reaction` is deprecated: stored records keep validating on it with a warning, and when both are present they must agree (`REACTION_MISMATCH`). See Context, section 3.1b.
+
 ### Descriptor names carry only the quantity
 
 A descriptor name is a lowercase class plus optional dot-qualifiers. The validator rejects a name that begins with a reaction, technique or method token (`PREFIX_IN_DESCRIPTOR_NAME`: `orr_half_wave_potential`, `xanes.edge_position`, `dft_o2_adsorption_energy`), contains a condition (`CONDITION_IN_DESCRIPTOR_NAME`: `overpotential_at_10mA_cm2`, `mass_activity_0p9V`, `coke_content_600c`), has an uppercase class (`DESCRIPTOR_CLASS_NOT_LOWERCASE`: `Cu_thickness`), uses a deprecated spelling (`DESCRIPTOR_CLASS_ALIAS`), repeats a name within one output block (`DUPLICATE_DESCRIPTOR_NAME`), or reports a canonical class in a unit other than its canonical unit (`CLASS_UNIT_MISMATCH`). Each rejection names the fix. The rules, the forbidden tokens and the class-to-unit table are on the Descriptors page, section 8.
@@ -115,7 +119,10 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `DESCRIPTOR_CLASS_ALIAS` | error | A descriptor uses a deprecated spelling listed in descriptors.class_aliases; the message names the canonical class. |
 | `DESCRIPTOR_CLASS_NOT_LOWERCASE` | error | The class part of a descriptor name (before the first dot) is not lowercase. Element, species or layer labels are qualifiers after the dot: layer_thickness.Cu, oxidation_state.Cu. |
 | `DUPLICATE_DESCRIPTOR_NAME` | error | The same descriptor name appears twice in one output block. One name, one value per block: a second value is a different condition (state it in `at`) or a different record. |
+| `MISSING_REACTION` | error | A performance record does not state its reaction in context.reaction {name, drive, catalysis}. The message spells out the move for records that still use the deprecated context.electrochemistry.reaction. |
 | `PREFIX_IN_DESCRIPTOR_NAME` | error | A descriptor name begins with a reaction, technique or method token (orr_, oer_, dft_, xanes., ...; descriptors.name_prefix_tokens). The reaction lives in context, the technique in system.technique, experimental vs computational in system.domain; the name carries only the quantity. |
+| `REACTION_DRIVE_INCONSISTENT` | error | context.reaction.drive contradicts the record: an electrochemical drive without a context.electrochemistry block, or an electrochemical control_mode with a non-electrochemical drive. |
+| `REACTION_MISMATCH` | error | context.reaction.name and the deprecated context.electrochemistry.reaction disagree. A record has one reaction. |
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
 | `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |
@@ -135,6 +142,7 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
 | `NO_LINKS` | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `QC_COMPROMISED_NO_EVIDENCE` | warning | qc.status='compromised' without a concrete evidence sentence. |
+| `REACTION_FIELD_DEPRECATED` | warning | The record still carries context.electrochemistry.reaction. The reaction lives in context.reaction; move it there and remove the old field. |
 | `SIGMA_ZERO_PLACEHOLDER` | warning | uncertainty.sigma=0.0 with no uncertainty.basis. To a machine this asserts the value is EXACT, and downstream scoring that divides by a noise scale will treat it as infinitely precise. If the source reported no uncertainty write sigma: null with basis: 'not_reported'; if it is genuinely exact (a set point, an integer count) say basis: 'exact'. |
 | `MODULATION_EVIDENT_BUT_UNDECLARED` | info | Assets or notes mention a modulated, pulsed, chopped or square-wave experiment but no context.modulation block is declared, so every machine reading the record treats the measurement as static and its setpoints as the condition of the whole run. |
 | `UNCERTAINTY_BASIS_NOT_IN_VOCABULARY` | info | uncertainty.basis is outside the canonical set (reported, digitization_estimate, assumed, propagated, method, exact, not_reported). Free-text bases cannot be filtered or compared across records. |

@@ -292,6 +292,21 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 
 **Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
 
+### 8.5 Catalytic Performance Descriptor Names (any drive)
+
+For thermal, photo-, homogeneous and electrocatalysis alike. Products are formula-style qualifiers (`selectivity.C3H6`, `selectivity.CH3OH`). Conditions such as temperature, pressure or time on stream go in `at` or in context.
+
+| Key | Description | Canonical Unit |
+|-----|-------------|----------------|
+| `conversion` | Fraction of the limiting reactant converted | `fraction` |
+| `selectivity.{product}` | Fraction of converted reactant going to one product | `fraction` |
+| `yield` | Conversion times selectivity to the target product | `fraction` |
+| `mass_specific_rate` | Reaction rate per mass of catalyst | `umol/g/h` |
+| `turnover_frequency` | Turnovers per active site per second | `1/s` |
+| `apparent_activation_energy` | Arrhenius activation energy from rate vs temperature | `kJ/mol` |
+| `reaction_order` | Order in one reactant (the reactant is the qualifier, `reaction_order.H2`) | `dimensionless` |
+| `light_off_temperature` | Temperature at a stated conversion, e.g. 50% (state it in the definition) | `K` |
+
 ### 8.4 Structure Descriptor Names (reflectometry, scattering, microscopy, sorption)
 
 | Key | Description | Canonical Unit |
@@ -327,6 +342,11 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `faradaic_efficiency.liquid` |  |
 | `faradaic_efficiency.total` |  |
 
+**`descriptors.catalytic_performance`** — Canonical descriptor names for catalytic performance under any drive (thermal, photo-, electro-, homogeneous). selectivity.{product} and the product qualifiers use formula-style tokens (selectivity.C3H6, selectivity.CH3OH). Conditions (temperature, pressure, time on stream) go in `at` or context, never in the name.
+```
+conversion, selectivity, yield, mass_specific_rate, apparent_activation_energy, reaction_order, light_off_temperature
+```
+
 **`descriptors.class_aliases`** — Deprecated descriptor spellings and their canonical replacements. The validator rejects a descriptor whose full name or class is listed here (DESCRIPTOR_CLASS_ALIAS) and names the replacement.
 | rejected alias | canonical |
 |---|---|
@@ -344,10 +364,12 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 |---|---|
 | `activation_barrier` | `eV` |
 | `adsorption_energy` | `eV` |
+| `apparent_activation_energy` | `kJ/mol` |
 | `band_gap` | `eV` |
 | `binding_energy` | `eV` |
 | `bond_length` | `angstrom` |
 | `cell_voltage` | `V_cell` |
+| `conversion` | `fraction` |
 | `coordination_number` | `dimensionless` |
 | `crystallite_size` | `nm` |
 | `d_band_center` | `eV` |
@@ -365,8 +387,10 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `interface_roughness` | `angstrom` |
 | `lattice_parameter` | `angstrom` |
 | `layer_thickness` | `angstrom` |
+| `light_off_temperature` | `K` |
 | `limiting_current_density` | `mA/cm2` |
 | `mass_activity` | `A/mg`, `A/mg_Pt` |
+| `mass_specific_rate` | `umol/g/h` |
 | `onset_potential` | `V_RHE` |
 | `operating_duration` | `h` |
 | `overpotential` | `V` |
@@ -376,8 +400,10 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `phase_fraction` | `fraction` |
 | `production_rate` | `umol/cm2/h` |
 | `reaction_energy` | `eV` |
+| `reaction_order` | `dimensionless` |
 | `roughness_factor` | `dimensionless` |
 | `scattering_length_density` | `1e-6 angstrom^-2` |
+| `selectivity` | `fraction` |
 | `specific_activity` | `mA/cm2` |
 | `specific_surface_area` | `m2/g` |
 | `spin_orbit_splitting` | `eV` |
@@ -392,6 +418,7 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `vibrational_frequency` | `cm-1` |
 | `white_line_energy` | `eV` |
 | `work_function` | `eV` |
+| `yield` | `fraction` |
 
 **`descriptors.component_families`** — Descriptor name PREFIXES whose dotted members are SHARES OF A WHOLE, so that the members present in one output block can be summed and compared against a known total. This is what lets the validator check closure arithmetically without knowing any chemistry: it sums what the record declares and compares it to the total the record declares. Add a prefix here when a family has that shares-of-a-whole property in your domain; the default whole is 1.0 and a block may override it via descriptors.outputs[].completeness.expected_total.
 ```

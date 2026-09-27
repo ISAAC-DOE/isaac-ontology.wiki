@@ -36,6 +36,25 @@ The high-level category of the environment.
     *   If `in_silico`: The `electrochemistry` block describes model intent (e.g., Computational Hydrogen Electrode conditions), not physical cell state.
     *   If `operando`: at least one active driving condition must be specified — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`), OR a non-electrochemical one (a reactive `transport.feed`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
 
+### 3.1b `context.reaction` (the one home of the reaction, for every kind of chemistry)
+The chemical transformation the record is about. It serves every kind of catalysis and chemistry, not only electrochemistry. **Required on performance records** (`MISSING_REACTION`); optional elsewhere (a spectrum of a pellet has no reaction).
+*   **`name`**: (Required) Controlled token for WHAT is transformed, from `context.reaction.name` (listed in the vocabulary appendix below). Electrochemical: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `HOR`, `N2RR`, `NO3RR`, `urea_synthesis`, ... Thermal and molecular: `NH3_synthesis`, `CO_oxidation`, `methanol_synthesis`, `methane_dry_reforming`, `propane_dehydrogenation`, `acetylene_semihydrogenation`, `NH3_SCR`, `hydroformylation`, ... A reaction that is not listed is added through a vocabulary proposal; never invent a token in a record.
+*   **`drive`**: (Required) WHAT DRIVES it: `electrochemical` (an applied potential or current), `thermal` (temperature), `photochemical` (light), `photoelectrochemical` (light plus an applied bias), `plasma`, `mechanochemical`, `biochemical`. The token and the drive are independent: photocatalytic CO2 reduction is `name: CO2RR, drive: photochemical`.
+*   **`catalysis`**: (Required) `heterogeneous` (a solid catalyst, electrodes included), `homogeneous` (a dissolved molecular catalyst), `enzymatic`, or `uncatalyzed`.
+*   **`equation`**: (Optional) Balanced overall equation, e.g. `N2 + 3 H2 -> 2 NH3`, when the token alone does not fix the stoichiometry or the products.
+*   **`notes`**: (Optional) Free text about the reaction.
+*   **Consistency rules**: an `electrochemical` or `photoelectrochemical` drive requires the `context.electrochemistry` block (the cell, the control mode, the applied potential or current), and an electrochemical control mode requires an electrochemical drive (`REACTION_DRIVE_INCONSISTENT`).
+*   **Deprecated**: `context.electrochemistry.reaction`. Stored records that still carry it keep validating on the old field with a `REACTION_FIELD_DEPRECATED` warning. When both are present they must agree (`REACTION_MISMATCH`). New records state the reaction here only.
+
+Examples:
+```json
+"reaction": {"name": "CO2RR", "drive": "electrochemical", "catalysis": "heterogeneous"}
+"reaction": {"name": "NH3_synthesis", "drive": "thermal", "catalysis": "heterogeneous", "equation": "N2 + 3 H2 -> 2 NH3"}
+"reaction": {"name": "hydroformylation", "drive": "thermal", "catalysis": "homogeneous"}
+"reaction": {"name": "water_splitting", "drive": "photochemical", "catalysis": "heterogeneous"}
+```
+A thermally driven record states the actual reaction temperature in `context.temperature_K`, the gas feed in `context.transport.feed` and the total pressure in `context.thermodynamics.pressure_Pa`. The ambient default of 298.15 K is wrong for a reactor run at 673 K.
+
 ### 3.2 `context.thermodynamics`
 Macroscopic state variables imposed on the system.
 *   **`pressure_Pa`**: Total pressure (Scalar).
@@ -45,8 +64,7 @@ Macroscopic state variables imposed on the system.
 
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
-*   **`reaction`**: (Enum) The intended electrochemical reaction.
-    *   Values: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `NRR`, `N2RR`, `NO3RR` (nitrate reduction), `urea_synthesis`, `AOR` (alcohol oxidation), `FOR` (formic acid oxidation), `water_splitting`, `surface_oxidation`, `stripping_voltammetry`, `None`.
+*   **`reaction`**: DEPRECATED. The reaction lives in `context.reaction` (section 3.1b), which serves every kind of chemistry. Kept only so stored records validate; when present it must equal `context.reaction.name`.
 *   **`cell_type`**: (Enum) The specific hardware rig body.
     *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `three_electrode`, `scanning_droplet_cell`.
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
@@ -155,6 +173,7 @@ These fields are optional but strongly recommended; omitting them limits agent r
 *   Nothing electrochemical is required — a plain spectrum of any material is complete with just these.
 
 ### 4.1 Operando
+*   `context.reaction` (name, drive, catalysis)
 *   `context.electrochemistry.control_mode`
 *   `context.electrochemistry.potential_setpoint_V` (or current)
 *   `context.electrochemistry.potential_scale`
@@ -282,7 +301,7 @@ RHE, SHE, Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4
 measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico_setpoint, not_convertible_no_pH, not_convertible_no_reference_offset, not_reported, not_applicable
 ```
 
-**`context.electrochemistry.reaction`** — Target electrochemical reaction. urea_synthesis = co-electrosynthesis from CO2 + nitrate.
+**`context.electrochemistry.reaction`** — DEPRECATED: use context.reaction.name. Kept so stored records validate; when present it must equal context.reaction.name.
 ```
 CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None, NO3RR, urea_synthesis
 ```
@@ -310,6 +329,21 @@ potential, current, temperature, pressure, illumination, reactant_concentration,
 **`context.modulation_waveforms`** — Shape of the drive. `pulse_train` is a square wave with a duty cycle far from 0.5; `step` and `ramp` describe a single non-repeating change, for which frequency_Hz is left unset.
 ```
 square, pulse_train, sine, triangle, sawtooth, step, ramp, arbitrary
+```
+
+**`context.reaction.catalysis`** — Where the catalyst is relative to the reactants. heterogeneous = a solid catalyst, electrodes included; homogeneous = a dissolved molecular catalyst; enzymatic; uncatalyzed.
+```
+heterogeneous, homogeneous, enzymatic, uncatalyzed
+```
+
+**`context.reaction.drive`** — What drives the reaction. electrochemical = an applied potential or current; thermal = temperature; photochemical = light; photoelectrochemical = light plus an applied bias; plasma; mechanochemical; biochemical.
+```
+electrochemical, thermal, photochemical, photoelectrochemical, plasma, mechanochemical, biochemical
+```
+
+**`context.reaction.name`** — The transformation a record is about, for any chemistry. The token names what is transformed; context.reaction.drive says what drives it (photocatalytic CO2 reduction is CO2RR with drive photochemical). Electrochemical: CO2RR, CORR (CO reduction), OER, HER, ORR, HOR, N2RR (N2 reduction), NO3RR (nitrate reduction), urea_synthesis (from CO2 + nitrate), AOR (alcohol oxidation), FOR (formic acid oxidation), UOR (urea oxidation), CER (chlorine evolution), H2O2_electrosynthesis, water_splitting (full cell), H_absorption (hydrogen uptake into a host lattice, e.g. PdHx), sulfur_redox (Li-S and related cathodes), surface_oxidation and stripping_voltammetry (surface processes, not catalytic turnover). Thermal and molecular: NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR (selective catalytic reduction of NOx by NH3), ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling. Request an addition through a vocabulary proposal.
+```
+CO2RR, CORR, OER, HER, ORR, HOR, N2RR, NO3RR, urea_synthesis, AOR, FOR, UOR, CER, H2O2_electrosynthesis, water_splitting, H_absorption, sulfur_redox, surface_oxidation, stripping_voltammetry, NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR, ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling
 ```
 
 **`context.simulation_assumptions.solvation_model`** — [In Silico] Solvation handling.

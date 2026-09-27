@@ -154,6 +154,10 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Unit is a known deprecated spelling (`units.aliases`) | **error**, canonical spelling named |
 | Unit is neither canonical nor a known alias | info (`UNIT_NOT_IN_VOCABULARY`) |
 | Potentiostatic record has `potential_setpoint_V`; galvanostatic record has `current_setpoint_mA_cm2` | **error** (schema) |
+| Performance record states no `context.reaction` | **error** (`MISSING_REACTION`) |
+| `context.reaction.name`, `drive`, `catalysis` outside their lists | **error** (vocabulary) |
+| Electrochemical drive without an electrochemistry block, or the reverse | **error** (`REACTION_DRIVE_INCONSISTENT`) |
+| Deprecated `context.electrochemistry.reaction` disagrees with `context.reaction.name` | **error** (`REACTION_MISMATCH`) |
 | Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)

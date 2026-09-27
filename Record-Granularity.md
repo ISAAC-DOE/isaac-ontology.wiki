@@ -26,7 +26,7 @@ ISAAC records are atomic, queryable, comparable units. The AI agent and analysis
 ```
 GET records WHERE
     sample.material.formula == "Cu-Ag" AND
-    context.electrochemistry.reaction == "CO2RR" AND
+    context.reaction.name == "CO2RR" AND
     context.electrochemistry.cell_type == "flow_cell" AND
     context.electrochemistry.potential_setpoint_V BETWEEN -1.15 AND -1.05
 ```

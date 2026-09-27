@@ -51,8 +51,12 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
  "context": {
   "environment": "in_situ",
   "temperature_K": 298.15,
+  "reaction": {
+   "name": "CO2RR",
+   "drive": "electrochemical",
+   "catalysis": "heterogeneous"
+  },
   "electrochemistry": {
-   "reaction": "CO2RR",
    "cell_type": "flow_cell",
    "control_mode": "potentiostatic",
    "potential_setpoint_V": -1.0,
