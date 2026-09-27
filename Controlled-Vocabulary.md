@@ -158,6 +158,8 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | `context.reaction.name`, `drive`, `catalysis` outside their lists | **error** (vocabulary) |
 | Electrochemical drive without an electrochemistry block, or the reverse | **error** (`REACTION_DRIVE_INCONSISTENT`) |
 | Deprecated `context.electrochemistry.reaction` disagrees with `context.reaction.name` | **error** (`REACTION_MISMATCH`) |
+| Curator-written text contains a hypothesis label, a verdict, benchmark machinery or a case identifier | **error** (`REASONING_IN_RECORD`) |
+| A tag names a use (benchmark case or item, hypothesis) rather than the data | **error** (`TAG_ENCODES_USE`) |
 | Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)

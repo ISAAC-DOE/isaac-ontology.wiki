@@ -11,6 +11,8 @@ Records are designed to be:
 
 **Note**: Raw data (e.g., detector logs, binary files) is **external** to the record. The record contains only the interpreted meaning and pointers to the raw assets.
 
+**A record is knowledge, never reasoning about it.** The repository holds records of knowledge and nothing else. A record states what was measured, computed or reported; on what sample or model; under which conditions; by whom; and from which source. It does not state a hypothesis, a verdict, what the record proves or refutes, why it was collected, which benchmark case or item it belongs to, or which analysis will use it. That reasoning belongs to whatever uses the records (a discovery project, a benchmark, a paper), outside the repository. The same record must serve every future question equally, so it cannot carry the framing of one of them. Enforced at upload: free text that a curator writes (sample name and notes, QC notes and evidence, descriptor definitions, context notes) is rejected when it contains hypothesis labels, verdicts, benchmark machinery or case identifiers (`REASONING_IN_RECORD`). Quotes of a source are not affected.
+
 ## 2. Orthogonal Dimensions
 
 Every record is classified by two orthogonal dimensions: **Record Domain** (What is it?) and **Acquisition Source** (Where did it come from?).
@@ -161,5 +163,7 @@ record_type:
 `tags` (root-level, optional) is a free-form array of labels for grouping an arbitrary SET of records — a campaign, a material system, a study, an imported archive. A record may carry several (e.g. `["jcap-hte", "nifecoce-oer-screen"]`): it belongs to the broad archive AND a specific campaign. Finer sub-groupings are simply more specific tags — there is no rigid hierarchy to maintain.
 
 **Convention:** lowercase, hyphenated, scoped — `org-topic-year` style (`jcap-hte`, `caltech-2014-oer`). Tags must have no leading/trailing whitespace and be unique within a record.
+
+**Tags describe the data, never its use.** A tag names a dataset, a campaign, a material system, a facility or a publication (`jcap-hte`, `xu-2026-cuag-stripes`). A tag that names how the record is used (a benchmark case or item such as `case_3-LIT-0001`, a hypothesis) is rejected (`TAG_ENCODES_USE`); that bookkeeping lives with whatever uses the record.
 
 The physical hierarchy of high-throughput data (which plate, which spot) stays in `sample.library.{plate_id, sample_no}`; tags are the human/agent-facing grouping on top. A record with at least one tag is considered grouped and does not raise the `NO_LINKS` advisory.

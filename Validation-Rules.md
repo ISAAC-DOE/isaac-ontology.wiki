@@ -28,6 +28,10 @@ The validator rejects descriptor names matching any of these patterns:
 | `current_fraction.*` | Mechanism-attribution derivative | Compute from the canonical partial currents |
 | `*.partial_sum_*` | Derived sum | Store the individual product FEs; sum at query time |
 
+### A record is knowledge, never reasoning about it
+
+Curator-written free text (sample name and notes, QC notes and evidence, descriptor definitions, context notes) is rejected when it contains a hypothesis label ("decisive against H4"), a reference to a competing hypothesis, benchmark machinery (frozen set, answer key, seats, waves), a benchmark case or item identifier, or the purpose the record serves (`REASONING_IN_RECORD`). Tags that name a use rather than the data are rejected (`TAG_ENCODES_USE`). Quotes of a source stored in assets are not scanned. See Record-Overview, section 1.
+
 ### Every performance record states its reaction
 
 `context.reaction {name, drive, catalysis}` is required on performance records (`MISSING_REACTION`), for any chemistry: electrocatalysis, thermal, photo-, homogeneous or enzymatic catalysis. An electrochemical drive needs the `context.electrochemistry` block, and an electrochemical control mode needs an electrochemical drive (`REACTION_DRIVE_INCONSISTENT`). The old `context.electrochemistry.reaction` is deprecated: stored records keep validating on it with a warning, and when both are present they must agree (`REACTION_MISMATCH`). See Context, section 3.1b.
@@ -123,7 +127,9 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `PREFIX_IN_DESCRIPTOR_NAME` | error | A descriptor name begins with a reaction, technique or method token (orr_, oer_, dft_, xanes., ...; descriptors.name_prefix_tokens). The reaction lives in context, the technique in system.technique, experimental vs computational in system.domain; the name carries only the quantity. |
 | `REACTION_DRIVE_INCONSISTENT` | error | context.reaction.drive contradicts the record: an electrochemical drive without a context.electrochemistry block, or an electrochemical control_mode with a non-electrochemical drive. |
 | `REACTION_MISMATCH` | error | context.reaction.name and the deprecated context.electrochemistry.reaction disagree. A record has one reaction. |
+| `REASONING_IN_RECORD` | error | A curator-written field (sample name or notes, QC notes or evidence, a descriptor definition, context notes) contains a hypothesis label, a verdict, benchmark machinery, a case or item identifier, or the purpose the record serves. A record is knowledge; reasoning about it belongs to whatever uses it, outside the repository. Quotes of a source stored in assets are not scanned. |
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
+| `TAG_ENCODES_USE` | error | A tag names how the record is used (a benchmark case or item, a hypothesis) rather than what the data is. Tags group data: a dataset, a campaign, a material system, a facility, a publication. |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
 | `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |
 | `COMPONENT_SET_EXCEEDS_TOTAL` | warning | Leaf members of a component family (a product distribution, selectivity slate, phase or composition breakdown) sum to more than 110% of the expected total in one output block. Aggregate descriptors are excluded from the sum by design. Unlike under-closure this has no benign reading — check for percent encoding or a component counted twice. |
