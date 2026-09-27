@@ -22,7 +22,7 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 
 **Required** (schema-enforced):
 
-*   `name`: Unique identifier string (lowercase, dot-delimited).
+*   `name`: The quantity, and nothing else: a lowercase class, optionally followed by dot-qualifiers (`half_wave_potential`, `adsorption_energy.CO`, `layer_thickness.CuOx`). Never a reaction, a technique, a condition or a sample. See Section 8; the validator enforces it.
 *   `kind`: Enumerated type classification (see Section 3).
 *   `source`: Origin type (`auto` | `manual` | `imported`).
 *   `value`: The asserted quantity. Allowed types are:
@@ -38,7 +38,9 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 *   `unit`: Physical unit. By convention, required whenever `value` is numeric (a convention, not a schema constraint).
 *   `definition`: Operational definition of the quantity (not narrative).
 *   `relative_to`: Reference state for `differential` descriptors (see Section 3).
-*   `at`: The independent-variable coordinate at which the claim holds (e.g., a potential or temperature).
+*   `at`: The condition at which this value holds, as numbers with the unit in the key. Two kinds:
+    *   **A coordinate inside a series**: `time_s`, `temperature_K`, `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`. Example: `cell_voltage` at `time_s` = 3600.
+    *   **A read-out point on a sweep**: `current_density_mA_cm2` (geometric area), `current_density_ECSA_mA_cm2` (per electrochemically active area), `potential_V_RHE`. Example: `overpotential` = 0.32 V with `at.current_density_mA_cm2` = 10 is "the overpotential needed to reach 10 mA/cm2"; `mass_activity` with `at.potential_V_RHE` = 0.9 is "the mass activity at 0.9 V_RHE". Read-out keys are allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (a sweep); a record held at one potential or one current states that operating point once, in context (`potential_setpoint_V` + `potential_vs_RHE`, or `current_setpoint_mA_cm2`). Read-out current densities follow the IUPAC sign convention (ADR-001): negative for cathodic reactions, so the HER overpotential at 10 mA/cm2 carries `current_density_mA_cm2` = -10.
 
 **Not descriptor fields**: `generated_utc` and `generated_by` are **not** part of the descriptor object — they belong to the enclosing **Descriptor Output** (see Section 6).
 
@@ -187,14 +189,28 @@ To maintain integrity and performance, Descriptors **must not contain**:
 ## 8. Naming Policy
 
 Descriptor names must follow a strict policy to ensure cross-record queryability. Product tokens and alias maps are rendered from `data/vocabulary.json` in the generated Controlled Vocabulary appendix below (Decision B: formula-style, e.g. `CH3COO` not `acetate`, `n_C3H7OH` not `C3H7OH`, `C1`/`C2plus` not `total_*`).
-1.  **Format**: Lowercase, dot-delimited (e.g., `xanes.edge_position`).
-2.  **No Free Text**: Names must be structured keys, not sentences.
-3.  **Tiers**:
-    *   **Canonical**: Standard names defined in the ISAAC core glossary (e.g., `mass`, `temperature`).
-    *   **Namespaced**: Extension names specific to a facility or group (e.g., `lbnl.als.beam_stability_index`).
-4.  **Unit Canonicalization**: Each canonical descriptor name has a single canonical unit. Unit conversions **MUST NOT** generate new descriptors. If alternative units are required, they must appear in a separate Descriptor Output with explicit justification.
+A name says **what quantity** is claimed. Every other fact about the value already has a structured home, and writing it into the name instead gives the same quantity a new name in every upload, so no query can find it. The rules below are enforced at upload; each rejection names the rule and the fix.
 
-> **Namespaced descriptors in active use (corpus snapshot 2026-06-24).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (100 each — instrument-averaged final current/potential from high-throughput screening), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
+1.  **Class, then qualifiers.** The part before the first dot is the class and is lowercase (`DESCRIPTOR_CLASS_NOT_LOWERCASE`). Element, species, layer, phase, site or reflection labels are qualifiers after the dot and keep their natural case: `oxidation_state.Cu`, `adsorption_energy.CO`, `layer_thickness.CuOx`, `binding_energy.Cu_2p3_2`.
+2.  **No reaction, technique or method in the name** (`PREFIX_IN_DESCRIPTOR_NAME`). The reaction is stated in context, the technique in `system.technique`, and experimental vs computational in `system.domain`. The forbidden leading tokens are listed in `descriptors.name_prefix_tokens` below.
+3.  **No condition in the name** (`CONDITION_IN_DESCRIPTOR_NAME`). A current density, potential, temperature, time or "at" point goes in `at` (Section 2) or in context. A second condition is a second descriptor or a second record, never a longer name.
+4.  **One name, one value per output block** (`DUPLICATE_DESCRIPTOR_NAME`).
+5.  **One class, one unit** (`CLASS_UNIT_MISMATCH`). Each canonical class has a single canonical unit, listed in `descriptors.class_units` below. Convert the value; never relabel the unit, and never create a new descriptor for another unit. Known unit respellings (`mV_per_dec`, `per_s`, `Å`) are rejected with the canonical spelling named.
+6.  **Use the canonical class when one exists.** Deprecated spellings (`activation_energy`, `d_band_centre`, `tof`, ...) are rejected with the replacement named (`DESCRIPTOR_CLASS_ALIAS`, map `descriptors.class_aliases`). When no canonical class fits, request a vocabulary addition. A quantity specific to one facility or group may use an organization namespace, `<organization>.<topic>.<quantity>` (`lbnl.xps.elements_detected`); organization namespaces are not affected by rule 2.
+7.  **No free text.** Names are structured keys, not sentences or claims (`ecsa_normalisation_holds_then_fails` is a sentence).
+
+| Written as | Why it is rejected | Write instead |
+|---|---|---|
+| `oer_overpotential_at_10mA_cm2` in `mV` | reaction prefix, condition in name, wrong unit | `overpotential` = 0.32 `V`, `at.current_density_mA_cm2` = 10, reaction OER in context |
+| `orr_half_wave_potential` | reaction prefix | `half_wave_potential` (`V_RHE`) |
+| `mass_activity_0p9V` | condition in name | `mass_activity`, `at.potential_V_RHE` = 0.9 |
+| `xanes.edge_position` | technique namespace | `edge_position` (`eV`); technique in `system.technique` |
+| `dft_o2_adsorption_energy` | method prefix | `adsorption_energy.O2` (`eV`); `system.domain` = computational |
+| `Cu_thickness` in `angstrom^-1` | uppercase class, inverse length on a length | `layer_thickness.Cu` (`angstrom`) |
+| `tafel_slope` in `mV_per_dec` | unit respelling | `tafel_slope` in `mV/dec` |
+| two `faradaic_efficiency.C2H4` in one block | duplicate name | one value per block; a second condition is a second record |
+
+> **Instrument-derived names in active use (corpus snapshot 2026-09-27).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (1,100 each, from one high-throughput OER screen; the values are means over the whole recorded trace, which is 0.6 to 3.9 s long, so they include the initial transient and are not steady-state quantities), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
 
 ### 8.1 Characterization (Spectroscopy / Scattering) Descriptor Names
 
@@ -267,7 +283,7 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `roughness_factor` | ECSA / geometric area | `dimensionless` |
 | `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |
 | `overpotential` | Deviation from thermodynamic equilibrium potential | `V` |
-| `cell_voltage` | Full cell potential difference | `V` |
+| `cell_voltage` | Full cell potential difference (two-electrode device) | `V_cell` |
 | `energy_efficiency` | Product of voltage and Faradaic efficiency | `fraction` |
 | `turnover_frequency` | Catalytic cycles per active site per second | `1/s` |
 | `stability_retention_percent` | Current retained after duration (specify in definition) | `percent` |
@@ -276,9 +292,21 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 
 **Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
 
+### 8.4 Structure Descriptor Names (reflectometry, scattering, microscopy, sorption)
+
+| Key | Description | Canonical Unit |
+|-----|-------------|----------------|
+| `layer_thickness.{layer}` | Thickness of a layer in a layered model (neutron or X-ray reflectometry) | `angstrom` |
+| `scattering_length_density.{layer}` | Scattering length density of a layer | `1e-6 angstrom^-2` |
+| `interface_roughness.{layer}` | Roughness of the interface on top of a layer | `angstrom` |
+| `coordination_number.{pair}` | Coordination number from EXAFS (e.g. `coordination_number.Cu_O`) | `dimensionless` |
+| `crystallite_size.{phase}` | Crystallite size (e.g. Scherrer analysis) | `nm` |
+| `particle_size` | Particle size from microscopy | `nm` |
+| `specific_surface_area` | BET specific surface area | `m2/g` |
+
 ## Canonical namespaces (2026-06-13)
 
-*   **Theoretical metrics**: `adsorption_energy.{species}`, `activation_barrier.{path}`, `reaction_energy`, `total_energy`, `formation_energy`, `surface_energy`, `band_gap`, `work_function`, `d_band_center`, `pourbaix_stability`, `vibrational_frequency`. Deprecated spellings (`activation_energy`, `dE_ads`, `dft.total_energy`, ...) are alias-mapped and rejected with a rename message.
+*   **Theoretical metrics**: `adsorption_energy.{species}`, `activation_barrier.{path}`, `reaction_energy`, `total_energy`, `formation_energy`, `surface_energy`, `band_gap`, `work_function`, `d_band_center`, `pourbaix_stability`, `vibrational_frequency`. Deprecated spellings (`activation_energy`, `dE_ads`, `dft.total_energy`, `d_band_centre`, ...) are listed in `descriptors.class_aliases` and rejected with the replacement named. `reaction_energy.dE` (Catalysis-Hub imports) remains a recognized name.
 *   **Spectroscopy claims**: `edge_position`, `white_line_energy`, `oxidation_state.{element}`, `binding_energy.{level}`, `phase_fraction.{phase}`, ... — see Controlled-Vocabulary. Spectra live in `measurement.series`; descriptors carry what was LEARNED.
 *   **Faradaic efficiency (ADR-001)**: FE is a derived claim — single values are descriptors ONLY; FE-vs-time traces may exist in `measurement.series` solely as `role: derived_signal` with the steady-state value still present as a descriptor.
 
@@ -288,16 +316,82 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
 **`descriptors.aggregate_descriptors`** — Descriptors that AGGREGATE other descriptors in the same output block, mapped to the members they aggregate. Two uses, both arithmetic: an aggregate is excluded from a closure sum so it is not double-counted alongside its own members, and where both the aggregate and its members are present their values must agree. Domain-specific content lives HERE, as data, not in validator code - other domains extend this map without touching Python. A record may also declare aggregation inline via the descriptor's own `aggregates` field, which takes precedence over this table.
+| aggregate descriptor | members it sums |
+|---|---|
+| `faradaic_efficiency.C1` | `faradaic_efficiency.CH4`, `faradaic_efficiency.CO`, `faradaic_efficiency.HCOO`, `faradaic_efficiency.CH3OH` |
+| `faradaic_efficiency.C2` | `faradaic_efficiency.C2H4`, `faradaic_efficiency.C2H5OH`, `faradaic_efficiency.CH3COO`, `faradaic_efficiency.CH3CHO`, `faradaic_efficiency.C2H6` |
+| `faradaic_efficiency.C2_products_sum` | `faradaic_efficiency.C2H4`, `faradaic_efficiency.C2H5OH`, `faradaic_efficiency.CH3COO`, `faradaic_efficiency.CH3CHO`, `faradaic_efficiency.C2H6` |
+| `faradaic_efficiency.C2plus` | `faradaic_efficiency.C2H4`, `faradaic_efficiency.C2H5OH`, `faradaic_efficiency.CH3COO`, `faradaic_efficiency.CH3CHO`, `faradaic_efficiency.C2H6`, `faradaic_efficiency.n_C3H7OH`, `faradaic_efficiency.i_C3H7OH`, `faradaic_efficiency.C3H6` |
+| `faradaic_efficiency.C3plus` | `faradaic_efficiency.n_C3H7OH`, `faradaic_efficiency.i_C3H7OH`, `faradaic_efficiency.C3H6`, `faradaic_efficiency.C3H5OH` |
+| `faradaic_efficiency.gas` |  |
+| `faradaic_efficiency.liquid` |  |
+| `faradaic_efficiency.total` |  |
+
+**`descriptors.class_aliases`** — Deprecated descriptor spellings and their canonical replacements. The validator rejects a descriptor whose full name or class is listed here (DESCRIPTOR_CLASS_ALIAS) and names the replacement.
 | rejected alias | canonical |
 |---|---|
-| `faradaic_efficiency.C1` | `['faradaic_efficiency.CH4', 'faradaic_efficiency.CO', 'faradaic_efficiency.HCOO', 'faradaic_efficiency.CH3OH']` |
-| `faradaic_efficiency.C2` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6']` |
-| `faradaic_efficiency.C2_products_sum` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6']` |
-| `faradaic_efficiency.C2plus` | `['faradaic_efficiency.C2H4', 'faradaic_efficiency.C2H5OH', 'faradaic_efficiency.CH3COO', 'faradaic_efficiency.CH3CHO', 'faradaic_efficiency.C2H6', 'faradaic_efficiency.n_C3H7OH', 'faradaic_efficiency.i_C3H7OH', 'faradaic_efficiency.C3H6']` |
-| `faradaic_efficiency.C3plus` | `['faradaic_efficiency.n_C3H7OH', 'faradaic_efficiency.i_C3H7OH', 'faradaic_efficiency.C3H6', 'faradaic_efficiency.C3H5OH']` |
-| `faradaic_efficiency.gas` | `[]` |
-| `faradaic_efficiency.liquid` | `[]` |
-| `faradaic_efficiency.total` | `[]` |
+| `Eads` | `adsorption_energy` |
+| `activation_energy` | `activation_barrier` |
+| `dE_ads` | `adsorption_energy` |
+| `d_band_centre` | `d_band_center` |
+| `dft.total_energy` | `total_energy` |
+| `e_ads` | `adsorption_energy` |
+| `exchange_current` | `exchange_current_density` |
+| `tof` | `turnover_frequency` |
+
+**`descriptors.class_units`** — The canonical unit of each canonical descriptor class (the part of the name before the first dot). A numeric value of a listed class must carry one of these units, or the validator rejects it with CLASS_UNIT_MISMATCH: convert the value, never relabel the unit. One class, one unit, so values from different records compare without conversion. mass_activity lists two because the normalizing mass is part of the unit (all catalyst vs Pt only).
+| descriptor class | canonical unit |
+|---|---|
+| `activation_barrier` | `eV` |
+| `adsorption_energy` | `eV` |
+| `band_gap` | `eV` |
+| `binding_energy` | `eV` |
+| `bond_length` | `angstrom` |
+| `cell_voltage` | `V_cell` |
+| `coordination_number` | `dimensionless` |
+| `crystallite_size` | `nm` |
+| `d_band_center` | `eV` |
+| `degradation_rate` | `mV/h`, `uV/h` |
+| `ecsa` | `cm2` |
+| `edge_position` | `eV` |
+| `edge_shift` | `eV` |
+| `electron_transfer_number` | `dimensionless` |
+| `energy_efficiency` | `fraction` |
+| `exchange_current_density` | `mA/cm2` |
+| `faradaic_efficiency` | `fraction` |
+| `formation_energy` | `eV` |
+| `half_wave_potential` | `V_RHE` |
+| `inflection_point_energy` | `eV` |
+| `interface_roughness` | `angstrom` |
+| `lattice_parameter` | `angstrom` |
+| `layer_thickness` | `angstrom` |
+| `limiting_current_density` | `mA/cm2` |
+| `mass_activity` | `A/mg`, `A/mg_Pt` |
+| `onset_potential` | `V_RHE` |
+| `operating_duration` | `h` |
+| `overpotential` | `V` |
+| `oxidation_state` | `dimensionless` |
+| `partial_current_density` | `mA/cm2` |
+| `particle_size` | `nm` |
+| `phase_fraction` | `fraction` |
+| `production_rate` | `umol/cm2/h` |
+| `reaction_energy` | `eV` |
+| `roughness_factor` | `dimensionless` |
+| `scattering_length_density` | `1e-6 angstrom^-2` |
+| `specific_activity` | `mA/cm2` |
+| `specific_surface_area` | `m2/g` |
+| `spin_orbit_splitting` | `eV` |
+| `stability_retention_percent` | `percent` |
+| `steady_state_current_density` | `mA/cm2` |
+| `steady_state_potential` | `V_RHE`, `V_SHE`, `V_ref` |
+| `surface_energy` | `J/m^2` |
+| `tafel_slope` | `mV/dec` |
+| `total_energy` | `eV` |
+| `total_faradaic_efficiency` | `fraction` |
+| `turnover_frequency` | `1/s` |
+| `vibrational_frequency` | `cm-1` |
+| `white_line_energy` | `eV` |
+| `work_function` | `eV` |
 
 **`descriptors.component_families`** — Descriptor name PREFIXES whose dotted members are SHARES OF A WHOLE, so that the members present in one output block can be summed and compared against a known total. This is what lets the validator check closure arithmetically without knowing any chemistry: it sums what the record declares and compares it to the total the record declares. Add a prefix here when a family has that shares-of-a-whole property in your domain; the default whole is 1.0 and a block may override it via descriptors.outputs[].completeness.expected_total.
 ```
@@ -312,6 +406,11 @@ steady_state_current_density, onset_potential, half_wave_potential, limiting_cur
 **`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. Aliases in descriptors.product_aliases are REJECTED by the validator on new submissions.
 ```
 H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
+```
+
+**`descriptors.name_prefix_tokens`** — Reaction, technique and method tokens that must not begin a descriptor name (PREFIX_IN_DESCRIPTOR_NAME). The reaction is stated in context, the technique in system.technique and experimental vs computational in system.domain, so the name carries only the quantity: half_wave_potential, not orr_half_wave_potential; edge_position, not xanes.edge_position; adsorption_energy.O2, not dft_o2_adsorption_energy. Organization namespaces (lbnl.xps.elements_detected) are not affected.
+```
+co2rr, corr, oer, her, orr, nrr, n2rr, aor, no3rr, hor, uor, mor, eor, xas, xanes, exafs, herfd, herfd_xas, herfd_xanes, xes, rixs, xps, ups, xrf, xrd, saxs, waxs, pdf, sans, cv, lsv, eis, tem, sem, afm, stm, dft, aimd, kmc, mkm, mlip, gc, hplc, icp, icp_ms, icp_oes, nmr, ftir, raman, uv_vis, uvvis, epr, tga, bet, tpd, tpr, sers, dems, secm
 ```
 
 **`descriptors.outputs.descriptors.kind`** — Mathematical nature of the descriptor.
@@ -345,6 +444,11 @@ auto, manual, imported
 edge_position, white_line_energy, white_line_intensity, inflection_point_energy, edge_shift, oxidation_state, binding_energy, spin_orbit_splitting, phase_fraction, lattice_parameter, peak_position, peak_intensity
 ```
 
+**`descriptors.structure`** — Canonical descriptor names for structural claims from scattering, reflectometry, microscopy and sorption. Layer, phase or element labels go after the dot (layer_thickness.CuOx, coordination_number.Cu_O).
+```
+layer_thickness, scattering_length_density, interface_roughness, coordination_number, crystallite_size, particle_size, specific_surface_area
+```
+
 **`descriptors.theoretical`**
 ```
 adsorption_energy, activation_barrier, reaction_energy, total_energy, formation_energy, surface_energy, band_gap, pourbaix_stability, work_function, vibrational_frequency, d_band_center
@@ -359,15 +463,5 @@ adsorption_energy, pourbaix_stability, activation_barrier, projected_density_of_
 ```
 reported, digitization_estimate, assumed, propagated, method, exact, not_reported
 ```
-
-**`theoretical_aliases`** — Deprecated theoretical descriptor spellings -> canonical (validator rejects aliases with rename message).
-| rejected alias | canonical |
-|---|---|
-| `Eads` | `adsorption_energy` |
-| `activation_energy` | `activation_barrier` |
-| `binding_energy_eV` | `adsorption_energy` |
-| `dE_ads` | `adsorption_energy` |
-| `dft.total_energy` | `total_energy` |
-| `reaction_energy.dE` | `adsorption_energy` |
 
 <!-- END GENERATED:vocab -->

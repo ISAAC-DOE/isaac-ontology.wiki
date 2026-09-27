@@ -28,21 +28,27 @@ The validator rejects descriptor names matching any of these patterns:
 | `current_fraction.*` | Mechanism-attribution derivative | Compute from the canonical partial currents |
 | `*.partial_sum_*` | Derived sum | Store the individual product FEs; sum at query time |
 
-### Forbidden `at:` sub-field keys on descriptors
+### Descriptor names carry only the quantity
 
-The `descriptors[].at` object is constrained to a controlled vocabulary. It exists to label the operating point of a descriptor within a series — for example `time_s` within a stability run, or `temperature_K` for a spectroscopic feature measured at a non-ambient temperature — never to encode sample identity or canonical operating conditions.
+A descriptor name is a lowercase class plus optional dot-qualifiers. The validator rejects a name that begins with a reaction, technique or method token (`PREFIX_IN_DESCRIPTOR_NAME`: `orr_half_wave_potential`, `xanes.edge_position`, `dft_o2_adsorption_energy`), contains a condition (`CONDITION_IN_DESCRIPTOR_NAME`: `overpotential_at_10mA_cm2`, `mass_activity_0p9V`, `coke_content_600c`), has an uppercase class (`DESCRIPTOR_CLASS_NOT_LOWERCASE`: `Cu_thickness`), uses a deprecated spelling (`DESCRIPTOR_CLASS_ALIAS`), repeats a name within one output block (`DUPLICATE_DESCRIPTOR_NAME`), or reports a canonical class in a unit other than its canonical unit (`CLASS_UNIT_MISMATCH`). Each rejection names the fix. The rules, the forbidden tokens and the class-to-unit table are on the Descriptors page, section 8.
 
-Allowed:
-- `temperature_K` (when descriptor is at a temperature different from `context.temperature_K`)
+### The `at:` object on descriptors
+
+`descriptors[].at` states the condition at which a value holds, as numbers with the unit in the key. It is closed: any other key is rejected.
+
+**Coordinates inside a series**, allowed on any record:
 - `time_s` (time within a stability or chronoamperometry series)
-- `pressure_bar`
-- `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`
-- `glyoxal_concentration_mM`
+- `temperature_K` (when the value holds at a temperature different from `context.temperature_K`)
+- `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`
 
-Forbidden (every one of these is a sign that the record should have been split into multiple records, one per condition):
-- `catalyst`, `sample`, `material`, `electrode` — sample identity belongs in `sample.material.name`
-- `potential_V`, `potential_V_vs_RHE`, `current_density_mA_cm-2`, `current_setpoint_mA_cm2` — operating condition belongs in `context.electrochemistry.potential_setpoint_V` or `current_setpoint_mA_cm2`
-- `electrolyte`, `pH`, `concentration_M`, `cell_type` — cell context belongs in `context.electrochemistry`
+**Read-out points on a sweep**, allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (`AT_READOUT_WITHOUT_SWEEP` otherwise):
+- `current_density_mA_cm2` (geometric area) and `current_density_ECSA_mA_cm2` (per electrochemically active area): the current density at which the value was read, e.g. the overpotential needed to reach 10 mA/cm2. Signed by ADR-001: negative for cathodic reactions (`SIGN_CONVENTION`).
+- `potential_V_RHE`: the potential at which the value was read, e.g. the mass activity at 0.9 V_RHE.
+
+**Never in `at`** (each is a sign that the information belongs elsewhere, or that the record should be split into one record per condition):
+- `catalyst`, `sample`, `material`, `electrode`: sample identity belongs in `sample`.
+- The operating point of a record held at ONE potential or ONE current: it belongs in `context.electrochemistry.potential_setpoint_V` (+ `potential_vs_RHE`) or `current_setpoint_mA_cm2`.
+- `electrolyte`, `pH`, `concentration_M`, `cell_type`: cell context belongs in `context.electrochemistry`.
 
 ### Electrochemical performance records must declare an operating condition
 
@@ -92,7 +98,7 @@ Validation responses now carry three severities:
 | Warnings | `warnings[]` | Record IS accepted (201) — each warning names the gap and the fix |
 | Info | `info[]` | Suggestions (vocabulary growth signals, anti-pattern notes) |
 
-Current warning codes: `MISSING_PH`, `MISSING_ELECTRODE_TYPE`, `GALVANOSTATIC_NO_POTENTIAL` (add the measured potential or declare `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}`), `NO_LINKS`, `QC_COMPROMISED_NO_EVIDENCE`, `FE_SUM_EXCEEDS_UNITY`. Info codes: `SIGMA_ZERO_PLACEHOLDER`, `UNIT_NOT_IN_VOCABULARY`.
+The complete list of codes, with the tier of each, is generated from the validator in the table below; it is the authoritative list.
 
 Each warning names a gap and its fix; resolve them so agents can use the record without caveats.
 
@@ -103,6 +109,13 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 
 | Code | Tier | Meaning |
 |---|---|---|
+| `AT_READOUT_WITHOUT_SWEEP` | error | A read-out key (at.current_density_mA_cm2, at.current_density_ECSA_mA_cm2, at.potential_V_RHE) is used on a record that is not a sweep. Read-out keys locate a value on a potentiodynamic sweep; a record held at one potential or current states it in context.electrochemistry. |
+| `CLASS_UNIT_MISMATCH` | error | A numeric descriptor of a canonical class is not in that class's canonical unit (descriptors.class_units). Convert the value; do not relabel the unit. |
+| `CONDITION_IN_DESCRIPTOR_NAME` | error | A descriptor name contains an operating condition (a current density, potential, temperature, time or an _at_ point). Conditions go in the descriptor's `at` or in context; the name is the quantity class, e.g. overpotential with at.current_density_mA_cm2 = 10. |
+| `DESCRIPTOR_CLASS_ALIAS` | error | A descriptor uses a deprecated spelling listed in descriptors.class_aliases; the message names the canonical class. |
+| `DESCRIPTOR_CLASS_NOT_LOWERCASE` | error | The class part of a descriptor name (before the first dot) is not lowercase. Element, species or layer labels are qualifiers after the dot: layer_thickness.Cu, oxidation_state.Cu. |
+| `DUPLICATE_DESCRIPTOR_NAME` | error | The same descriptor name appears twice in one output block. One name, one value per block: a second value is a different condition (state it in `at`) or a different record. |
+| `PREFIX_IN_DESCRIPTOR_NAME` | error | A descriptor name begins with a reaction, technique or method token (orr_, oer_, dft_, xanes., ...; descriptors.name_prefix_tokens). The reaction lives in context, the technique in system.technique, experimental vs computational in system.domain; the name carries only the quantity. |
 | `SIGN_CONVENTION` | error | A cathodic-reaction current is positive; IUPAC convention requires reduction currents negative (ADR-001). |
 | `WRONG_BLOCK` | error | A field is in the wrong block (e.g. reference_electrode/membrane in system.configuration); see the Concept Home Matrix. |
 | `AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` | warning | A descriptor declaring `aggregates` (or listed in descriptors.aggregate_descriptors) is present alongside its members, and their sum differs from its value by more than 0.02. One of the two was not read off the same data. |

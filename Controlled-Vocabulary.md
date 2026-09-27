@@ -122,31 +122,39 @@ The `at:` sub-field is allowed ONLY for describing the operating point of a desc
 | `feed_CO_partial_pressure_bar` | number | `0.1` | For CORR mixing studies (electrochemistry-specific) |
 | `CO_partial_pressure_bar` | number | `0.1` | CO partial pressure at the measurement point |
 | `glyoxal_concentration_mM` | number | `5.0` | For glyoxal (C2 oxygenate) reduction studies |
+| `current_density_mA_cm2` | number | `-10` | Read-out point on a sweep (geometric area), e.g. the overpotential needed to reach 10 mA/cm2; negative for cathodic reactions. Sweep records only |
+| `current_density_ECSA_mA_cm2` | number | `0.5` | As above, per electrochemically active area. Sweep records only |
+| `potential_V_RHE` | number | `0.9` | Read-out potential on a sweep, e.g. the mass activity at 0.9 V_RHE. Sweep records only |
 
-> This list is schema-enforced (`descriptors…at` is `additionalProperties:false`). These six keys are the complete allowed set.
+> This list is schema-enforced (`descriptors…at` is `additionalProperties:false`). These nine keys are the complete allowed set. The three read-out keys are accepted only when `context.electrochemistry.control_mode` is `potentiodynamic` (`AT_READOUT_WITHOUT_SWEEP`).
 
 ### Forbidden `at:` keys (validator error)
 
 - `catalyst`, `sample`, `material`, `electrode` — these are sample identity. Different sample = different record.
-- `potential_V`, `potential_V_vs_RHE`, `current_density_mA_cm-2` — these are operating conditions. Different condition = different record. Put in `context.electrochemistry.potential_setpoint_V` instead.
+- The operating point of a record held at ONE potential or ONE current: it belongs in `context.electrochemistry.potential_setpoint_V` (+ `potential_vs_RHE`) or `current_setpoint_mA_cm2`. Different condition = different record. (A value READ OFF a sweep at a potential or current density is different: use the read-out keys above.)
 - `electrolyte`, `pH`, `concentration_M` — these are cell context. Different context = different record. Put in `context.electrochemistry`.
 
 ## Schema enforcement
 
-These rules are enforced by the validator at the levels indicated:
+What the validator does, rule by rule. The authoritative, generated list of every code with its tier and scope is on the Constraint-Matrix and Validation-Rules pages.
 
 | Rule | Tier |
 |---|---|
-| Descriptor name uses `class.product` pattern | warning |
-| Descriptor class is in the enum above | warning |
-| Product suffix is in the products enum | warning |
-| Descriptor named `faradaic_efficiency.*` or `total_faradaic_efficiency` has value in **[0, 1.5]** (FE is a fraction; >1.5 reads as percent-encoded) | **error** |
-| `at:` sub-field contains a forbidden key (catalyst, potential, etc.) | **error** |
-| Unit string is in the canonical list | warning (suggest canonical) |
-| Performance record has `potential_setpoint_V` or `current_setpoint_mA_cm2` | **error** |
-| Sample composition specified | warning (recommend) |
-| Sample geometry area specified | warning (recommend) |
-| Links to related records | warning (recommend) |
+| Descriptor class (before the first dot) is lowercase | **error** (`DESCRIPTOR_CLASS_NOT_LOWERCASE`) |
+| Descriptor name begins with a reaction, technique or method token | **error** (`PREFIX_IN_DESCRIPTOR_NAME`) |
+| Descriptor name contains a condition (current density, potential, temperature, time, `_at_`) | **error** (`CONDITION_IN_DESCRIPTOR_NAME`) |
+| Same descriptor name twice in one output block | **error** (`DUPLICATE_DESCRIPTOR_NAME`) |
+| Deprecated class spelling (`descriptors.class_aliases`) | **error**, replacement named (`DESCRIPTOR_CLASS_ALIAS`) |
+| Canonical class reported in a unit other than its canonical unit (`descriptors.class_units`) | **error** (`CLASS_UNIT_MISMATCH`) |
+| Descriptor class outside the canonical lists | accepted; request a vocabulary addition if it generalizes |
+| Product suffix of `faradaic_efficiency.*`, `partial_current_density.*`, `production_rate.*` is in the products list | **error** (deprecated aliases are rejected with the canonical token named) |
+| `faradaic_efficiency.*` or `total_faradaic_efficiency` value in **[0, 1.5]** (FE is a fraction; >1.5 reads as percent-encoded) | **error** |
+| `at:` key outside the nine allowed keys | **error** (schema) |
+| `at:` read-out key on a record that is not a sweep | **error** (`AT_READOUT_WITHOUT_SWEEP`) |
+| Unit is a known deprecated spelling (`units.aliases`) | **error**, canonical spelling named |
+| Unit is neither canonical nor a known alias | info (`UNIT_NOT_IN_VOCABULARY`) |
+| Potentiostatic record has `potential_setpoint_V`; galvanostatic record has `current_setpoint_mA_cm2` | **error** (schema) |
+| Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)
 
