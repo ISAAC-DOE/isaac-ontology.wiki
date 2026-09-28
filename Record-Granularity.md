@@ -1,5 +1,47 @@
 
-# Record Granularity — One Measurement, One Record
+# What an ISAAC record is
+
+One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
+
+## One record is one result
+
+A record holds one sample (or one model), one measurement or one calculation, one set of conditions, the values that measurement or calculation produced, and the source they come from. It is one of three kinds:
+
+| Kind | `record_domain` | Example |
+|---|---|---|
+| A catalytic activity, measured | `performance` | Faradaic efficiencies of a Cu electrode at -1.0 V vs RHE in a flow cell; the NH3 formation rate of a Ru catalyst at 673 K and 1 MPa |
+| A structure or state, measured | `characterization` | The Cu K-edge XANES of the as-prepared catalyst; its XRD lattice parameter |
+| A calculation | `simulation` | The CO adsorption energy on Cu(100) with PBE; a simulated XANES spectrum |
+
+## What is never a record
+
+Each of these has reached the repository, and each loses what a reader needs to use the number. The ISAAC form is in the last column.
+
+| Stored as | Why it fails | The ISAAC form |
+|---|---|---|
+| A whole paper in one record | Three catalysts at five potentials in one record cannot be queried (worked example below) | One record per sample, measurement and condition |
+| A survey, review or benchmark across studies ("Ru catalysts for NH3 synthesis, 100 studies") | No sample, no condition and no single measurement stand behind the number | One record per primary result, built from the primary paper |
+| A comparison with another sample ("rate 2.3 times that of catalyst B", `rate_enhancement_vs_catalyst_b`) | The number means nothing without catalyst B's own value | One record per sample with its absolute value, linked with `intended_comparison_target` |
+| A factor in words ("sixfold") | The same as a comparison | The two absolute values, each in its own sample's record |
+| A conclusion or a mechanism ("CO activation creates oxygen vacancies") | A claim is an interpretation of results | No record. Store the measurements behind the claim; the discovery platform reasons over them |
+| A series or a range written as text ("4.06, 8.03, 9.24"; "30-34") | A string cannot be compared, filtered or plotted | `measurement.series`, or one value per condition with `at` |
+| A value the source quotes from another paper (sample "Pt/C (Author 2020)") | The measurement belongs to the other paper | A record of the other paper, built from that paper |
+| An activity, an XRD spacing and a DFT energy in one record | Three kinds of result share one set of fields | Three records, linked with `same_sample_as` or `derived_from` |
+| A term known to be wrong ("literature_survey" submitted as technique "EIS") | Every query on that field returns a false match | Propose the right term (portal, Ontology Editor, "Propose a Change") and store the record once the term exists. Where the vocabulary offers `not_reported`, it is the honest value for what the source does not state |
+
+## Records from the literature
+
+Agents that build records from papers follow the same rule. A search tool that answers questions returns claims, comparisons and summaries, and a record built from an answer inherits them. So:
+
+1. Find papers with any tool. The question you are working on chooses the papers; it never shapes the records.
+2. Work one paper at a time, from the paper's own text: the article, its tables and its supplementary information. A tool's summary of a passage is not the passage.
+3. List the paper's samples, the measurements or calculations it reports on each, and their conditions. Each combination is one record.
+4. Copy each value with its unit from the passage that states it. A value the paper cites from elsewhere is not this paper's result.
+5. When the vocabulary lacks the right term, stop and propose it. Never substitute a nearby term and never guess a value.
+6. Validate every record before submitting it (`POST /portal/api/validate`); each rejection names what to change.
+
+## Record granularity: one measurement, one record
+
 
 ## The rule
 

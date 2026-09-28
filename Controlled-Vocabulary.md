@@ -198,3 +198,11 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 **HTE library membership** — `sample.library` block (`plate_id`, `sample_no`, `position_x_mm`, `position_y_mm`) locates a sample on a composition-spread plate, making plate coordinates queryable instead of buried in asset URIs.
 
 **Computation** — `computation.method.code` + `code_version` are schema fields. Since 2026-09-27 the code is free text (any code is accepted) and its only home.
+
+## Vocabulary expansion (2026-09-27)
+
+**Techniques** gain `catalytic_reactor_test`, `galvanostatic_cycling`, `SECM`, `atom_probe_tomography`, `EPR`, `TGA`, `chemisorption` and `physisorption`. Curators of literature records could not name these measurements and filed them under wrong techniques (a reactor test under `GC`, battery cycling under `chronopotentiometry`). DEMS and OLEMS stay under `mass_spectrometry`.
+
+**Cell type** gains `not_reported`, the value for a source that does not state its cell.
+
+**Domain signals** gain `computation.method=*`: a record that declares a computation method is a calculation, whatever its other fields say (`DOMAIN_INCONSISTENT`).

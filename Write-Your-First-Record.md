@@ -2,6 +2,8 @@
 
 > Truth order: `schema/isaac_record_v1.json` > `data/vocabulary.json` > this page.
 
+**Before the first record:** read [What an ISAAC record is](Record-Granularity). One record holds one result, so a paper usually yields several records, and some things a paper states (a comparison, a conclusion, a survey of other work) are no record at all.
+
 The fastest path to a valid record: copy the example below (it is CI-validated on every schema change), replace the values, validate, submit.
 
 ## The flow (3 calls)

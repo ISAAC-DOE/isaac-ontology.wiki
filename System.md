@@ -66,6 +66,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - chronopotentiometry:       Galvanostatic hold, potential vs. time
 - EIS:                       Electrochemical impedance spectroscopy
 - linear_sweep_voltammetry:  Linear sweep voltammetry (LSV)
+- galvanostatic_cycling:     Repeated galvanostatic charge and discharge (battery cycling)
 ```
 
 #### Microscopy / Surface
@@ -74,6 +75,8 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - SEM:           Scanning electron microscopy
 - AFM:           Atomic force microscopy
 - STM:           Scanning tunneling microscopy
+- SECM:          Scanning electrochemical microscopy
+- atom_probe_tomography: Atom probe tomography (APT)
 ```
 
 #### Computational Methods
@@ -93,6 +96,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - ICP_MS:             Inductively coupled plasma mass spectrometry (elemental/isotopic analysis)
 - ICP_OES:            Inductively coupled plasma optical emission spectroscopy (elemental analysis)
 - NMR:                Nuclear magnetic resonance spectroscopy (molecular identification/quantification)
+- EPR:                Electron paramagnetic resonance spectroscopy (unpaired electrons: radicals, paramagnetic sites, defects)
 - mass_spectrometry:  Mass spectrometry (general, including DEMS, RGA, etc.)
 ```
 
@@ -101,6 +105,15 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - FTIR:               Fourier-transform infrared spectroscopy (molecular bonding, surface species; usable ex situ, in situ, or operando)
 - Raman:              Raman spectroscopy (molecular vibrations, crystal structure, phase identification)
 - UV_Vis:             UV-Visible spectroscopy (electronic transitions, band gap, optical properties)
+```
+
+#### Thermal Analysis, Sorption and Reactor Testing
+```yaml
+- TGA:                    Thermogravimetric analysis (mass change against temperature)
+- chemisorption:          Chemisorption and titration of surface sites (H2, CO or N2O pulses; dispersion, site density)
+- physisorption:          Physisorption isotherms (N2, Ar; BET surface area, pore size)
+- catalytic_reactor_test: Activity and selectivity measured in a catalytic reactor (fixed bed, flow or batch) under a
+                          thermal, photochemical or plasma drive; the product analysis (GC, MS) belongs to the test
 ```
 
 **Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling the cross-domain queries described in Section 6.2.
@@ -303,9 +316,10 @@ detector_model, monochromator_crystal, spectrometer_geometry, compute_architectu
 experimental, computational
 ```
 
-**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation.
+**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation. An entry 'field=*' is a signal whenever the field is present, whatever its value: a record that declares computation.method is a calculation.
 | field = value | says |
 |---|---|
+| `computation.method=*` | `calculation` |
 | `context.environment=ex_situ` | `measurement` |
 | `context.environment=in_silico` | `calculation` |
 | `context.environment=in_situ` | `measurement` |
@@ -387,7 +401,7 @@ SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Arg
 
 **`system.technique`** — Primary technique or computational method used to produce this record.
 ```
-XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, TEM, SEM, AFM, STM, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, mass_spectrometry, FTIR, Raman, UV_Vis
+XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, galvanostatic_cycling, TEM, SEM, AFM, STM, SECM, atom_probe_tomography, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, EPR, mass_spectrometry, FTIR, Raman, UV_Vis, TGA, chemisorption, physisorption, catalytic_reactor_test
 ```
 
 <!-- END GENERATED:vocab -->

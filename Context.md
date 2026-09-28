@@ -66,7 +66,7 @@ Macroscopic state variables imposed on the system.
 For records involving electrochemical cells or half-cell simulations.
 *   **`reaction`**: DEPRECATED. The reaction lives in `context.reaction` (section 3.1b), which serves every kind of chemistry. Kept only so stored records validate; when present it must equal `context.reaction.name`.
 *   **`cell_type`**: (Enum, **required on electrochemical performance records**) The cell body. Performance is a property of a catalyst in a cell; without the cell, two performance records cannot be compared (`CELL_TYPE_MISSING`).
-    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `scanning_droplet_cell`. `three_electrode` names the wiring, draws a `DEPRECATED_CELL_TYPE` warning and stays in the enum only so stored records validate (see "cell_type = cell BODY" below).
+    *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `scanning_droplet_cell`. `not_reported` when the source does not state the cell; never a guessed cell. `three_electrode` names the wiring, draws a `DEPRECATED_CELL_TYPE` warning and stays in the enum only so stored records validate (see "cell_type = cell BODY" below).
     *   `gde_cell`, `mea_cell` and `zero_gap_cell` are fed cells and require `context.transport.feed` (section 3.4). `mea_cell` and `zero_gap_cell` are two-electrode devices with a required device description (see "Full-cell electrolyzers" below).
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
     *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV).
@@ -318,9 +318,9 @@ A two-electrode device has no half-cell potential. A non-null `potential_vs_RHE.
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
-**`context.electrochemistry.cell_type`** — The specific hardware rig body.
+**`context.electrochemistry.cell_type`** — The specific hardware rig body. 'not_reported' when the source does not state the cell; never a guessed cell.
 ```
-flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode, scanning_droplet_cell
+flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode, scanning_droplet_cell, not_reported
 ```
 
 **`context.electrochemistry.control_mode`** — Method of electrochemical control.

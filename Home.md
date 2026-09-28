@@ -12,6 +12,8 @@ Crucially, a record is **not** a raw data archive. It does not replace the raw d
 
 As stable, versioned interfaces, records are built for long-term comparison and reuse across evolving experimental campaigns.
 
+Concretely, one record holds **one result**: one sample or one model, one measurement or one calculation, one set of conditions, the values it produced, and its source. Read [What an ISAAC record is](Record-Granularity) before writing any record, by hand or with an agent.
+
 ## Design Philosophy
 
 The ISAAC record model is designed to solve the "n+1" integration problem in scientific AI. Rather than training models on heterogeneous file formats from dozens of instruments, AI agents interact with a single, uniform representation of scientific knowledge.
@@ -57,7 +59,7 @@ This standard is intended for use by facility staff, data scientists, and autono
 
 | Your task | Read (in order) | ~tokens |
 |---|---|---|
-| **Author a record** | [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~3k |
+| **Author a record (people and agents)** | [What an ISAAC record is](Record-Granularity) → [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~5k |
 | **Query the database** | [Query-API](Query-API) (incl. cookbook) | ~2k |
 | **Understand the structure** | [Schema-Architecture](Schema-Architecture) (generated diagram + 10-block table) | ~1.5k |
 | **Place a field correctly** | [Context](Context) Potential Contract + block one-line rules | ~2k |
