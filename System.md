@@ -354,8 +354,10 @@ beamline_endstation, diffractometer, spectrometer, microscope, potentiostat, chr
 | `APS` | `Argonne National Laboratory` |
 | `Advanced Light Source` | `Lawrence Berkeley National Laboratory` |
 | `Advanced Photon Source, Argonne National Laboratory` | `Argonne National Laboratory` |
+| `BUCT` | `Beijing University of Chemical Technology` |
 | `Berkeley Lab` | `Lawrence Berkeley National Laboratory` |
 | `Caltech` | `California Institute of Technology` |
+| `CityU` | `City University of Hong Kong` |
 | `ESRF` | `European Synchrotron Radiation Facility` |
 | `HFIR` | `Oak Ridge National Laboratory` |
 | `LBL` | `Lawrence Berkeley National Laboratory` |
@@ -380,7 +382,7 @@ not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literat
 
 **`system.organizations`** — Canonical research organizations, identified by ROR (Research Organization Registry, ror.org) — the same registry funders and publishers use. An organization string is only usable for reasoning if two records naming the same institution produce the same key: the discovery engine treats results from one organization as sharing method culture and systematic practice, so 'SLAC' and 'SLAC National Accelerator Laboratory' scoring as two different labs silently inflates how independent the evidence looks. Every ROR id below was resolved against the live registry, not recalled. Add entries by looking the institution up at ror.org; do not invent an id.
 ```
-SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility, Oak Ridge National Laboratory
+SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility, Oak Ridge National Laboratory, Beijing University of Chemical Technology, City University of Hong Kong
 ```
 
 **`system.technique`** — Primary technique or computational method used to produce this record.

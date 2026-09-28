@@ -143,7 +143,7 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Descriptor class (before the first dot) is lowercase | **error** (`DESCRIPTOR_CLASS_NOT_LOWERCASE`) |
 | Descriptor name begins with a reaction, technique or method token | **error** (`PREFIX_IN_DESCRIPTOR_NAME`) |
 | Descriptor name contains a condition (current density, potential, temperature, time, `_at_`) | **error** (`CONDITION_IN_DESCRIPTOR_NAME`) |
-| Same descriptor name twice in one output block | **error** (`DUPLICATE_DESCRIPTOR_NAME`) |
+| Same descriptor name twice in one output block with the same `at` | **error** (`DUPLICATE_DESCRIPTOR_NAME`) |
 | Deprecated class spelling (`descriptors.class_aliases`) | **error**, replacement named (`DESCRIPTOR_CLASS_ALIAS`) |
 | Canonical class reported in a unit other than its canonical unit (`descriptors.class_units`) | **error** (`CLASS_UNIT_MISMATCH`) |
 | Descriptor class outside the canonical lists | accepted; request a vocabulary addition if it generalizes |

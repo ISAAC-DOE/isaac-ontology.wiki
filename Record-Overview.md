@@ -90,6 +90,7 @@ Multiple blocks may coexist. For example, a literature-derived record contains a
 *   **`produced_by`**: (Object, **required on evidence records**, `PRODUCED_BY_MISSING`) Who **produced** the result — a measurement, a calculation or a
     curation pass alike. It needs a `group`, or an `organization` that names a real institution (the placeholders in `system.organization_placeholders`, such as `not_specified_in_source`, name none).
     *   **`group`**, **`organization`**, **`people`** (Array), **`contact`**.
+    *   *Convention for `group`*: a PI's group is the PI's name as printed in the byline followed by "group" (`"Edward H. Sargent group"`; two PIs: `"David Sinton and Edward H. Sargent groups"`); a facility team, center or collaboration uses its own name (`"JCAP high-throughput experimentation"`, `"SUNCAT"`). For a paper, the group is the corresponding author's. Write the same producer the same way in every record: the discovery engine matches producers exactly, and two spellings of one group count as two independent sources.
     *   *Constraint*: `organization` should use a canonical name from
         `system.organizations` in the [[Controlled-Vocabulary]], each of which carries its
         [ROR](https://ror.org) id. `SLAC` and `SLAC National Accelerator Laboratory` are one
