@@ -15,21 +15,21 @@ A record holds one sample (or one model), one measurement or one calculation, on
 
 ## What is never a record
 
-Each of these has reached the repository, and each loses what a reader needs to use the number. The ISAAC form is in the last column.
+Each of these has reached the repository, and each loses what a reader needs to use the number. An error blocks the upload; a warning is accepted and names the fix. Most of these checks read words and strings, so they warn: a legitimate record can look like one of these patterns (a particle size range, a facet label, a paper cited with its SI).
 
-| Stored as | Why it fails | The ISAAC form | Rejected as |
+| Stored as | Why it fails | The ISAAC form | Flagged by the validator as |
 |---|---|---|---|
-| A whole paper in one record | Three catalysts at five potentials in one record cannot be queried (worked example below) | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME`, `QUALIFIER_NOT_A_PRODUCT` |
-| A survey, review or benchmark across studies ("Ru catalysts for NH3 synthesis, 100 studies") | No sample, no condition and no single measurement stand behind the number | One record per primary result, built from the primary paper | `SAMPLE_NOT_ONE_MATERIAL`, `MULTIPLE_SOURCES` |
-| A value the source quotes from another paper (sample "Pt/C (Author 2020)") | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` |
-| A conclusion or a mechanism ("CO activation creates oxygen vacancies") | A claim is an interpretation of results | No record. Store the measurements behind the claim; the discovery platform reasons over them | `SENTENCE_AS_VALUE` |
-| A series, a range or a factor written as text ("4.06, 8.03, 9.24"; "30-34"; "sixfold") | A string cannot be compared, filtered or plotted | `measurement.series`, or one value per condition with `at`; a factor is each sample's own value | `NUMBER_AS_TEXT` |
+| A whole paper in one record | Three catalysts at five potentials in one record cannot be queried (worked example below) | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME` (error), `QUALIFIER_NOT_A_PRODUCT` (warning) |
+| A survey, review or benchmark across studies ("Ru catalysts for NH3 synthesis, 100 studies") | No sample, no condition and no single measurement stand behind the number | One record per primary result, built from the primary paper | `SAMPLE_NOT_ONE_MATERIAL` (warning), `MULTIPLE_SOURCES` (warning) |
+| A value the source quotes from another paper (sample "Pt/C (Author 2020)") | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` (warning) |
+| A conclusion or a mechanism ("CO activation creates oxygen vacancies") | A claim is an interpretation of results | No record. Store the measurements behind the claim; the discovery platform reasons over them | `SENTENCE_AS_VALUE` (warning) |
+| A series, a range or a factor written as text ("4.06, 8.03, 9.24"; "30-34"; "sixfold") | A string cannot be compared, filtered or plotted | `measurement.series`, or one value per condition with `at`; a factor is each sample's own value | `NUMBER_AS_TEXT` (warning) |
 | A comparison with another sample ("rate 2.3 times that of catalyst B", `rate_enhancement_vs_catalyst_b`) | The number means nothing without catalyst B's own value | One record per sample with its absolute value, linked with `intended_comparison_target` | not checked yet |
 | An activity, an XRD spacing and a DFT energy in one record | Three kinds of result share one set of fields | Three records, linked with `same_sample_as` or `derived_from` | not checked yet |
-| A reactor or cell test stored as `ex_situ` | Performance is measured while the reaction runs | `context.environment` `in_situ` or `operando`; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` |
-| A calculation filed as a measurement | A computed number would be compared as if it were measured | `system.domain` `computational`, a model sample, `computation.method` | `DOMAIN_INCONSISTENT` |
-| "The authors" or "unknown" as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus "group" | `PRODUCED_BY_MISSING` |
-| A term known to be wrong ("literature_survey" submitted as technique "EIS") | Every query on that field returns a false match | Propose the right term (portal, Ontology Editor, "Propose a Change") and store the record once the term exists. Where the vocabulary offers `not_reported`, it is the honest value for what the source does not state | `VOCABULARY_SUBSTITUTION` |
+| A reactor or cell test stored as `ex_situ` | Performance is measured while the reaction runs | `context.environment` `in_situ` or `operando`; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (warning) |
+| A calculation filed as a measurement | A computed number would be compared as if it were measured | `system.domain` `computational`, a model sample, `computation.method` | `DOMAIN_INCONSISTENT` (error) |
+| "The authors" or "unknown" as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus "group" | `PRODUCED_BY_MISSING` (error) |
+| A term known to be wrong ("literature_survey" submitted as technique "EIS") | Every query on that field returns a false match | Propose the right term (portal, Ontology Editor, "Propose a Change") and store the record once the term exists. Where the vocabulary offers `not_reported`, it is the honest value for what the source does not state | `VOCABULARY_SUBSTITUTION` (warning) |
 
 ## Records from the literature
 
@@ -40,7 +40,7 @@ Agents that build records from papers follow the same rule. A search tool that a
 3. List the paper's samples, the measurements or calculations it reports on each, and their conditions. Each combination is one record.
 4. Copy each value with its unit from the passage that states it. A value the paper cites from elsewhere is not this paper's result.
 5. When the vocabulary lacks the right term, stop and propose it. Never substitute a nearby term and never guess a value.
-6. Validate every record before submitting it (`POST /portal/api/validate`); each rejection names what to change.
+6. Validate every record before submitting it (`POST /portal/api/validate`) and fix the warnings as well as the errors; each names what to change.
 
 ## Record granularity: one measurement, one record
 
