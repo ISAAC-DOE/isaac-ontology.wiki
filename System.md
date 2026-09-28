@@ -316,10 +316,9 @@ detector_model, monochromator_crystal, spectrometer_geometry, compute_architectu
 experimental, computational
 ```
 
-**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation. An entry 'field=*' is a signal whenever the field is present, whatever its value: a record that declares computation.method is a calculation.
+**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation.
 | field = value | says |
 |---|---|
-| `computation.method=*` | `calculation` |
 | `context.environment=ex_situ` | `measurement` |
 | `context.environment=in_silico` | `calculation` |
 | `context.environment=in_situ` | `measurement` |

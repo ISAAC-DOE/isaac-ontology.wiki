@@ -205,4 +205,4 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 
 **Cell type** gains `not_reported`, the value for a source that does not state its cell.
 
-**Domain signals** gain `computation.method=*`: a record that declares a computation method is a calculation, whatever its other fields say (`DOMAIN_INCONSISTENT`).
+**Processing steps** gain `exafs_fitting`, `linear_combination_fitting`, `peak_fitting` and `equivalent_circuit_fitting`, the home for a method that analysed a measurement. A record whose fields say measurement and which declares `computation.method` draws the warning `COMPUTATION_ON_MEASUREMENT`: a fit belongs in `measurement.processing`, and a computed result of its own is a separate calculation record. (For one day, 2026-09-27, a declared method counted as a calculation signal and blocked such records; it was reverted because an experimental record may legitimately carry the method that analysed it.)
