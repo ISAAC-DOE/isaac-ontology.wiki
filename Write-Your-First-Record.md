@@ -9,6 +9,7 @@ The fastest path to a valid record: copy the example below (it is CI-validated o
 1. `POST /portal/api/validate` — dry-run. Errors block; **warnings mean accepted-but-improvable** (each names its fix); fix what you can.
 2. `POST /portal/api/records` — submit. The 201 response echoes remaining warnings.
 3. `GET /portal/api/records/<id>/quality` — recheck any record's current warnings at any time.
+4. `GET /portal/api/records/attention` — your stored records that no longer meet the current rules, each error with its fix (Validation-Rules, "Your stored records when the rules tighten").
 
 Rejections TEACH: unknown-field errors list the allowed fields at that exact location. Trust them over any prose.
 

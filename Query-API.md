@@ -40,8 +40,11 @@ Warnings are **deterministic functions of the record**, so they are recomputable
 
 ```
 GET /records/<record_id>/quality    # current errors + warnings + info for one record
+GET /records/attention              # YOUR records that fail the current rules, every error with its fix
 GET /quality/summary                # DB-wide counts by warning code (curation dashboard; expensive, not a hot path)
 ```
+
+`/records/attention` checks every record you submitted or co-author against the current validator. It returns `checked`, `needing_update`, `by_code` (records per failing rule) and `records` (`record_id`, `record_domain`, `errors` with `code`, `path` and `message`). Parameters: `limit` (default 50, max 500), `offset`, `code` (one rule), and `owner` (admins only). Fix a listed record with `PUT /records/<id>`; see Validation-Rules, "Your stored records when the rules tighten".
 
 `/quality/summary` returns per-warning-code counts across the DB, so a cron job can track which warning classes are growing.
 

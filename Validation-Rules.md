@@ -119,6 +119,16 @@ Not every record is electrochemical. A plain ex-situ XAS record of an arbitrary 
 4. If a legitimate descriptor name fails the pattern, ask before resorting to `custom.*` — the canonical vocabulary might just be missing it.
 
 
+## Your stored records when the rules tighten
+
+The rules on this page tighten over time. A record stored under earlier rules is never rejected retroactively: it stays in the repository and readable. Its owner brings it up to date:
+
+1. `GET /portal/api/records/attention` lists your records (submitted or co-authored) that do not meet the current rules, each with every error and the message that names its fix. `?code=<RULE>` narrows the list to one rule. The portal's Saved Records page shows the same list when you sign in.
+2. `GET /portal/api/records/<id>`, correct the record, and `POST /portal/api/validate` until it passes.
+3. `PUT /portal/api/records/<id>` with a `change_note`. The previous version is kept in the record's history.
+
+An agent that maintains a lab's records runs these three steps after each change to the rules; no one needs to be told what to fix.
+
 ## The Warnings Tier (live 2026-06-12)
 
 Validation responses now carry three severities:
