@@ -156,7 +156,7 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Potentiostatic record has `potential_setpoint_V`; galvanostatic record has `current_setpoint_mA_cm2` | **error** (schema) |
 | Performance record states no `context.reaction` | **error** (`MISSING_REACTION`) |
 | `context.reaction.name`, `drive`, `catalysis` outside their lists | **error** (vocabulary) |
-| Electrochemical drive without an electrochemistry block, or the reverse | **error** (`REACTION_DRIVE_INCONSISTENT`) |
+| Measured electrochemical reaction without an electrochemistry block, or the reverse | **error** (`REACTION_DRIVE_INCONSISTENT`) |
 | Deprecated `context.electrochemistry.reaction` disagrees with `context.reaction.name` | **error** (`REACTION_MISMATCH`) |
 | Curator-written text contains a hypothesis label, a verdict, benchmark machinery or a case identifier | **error** (`REASONING_IN_RECORD`) |
 | A tag names a use (benchmark case or item, hypothesis) rather than the data | **error** (`TAG_ENCODES_USE`) |

@@ -43,7 +43,7 @@ The chemical transformation the record is about. It serves every kind of catalys
 *   **`catalysis`**: (Required) `heterogeneous` (a solid catalyst, electrodes included), `homogeneous` (a dissolved molecular catalyst), `enzymatic`, or `uncatalyzed`.
 *   **`equation`**: (Optional) Balanced overall equation, e.g. `N2 + 3 H2 -> 2 NH3`, when the token alone does not fix the stoichiometry or the products.
 *   **`notes`**: (Optional) Free text about the reaction.
-*   **Consistency rules**: an `electrochemical` or `photoelectrochemical` drive requires the `context.electrochemistry` block (the cell, the control mode, the applied potential or current), and an electrochemical control mode requires an electrochemical drive (`REACTION_DRIVE_INCONSISTENT`).
+*   **Consistency rules**: a measured `electrochemical` or `photoelectrochemical` reaction requires the `context.electrochemistry` block (the cell, the control mode, the applied potential or current), and an electrochemical control mode requires an electrochemical drive (`REACTION_DRIVE_INCONSISTENT`). A calculation of an electrochemical reaction has no cell: its potential treatment lives in `computation.potential_method` and `context.simulation_assumptions`.
 *   **Deprecated**: `context.electrochemistry.reaction`. Stored records that still carry it keep validating on the old field with a `REACTION_FIELD_DEPRECATED` warning. When both are present they must agree (`REACTION_MISMATCH`). New records state the reaction here only.
 
 Examples:
