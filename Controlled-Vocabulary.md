@@ -199,6 +199,10 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 
 **Computation** — `computation.method.code` + `code_version` are schema fields. Since 2026-09-27 the code is free text (any code is accepted) and its only home.
 
+## Proposing a term
+
+When a field's vocabulary lacks the right term, never substitute a nearby one. Propose the term with `POST /portal/api/vocabulary/proposals` and a JSON body `{section, category, term, description}` (the description says what the term means and where it is used), or in the portal's Ontology Editor. An admin reviews it; `GET /portal/api/vocabulary/proposals` shows your proposals and their decisions. Store the record once the term is added. Every error for an unknown term says the same.
+
 ## Vocabulary expansion (2026-09-27)
 
 **Techniques** gain `catalytic_reactor_test`, `galvanostatic_cycling`, `SECM`, `atom_probe_tomography`, `EPR`, `TGA`, `chemisorption` and `physisorption`. Curators of literature records could not name these measurements and filed them under wrong techniques (a reactor test under `GC`, battery cycling under `chronopotentiometry`). DEMS and OLEMS stay under `mass_spectrometry`.

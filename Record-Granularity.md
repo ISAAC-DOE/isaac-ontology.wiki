@@ -25,7 +25,7 @@ One record holds one result: one sample or one model, one measurement or one cal
 5. A comparison between samples is one record per sample, each with its own absolute value, linked with intended_comparison_target. A factor, a ratio against another sample, or a sentence is never the value.
 6. A statement without a value of its own (a trend, a mechanism, a conclusion) is not an evidence record. Store the values it rests on.
 7. State each condition as the source states it. A condition the source does not give is not_reported where the vocabulary offers it, and is never filled with a default.
-8. If the vocabulary lacks the right term, do not substitute a nearby one. Propose the term (portal, Ontology Editor, 'Propose a Change') and store the record once the term exists.
+8. If the vocabulary lacks the right term, do not substitute a nearby one. Propose the term with POST /portal/api/vocabulary/proposals (section, category, term, and what it means) or in the portal's Ontology Editor, and store the record once the term is added; GET /portal/api/vocabulary/proposals shows the decision.
 
 ## What is never a record
 
@@ -43,7 +43,7 @@ Each of these has reached the repository, and each loses what a reader needs to 
 | A reactor or cell test stored as ex_situ | Performance is measured while the reaction runs | context.environment in_situ or operando; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (warning) |
 | A calculation filed as a measurement | A computed number would be compared as if it were measured | system.domain computational, a model sample, computation.method | `DOMAIN_INCONSISTENT` (error), `COMPUTATION_ON_MEASUREMENT` (warning) |
 | 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (warning) |
-| A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term and store the record once it exists | `VOCABULARY_SUBSTITUTION` (warning) |
+| A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term (POST /portal/api/vocabulary/proposals) and store the record once it exists | `VOCABULARY_SUBSTITUTION` (warning) |
 
 ## Submitting records
 
