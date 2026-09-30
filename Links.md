@@ -37,7 +37,7 @@ Each entry in the `links` list must contain the following fields.
 2.  **Inference**: Agents **must not** infer agreement or disagreement between records unless `rel` is explicitly `validates` or `invalidates`.
 3.  **Neutrality**: A link of `intended_comparison_target` is a neutral assertion of relevance, not a judgment of similarity.
 4.  **Cycles Allowed**: Graph cycles are not prohibited, so agents should not assume the graph is a Directed Acyclic Graph (DAG).
-5.  **Both Ends**: Declare a link once, on the record that makes the assertion. The platform indexes it from both ends: `GET /records/<id>/neighbors` returns the links a record declares and the links other records declare to it, each marked with the side that declared it (see [[Query-API]]).
+5.  **Both Ends**: Declare a link once, on one of the two records. A record uploaded on its own can name only records that already exist, so the newer record usually carries the link; a batch that generates its IDs in advance may link either way. A link back from the other record adds nothing. Leave older records as they are: links are part of a record's scientific content, so editing one to add a link flags every project that cited it for review. The platform indexes each link from both ends: `GET /records/<id>/neighbors` returns the links a record declares and the links other records declare to it, each marked with the side that declared it (see [[Query-API]]).
 
 ## 6. Minimal Examples
 
@@ -119,11 +119,20 @@ Beyond navigation, two link types tell a consumer that evidence is **not indepen
     history: they can be wrong together.
 *   **`replica_of`** — this record is a deliberate repeat of its target.
 
-The discovery engine groups cited evidence by shared cause of error rather than by record id,
-and these links are the strongest signal it reads. Two records linked this way corroborate a
-hypothesis like **one** measurement, not two, and do not raise `n_decisive`. Records sharing
-only an instrument-and-session, or only an organization, are weaker cases of the same idea —
-see [[System]] and [[Attribution]].
+The discovery engine groups cited evidence by shared cause of error, and these links are the
+strongest signal it reads. For projects created under policy 66 or later, a record's specimen
+is its sample group: every record joined to it by `same_sample_as` links, whichever record
+declared each link and through any number of other records, plus every record with the same
+`sample.sample_id` (see [[Sample]]). Records in one group corroborate a hypothesis like **one**
+measurement and do not raise `n_decisive`. A `replica_of` link ties its two records, whichever
+declared it; two replicates of one record stay independent of each other, because each is a
+new draw of the specimen's error. The groups are frozen into each verdict when it is
+evaluated, so a score is reproducible; when a later record changes a group, the project
+briefing flags the verdict for re-evaluation. A group is unresolved when it states two
+different `sample_id` values from one issuer (two globally unique ids, or two local ids of one
+organization), or when it holds more than 5,000 records; a verdict citing an unresolved group
+moves belief but cannot add to `n_decisive` until it is re-evaluated. Records sharing only an instrument-and-session, or only an organization, are
+weaker cases of the same idea: see [[System]] and [[Attribution]].
 
 **Silence is not correlation.** A record declaring no such link and no session is treated as
 independent: the platform will not infer overlap from a missing field. The practical

@@ -67,7 +67,13 @@ Defines macroscopic physical dimensions relevant to the measurement, for ANY sam
 *   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
 
 ### 2.6 `sample.sample_id` (Optional)
-Stable identifier of the **physical** sample or electrode. Two records share a `sample_id` if and only if they measured the same physical object — this is the basis that gives `same_sample_as` links their meaning (e.g. a plain XRD record and an XPS record of the SAME powder). The format is free (lab convention) but must be stable across all records of that object.
+Stable identifier of the **physical** sample or electrode. Two records share a `sample_id` if and only if they measured the same physical object: this is the basis that gives `same_sample_as` links their meaning (e.g. a plain XRD record and an XPS record of the SAME powder). The format is free (lab convention) but must be stable across all records of that object.
+
+State the `sample_id` on the first record of an object and repeat it on every later record of the same object, including every record of a batch. Records that share it are grouped in any upload order, and no record needs to know another record's ID, as a `same_sample_as` link does. One value per record replaces a link between every pair of records.
+
+Use a value that is unique beyond your lab whenever the object may be measured elsewhere: a UUID, an IGSN, a URI or a DOI. Such a value groups records from any lab. A local value such as `S1` groups only the records of one organization (or, where no organization is stated, one research group), because two labs that both write `S1` mean two objects. When another facility measures your object, its record states the same globally unique value, or links to one of your records with `same_sample_as`; a local value the facility gives the object then stands as another name for it. Two different values from one issuer in one group (two globally unique ids, or two local ids of one organization) contradict each other, and the group stays unresolved until one is corrected.
+
+This is the practice of physical-sample identifier systems such as IGSN: one identifier per object, stated in every record that measures it, and a new identifier for each portion cut or split from it, since a portion is another object.
 
 ### 2.7 `sample.library` (Optional)
 High-throughput library membership: locates this sample on a composition-spread plate. Required context for HTE records (e.g. scanning droplet cell screening). Fields: `plate_id` (string), `sample_no` (integer), `position_x_mm`, `position_y_mm`.
