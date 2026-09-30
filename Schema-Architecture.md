@@ -30,7 +30,8 @@ classDiagram
 
     class Context["Context [locked]"] {
     +enum environment
-    +number temperature_K
+    +number/null temperature_K
+    +enum temperature_basis
     +object reaction
     +object electrochemistry
     +object transport

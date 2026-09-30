@@ -77,7 +77,8 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
-*   **`temperature_K`**: (Number, **REQUIRED whenever context is present**) — lives at the context TOP LEVEL (`context.temperature_K`), not inside thermodynamics.
+*   **`temperature_K`**: (Number or `null`, **REQUIRED whenever context is present**) — lives at the context TOP LEVEL (`context.temperature_K`), not inside thermodynamics. `null` only when the source does not state it, with `temperature_basis` `not_reported`.
+*   **`temperature_basis`**: (Enum, optional) Where `temperature_K` comes from: `stated` (the source or the instrument gives the number), `room_temperature` (the source says room temperature without a number: store 298.15 K), `not_reported` (the source does not say: `temperature_K` is `null`). `temperature_K` may be `null` only with `not_reported`, and `not_reported` requires `null`. A default is never a stated temperature: the ambient 298.15 K written in for a reactor run at 673 K is the error this field exists to prevent.
 *   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The thermodynamic scale of reported potentials (e.g., `RHE`, `SHE`).
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
@@ -396,6 +397,11 @@ CO2RR, CORR, OER, HER, ORR, HOR, N2RR, NO3RR, urea_synthesis, AOR, FOR, UOR, CER
 **`context.simulation_assumptions.solvation_model`** — [In Silico] Solvation handling.
 ```
 none, implicit, explicit
+```
+
+**`context.temperature_basis`** — Where context.temperature_K comes from. 'stated': the source or the instrument gives the number. 'room_temperature': the source says room temperature without a number (store 298.15 K). 'not_reported': the source does not say (temperature_K is null). A default is never a stated temperature.
+```
+stated, room_temperature, not_reported
 ```
 
 **`context.transport.feed.phase`** — Phase of the transport feed.
