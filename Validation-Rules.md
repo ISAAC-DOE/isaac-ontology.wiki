@@ -194,6 +194,7 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `MODULATION_DRIVEN_VARIABLE_MISSING` | warning | context.modulation is present but driven_variable is unset, so a consumer cannot tell which condition was being driven. |
 | `MODULATION_RATE_OVERSPECIFIED` | warning | Both frequency_Hz and period_s are given and they can disagree. Declare one. |
 | `MULTIPLE_SOURCES` | warning | More than one work is cited as the source (citation.relation 'source', or no relation). One result comes from one work; the same work published elsewhere is 'reports_this_work', a paper cited for context is 'reference'. |
+| `NEGATIVE_MAGNITUDE` | warning | A descriptor of a class stored as a non-negative magnitude (descriptors.magnitude_classes: overpotential, Tafel slope, ECSA, roughness factor, turnover frequency, exchange current density) has a negative value. The direction is carried by the reaction and by the sign of the current density at which the value is read. |
 | `NO_DATA_OWNER` | warning | Evidence record declares no attribution.contributors with role data_owner. |
 | `NO_LINKS` | warning | Record has no links[] and no tags[]; group it via a typed link (same_sample_as / derived_from / intended_comparison_target) or a tag. |
 | `NUMBER_AS_TEXT` | warning | An absolute or differential descriptor holds text ('9.24', '4.06, 8.03', 'sixfold', 'n.d.'). A value is one number with its unit; several values are a series or separate records; a label is kind categorical. A value below a detection limit has no number form yet. |

@@ -162,7 +162,7 @@ Ag_at_fraction, Au_at_fraction, Cu_at_fraction, Pt_at_fraction, catalyst_loading
 
 **`sample.electrode_type`** — Type of electrode or substrate configuration. Captures the functional form of the electrode assembly, distinct from the sample_form which describes the material form.
 ```
-GDE, thin_film, patterned_film, nanoparticle, foil, mesh, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate
+GDE, thin_film, patterned_film, nanoparticle, foil, mesh, foam, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate
 ```
 
 **`sample.geometry`** — Canonical keys for the sample.geometry free-form object. Use these exact key names to ensure cross-record queryability.

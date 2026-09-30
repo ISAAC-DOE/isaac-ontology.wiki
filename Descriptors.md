@@ -435,6 +435,11 @@ steady_state_current_density, onset_potential, half_wave_potential, limiting_cur
 H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
 ```
 
+**`descriptors.magnitude_classes`** — Descriptor classes stored as a non-negative magnitude. Some are positive by definition (an area, a turnover rate, an exchange current density). For the others the literature uses both signs, and ISAAC stores the magnitude: the direction is carried by the reaction and by the sign of the current density at which the value is read (ADR-001). An HER overpotential of 38 mV at -10 mA/cm2 is overpotential = 0.038 V with at.current_density_mA_cm2 = -10; a cathodic Tafel slope of -120 mV/dec is tafel_slope = 120 mV/dec. A negative value draws NEGATIVE_MAGNITUDE.
+```
+overpotential, tafel_slope, ecsa, roughness_factor, turnover_frequency, exchange_current_density
+```
+
 **`descriptors.name_prefix_tokens`** — Reaction, technique and method tokens that must not begin a descriptor name (PREFIX_IN_DESCRIPTOR_NAME). The reaction is stated in context, the technique in system.technique and experimental vs computational in system.domain, so the name carries only the quantity: half_wave_potential, not orr_half_wave_potential; edge_position, not xanes.edge_position; adsorption_energy.O2, not dft_o2_adsorption_energy. Organization namespaces (lbnl.xps.elements_detected) are not affected.
 ```
 co2rr, corr, oer, her, orr, nrr, n2rr, aor, no3rr, hor, uor, mor, eor, xas, xanes, exafs, herfd, herfd_xas, herfd_xanes, xes, rixs, xps, ups, xrf, xrd, saxs, waxs, pdf, sans, cv, lsv, eis, tem, sem, afm, stm, dft, aimd, kmc, mkm, mlip, gc, hplc, icp, icp_ms, icp_oes, nmr, ftir, raman, uv_vis, uvvis, epr, tga, bet, tpd, tpr, sers, dems, secm
