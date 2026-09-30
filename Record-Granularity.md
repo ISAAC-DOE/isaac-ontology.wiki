@@ -3,9 +3,12 @@
 
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
+<!-- BEGIN GENERATED:record-contract -->
+*Generated from `data/record_contract.json` (version 2026-09-30). Agents receive the same contract from `GET /portal/api/contract`.*
+
 ## One record is one result
 
-A record holds one sample (or one model), one measurement or one calculation, one set of conditions, the values that measurement or calculation produced, and the source they come from. It is one of three kinds:
+One record holds one result: one sample or one model, one measurement or one calculation, one set of conditions, the values that measurement or calculation produced, and the one work they come from. Several values from the same measurement stay together: three Faradaic efficiencies from one GC injection are one record, and a spectrum or a time series is a measurement.series inside one record.
 
 | Kind | `record_domain` | Example |
 |---|---|---|
@@ -13,34 +16,54 @@ A record holds one sample (or one model), one measurement or one calculation, on
 | A structure or state, measured | `characterization` | The Cu K-edge XANES of the as-prepared catalyst; its XRD lattice parameter |
 | A calculation | `simulation` | The CO adsorption energy on Cu(100) with PBE; a simulated XANES spectrum |
 
+## Deciding what goes in one record
+
+1. For each value you want to store, answer four questions: which work measured or computed it; on which sample or model; by which technique; under which conditions.
+2. The work that measured or computed a value is its source. If the document in front of you reports a value from other work (a review, a benchmark table, an introduction), open that work and build the record from it. Cite the document you started from with relation 'reference'.
+3. Values with the same four answers go in one record. A different answer to any of the four starts a new record.
+4. A measured value and a computed value are two records, even when one paper reports both. Link them with intended_comparison_target when one bears on the other.
+5. A comparison between samples is one record per sample, each with its own absolute value, linked with intended_comparison_target. A factor, a ratio against another sample, or a sentence is never the value.
+6. A statement without a value of its own (a trend, a mechanism, a conclusion) is not an evidence record. Store the values it rests on.
+7. State each condition as the source states it. A condition the source does not give is not_reported where the vocabulary offers it, and is never filled with a default.
+8. If the vocabulary lacks the right term, do not substitute a nearby one. Propose the term (portal, Ontology Editor, 'Propose a Change') and store the record once the term exists.
+
 ## What is never a record
 
 Each of these has reached the repository, and each loses what a reader needs to use the number. An error blocks the upload; a warning is accepted and names the fix. Most of these checks read words and strings, so they warn: a legitimate record can look like one of these patterns (a particle size range, a facet label, a paper cited with its SI).
 
 | Stored as | Why it fails | The ISAAC form | Flagged by the validator as |
 |---|---|---|---|
-| A whole paper in one record | Three catalysts at five potentials in one record cannot be queried (worked example below) | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME` (error), `QUALIFIER_NOT_A_PRODUCT` (warning) |
-| A survey, review or benchmark across studies ("Ru catalysts for NH3 synthesis, 100 studies") | No sample, no condition and no single measurement stand behind the number | One record per primary result, built from the primary paper | `SAMPLE_NOT_ONE_MATERIAL` (warning), `MULTIPLE_SOURCES` (warning) |
-| A value the source quotes from another paper (sample "Pt/C (Author 2020)") | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` (warning) |
-| A conclusion or a mechanism ("CO activation creates oxygen vacancies") | A claim is an interpretation of results | No record. Store the measurements behind the claim; the discovery platform reasons over them | `SENTENCE_AS_VALUE` (warning) |
-| A series, a range or a factor written as text ("4.06, 8.03, 9.24"; "30-34"; "sixfold") | A string cannot be compared, filtered or plotted | `measurement.series`, or one value per condition with `at`; a factor is each sample's own value | `NUMBER_AS_TEXT` (warning) |
-| A comparison with another sample ("rate 2.3 times that of catalyst B", `rate_enhancement_vs_catalyst_b`) | The number means nothing without catalyst B's own value | One record per sample with its absolute value, linked with `intended_comparison_target` | not checked yet |
-| An activity, an XRD spacing and a DFT energy in one record | Three kinds of result share one set of fields | Three records, linked with `same_sample_as` or `derived_from` | not checked yet |
-| A reactor or cell test stored as `ex_situ` | Performance is measured while the reaction runs | `context.environment` `in_situ` or `operando`; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (warning) |
-| A calculation filed as a measurement | A computed number would be compared as if it were measured | `system.domain` `computational`, a model sample, `computation.method` | `DOMAIN_INCONSISTENT` (error), `COMPUTATION_ON_MEASUREMENT` (warning) |
-| "The authors" or "unknown" as the producer of a paper's result | It names no one, and the independence of two results is judged by who produced them | The group as printed in the paper: the PI's name plus "group". Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is `not_reported` | `PRODUCED_BY_MISSING` (error) for literature, `PRODUCED_BY_UNNAMED` (warning) otherwise |
-| A term known to be wrong ("literature_survey" submitted as technique "EIS") | Every query on that field returns a false match | Propose the right term (portal, Ontology Editor, "Propose a Change") and store the record once the term exists. Where the vocabulary offers `not_reported`, it is the honest value for what the source does not state | `VOCABULARY_SUBSTITUTION` (warning) |
+| A whole paper in one record | Several catalysts at several conditions in one record cannot be queried | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME` (error), `QUALIFIER_NOT_A_PRODUCT` (warning) |
+| A survey, review or benchmark across studies | No sample, no condition and no single measurement stand behind the number | One record per original result, built from the original paper | `SAMPLE_NOT_ONE_MATERIAL` (warning), `MULTIPLE_SOURCES` (warning) |
+| A value the source quotes from another paper | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` (warning) |
+| A conclusion or a mechanism | A claim interprets results | No record; store the measurements it rests on | `SENTENCE_AS_VALUE` (warning) |
+| A series, a range or a factor written as text ('4.06, 8.03, 9.24'; 'sixfold') | A string cannot be compared, filtered or plotted | measurement.series, separate records, or each sample's own value | `NUMBER_AS_TEXT` (warning) |
+| A comparison with another sample stored as a value | The number means nothing without the other sample's own value | One record per sample, linked with intended_comparison_target | not checked yet |
+| An activity, a characterization and a calculation in one record | Three kinds of result share one set of fields | Three records, linked | not checked yet |
+| A reactor or cell test stored as ex_situ | Performance is measured while the reaction runs | context.environment in_situ or operando; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (warning) |
+| A calculation filed as a measurement | A computed number would be compared as if it were measured | system.domain computational, a model sample, computation.method | `DOMAIN_INCONSISTENT` (error), `COMPUTATION_ON_MEASUREMENT` (warning) |
+| 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (warning) |
+| A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term and store the record once it exists | `VOCABULARY_SUBSTITUTION` (warning) |
 
-## Records from the literature
+## Submitting records
 
-Agents that build records from papers follow the same rule. A search tool that answers questions returns claims, comparisons and summaries, and a record built from an answer inherits them. So:
+1. Validate every record with POST /portal/api/validate before submitting it.
+2. Fix every error. Errors block the upload, and each one names its fix.
+3. Read every warning. A warning is accepted, and it flags a pattern on this page: fix the record, or keep it as it is only when you have checked that the warning does not apply.
+4. Submit with POST /portal/api/records and read the whole response. A 201 can carry warnings.
+5. Check GET /portal/api/records/attention from time to time. It lists your stored records that no longer meet the current rules, each with its fix.
 
-1. Find papers with any tool. The question you are working on chooses the papers; it never shapes the records.
-2. Work one paper at a time, from the paper's own text: the article, its tables and its supplementary information. A tool's summary of a passage is not the passage.
-3. List the paper's samples, the measurements or calculations it reports on each, and their conditions. Each combination is one record.
-4. Copy each value with its unit from the passage that states it. A value the paper cites from elsewhere is not this paper's result.
-5. When the vocabulary lacks the right term, stop and propose it. Never substitute a nearby term and never guess a value.
-6. Validate every record before submitting it (`POST /portal/api/validate`) and fix the warnings as well as the errors; each names what to change.
+## Worked examples
+
+Each example is a complete record that passes the validator; CI checks every one on every change.
+
+- **A laboratory measurement of catalytic activity**: [co2rr_performance_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/co2rr_performance_record.json)
+- **An ex situ spectrum of a material**: [ex_situ_xanes_cuo2_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ex_situ_xanes_cuo2_record.json)
+- **A calculation**: [dft_neb_evidence_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/dft_neb_evidence_record.json)
+- **A value first read in a review, recorded from the original paper that measured it**: [literature_original_paper_rate_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_original_paper_rate_record.json)
+- **One paper, two catalysts: one record each, linked as a comparison**: [literature_paper_catalyst_a_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_a_record.json), [literature_paper_catalyst_b_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_b_record.json)
+- **One paper, a measurement and a calculation: two records, linked**: [literature_paper_catalyst_a_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_a_record.json), [literature_paper_calculation_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_calculation_record.json)
+<!-- END GENERATED:record-contract -->
 
 ## Record granularity: one measurement, one record
 

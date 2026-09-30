@@ -59,7 +59,7 @@ This standard is intended for use by facility staff, data scientists, and autono
 
 | Your task | Read (in order) | ~tokens |
 |---|---|---|
-| **Author a record (people and agents)** | [What an ISAAC record is](Record-Granularity) → [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~5k |
+| **Author a record (people and agents)** | [What an ISAAC record is](Record-Granularity) (agents: `GET /portal/api/contract`, the same rules as data) → [Write-Your-First-Record](Write-Your-First-Record) → your block page's generated vocabulary | ~5k |
 | **Query the database** | [Query-API](Query-API) (incl. cookbook) | ~2k |
 | **Understand the structure** | [Schema-Architecture](Schema-Architecture) (generated diagram + 10-block table) | ~1.5k |
 | **Place a field correctly** | [Context](Context) Potential Contract + block one-line rules | ~2k |
