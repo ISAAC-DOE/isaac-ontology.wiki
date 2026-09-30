@@ -37,6 +37,7 @@ Each entry in the `links` list must contain the following fields.
 2.  **Inference**: Agents **must not** infer agreement or disagreement between records unless `rel` is explicitly `validates` or `invalidates`.
 3.  **Neutrality**: A link of `intended_comparison_target` is a neutral assertion of relevance, not a judgment of similarity.
 4.  **Cycles Allowed**: Graph cycles are not prohibited, so agents should not assume the graph is a Directed Acyclic Graph (DAG).
+5.  **Both Ends**: Declare a link once, on the record that makes the assertion. The platform indexes it from both ends: `GET /records/<id>/neighbors` returns the links a record declares and the links other records declare to it, each marked with the side that declared it (see [[Query-API]]).
 
 ## 6. Minimal Examples
 
