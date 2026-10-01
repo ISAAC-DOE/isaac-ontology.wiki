@@ -4,7 +4,7 @@
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
 <!-- BEGIN GENERATED:record-contract -->
-*Generated from `data/record_contract.json` (version 2026-09-30.2). Agents receive the same contract from `GET /portal/api/contract`.*
+*Generated from `data/record_contract.json` (version 2026-10-01.1). Agents receive the same contract from `GET /portal/api/contract`.*
 
 ## One record is one result
 
@@ -33,25 +33,26 @@ Each of these has reached the repository, and each loses what a reader needs to 
 
 | Stored as | Why it fails | The ISAAC form | Flagged by the validator as |
 |---|---|---|---|
-| A whole paper in one record | Several catalysts at several conditions in one record cannot be queried | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME` (error), `QUALIFIER_NOT_A_PRODUCT` (warning) |
-| A survey, review or benchmark across studies | No sample, no condition and no single measurement stand behind the number | One record per original result, built from the original paper | `SAMPLE_NOT_ONE_MATERIAL` (warning), `MULTIPLE_SOURCES` (warning) |
-| A value the source quotes from another paper | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` (warning) |
-| A conclusion or a mechanism | A claim interprets results | No record; store the measurements it rests on | `SENTENCE_AS_VALUE` (warning) |
+| A whole paper in one record | Several catalysts at several conditions in one record cannot be queried | One record per sample, measurement and condition | `DUPLICATE_DESCRIPTOR_NAME` (error), `QUALIFIER_NOT_A_PRODUCT` (hold) |
+| A survey, review or benchmark across studies | No sample, no condition and no single measurement stand behind the number | One record per original result, built from the original paper | `SAMPLE_NOT_ONE_MATERIAL` (hold), `MULTIPLE_SOURCES` (hold) |
+| A value the source quotes from another paper | The measurement belongs to the other paper | A record of the other paper, built from that paper | `SAMPLE_NAME_CITES_A_PAPER` (hold) |
+| A conclusion or a mechanism | A claim interprets results | No record; store the measurements it rests on | `SENTENCE_AS_VALUE` (hold) |
 | A series, a range or a factor written as text ('4.06, 8.03, 9.24'; 'sixfold') | A string cannot be compared, filtered or plotted | measurement.series, separate records, or each sample's own value | `NUMBER_AS_TEXT` (warning) |
 | A comparison with another sample stored as a value | The number means nothing without the other sample's own value | One record per sample, linked with intended_comparison_target | not checked yet |
 | An activity, a characterization and a calculation in one record | Three kinds of result share one set of fields | Three records, linked | not checked yet |
-| A reactor or cell test stored as ex_situ | Performance is measured while the reaction runs | context.environment in_situ or operando; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (warning) |
+| A reactor or cell test stored as ex_situ | Performance is measured while the reaction runs | context.environment in_situ or operando; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (hold) |
 | A calculation filed as a measurement | A computed number would be compared as if it were measured | system.domain computational, a model sample, computation.method | `DOMAIN_INCONSISTENT` (error), `COMPUTATION_ON_MEASUREMENT` (warning) |
-| 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (warning) |
-| A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term (POST /portal/api/vocabulary/proposals) and store the record once it exists | `VOCABULARY_SUBSTITUTION` (warning) |
+| 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (hold) |
+| A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term (POST /portal/api/vocabulary/proposals) and store the record once it exists | `VOCABULARY_SUBSTITUTION` (hold) |
 
 ## Submitting records
 
-1. Validate every record with POST /portal/api/validate before submitting it.
-2. Fix every error. Errors block the upload, and each one names its fix.
-3. Read every warning. A warning is accepted, and it flags a pattern on this page: fix the record, or keep it as it is only when you have checked that the warning does not apply.
-4. Submit with POST /portal/api/records and read the whole response. A 201 can carry warnings.
-5. Check GET /portal/api/records/attention from time to time. It lists your stored records that no longer meet the current rules, each with its fix.
+1. Validate every record with POST /portal/api/validate before submitting it. Its outcome says what a submission would do: publish, hold or reject.
+2. Fix every error. Errors reject the upload (HTTP 400), and each one names its fix.
+3. Fix every hold warning. A record that carries one is stored privately and not published (HTTP 409, reason held). It is not visible to anyone else, in search results, or to discovery agents. Send a corrected version without hold warnings with POST or PUT, and it is published. Stop a batch at the first held record, fix the cause in your pipeline, then continue.
+4. Read every other warning. Records with other warnings are accepted; each warning flags a pattern on this page: fix the record, or keep it as it is only when you have checked that the warning does not apply.
+5. Submit with POST /portal/api/records and read the whole response: 201 published, 409 held or held_backlog, 400 rejected.
+6. Check GET /portal/api/records/held and GET /portal/api/records/attention from time to time. They list your held records and your stored records that no longer meet the current rules, each with its fix.
 
 ## Worked examples
 

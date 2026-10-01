@@ -9,8 +9,8 @@ The fastest path to a valid record: copy the example below (it is CI-validated o
 ## The flow (3 calls)
 
 0. `GET /portal/api/contract` (no sign-in needed): what one record is, the procedure for deciding what goes in it, what is never a record, and worked examples, as data. It is the same text as [What an ISAAC record is](Record-Granularity); every validation response points to it.
-1. `POST /portal/api/validate` — dry-run. Errors block; **warnings mean accepted-but-improvable** (each names its fix); fix what you can.
-2. `POST /portal/api/records` — submit. The 201 response echoes remaining warnings.
+1. `POST /portal/api/validate`: a dry run. Its `outcome` says what a submission would do: `publish`, `hold` or `reject`. Errors reject the record. **Hold warnings** (listed in `hold`) keep it private until fixed. Other warnings are accepted, and each names its fix.
+2. `POST /portal/api/records`: submit. **201**: published (the response echoes remaining warnings). **409 `held`**: stored privately and not published. It is not visible to anyone else, in search results, or to discovery agents. Fix the fields the response names. Send a version without hold warnings with `POST` or `PUT /portal/api/records/<id>`; it is then published. Stop a batch at the first held record. **400**: rejected. `GET /portal/api/records/held` lists your held records; at 20, further records that would be held are refused and not stored (records with no hold warnings still publish) until you fix or discard a held record.
 3. `GET /portal/api/records/<id>/quality` — recheck any record's current warnings at any time.
 4. `GET /portal/api/records/attention` — your stored records that no longer meet the current rules, each error with its fix (Validation-Rules, "Your stored records when the rules tighten").
 
