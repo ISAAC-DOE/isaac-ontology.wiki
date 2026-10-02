@@ -26,7 +26,7 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 *   **`content_role`**: (Enum) The semantic role of the file (see the [Controlled Vocabulary](#controlled-vocabulary-generated-from-datavocabularyjson-schema-v105) section below).
 *   **`uri`**: (String) An opaque, scheme-agnostic locator string. No specific protocol is assumed; resolution is handled by external ISAAC resolvers.
     *   *Examples*: `repo://my-workflow/v1`, `nersc://scratch/job1`, `s3://bucket/data.h5`, `https://doi.org/10.1234/dataset`, `doi://10.1234`
-*   **`sha256`**: (String) The SHA-256 checksum of the resource, ensuring strict fixity and integrity.
+*   **`sha256`**: (String) The SHA-256 checksum of the resource, ensuring strict fixity and integrity. When there is no file to hash, write a placeholder that says so: `not_available_literature_source` for a publication, `not_available` for a database entry or any other resource you do not hold. A string of zeros reads as a real checksum; do not use it.
 
 ### 2.2 Recommended / Optional Fields
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
@@ -46,7 +46,7 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
     ```json
     {"asset_id": "database_entry", "content_role": "raw_data_pointer",
      "uri": "https://www.catalysis-hub.org/publications/PasumarthiDoubleLayer2023",
-     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "sha256": "not_available",
      "database_entry": {"database": "Catalysis-Hub", "entry_id": "452799",
                         "collection": "PasumarthiDoubleLayer2023"}}
     ```
