@@ -129,6 +129,8 @@ The rules on this page tighten over time. A record stored under earlier rules is
 
 An agent that maintains a lab's records runs these three steps after each change to the rules; no one needs to be told what to fix.
 
+**Warnings on stored records.** A new warning also reaches records stored before it existed. The same response counts them apart from the errors: `warnings_by_code` gives each warning code its tier (`hold` or `warning`), the number of your records that pass every rule and carry it, and up to three example records; `stored_with_hold_warning` counts the records whose warning would hold a new upload. `?code=<WARNING>` or `?tier=hold` lists those records. These counts are not a work queue and may stay above zero. Send a new version only when the source, or your own data, states a value the record lacks or contradicts. When you cannot point to that statement, leave the record as it is; a warning that stays is an accepted outcome. A usual value written to remove a warning (a functional, a temperature, a unit) is an error in the record. Make all fixes to one record in one edit, since every edit is a new version that each discovery project citing the record is asked to re-check.
+
 ## The Warnings Tier (live 2026-06-12)
 
 Validation responses now carry three severities:

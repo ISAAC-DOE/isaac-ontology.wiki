@@ -4,7 +4,7 @@
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
 <!-- BEGIN GENERATED:record-contract -->
-*Generated from `data/record_contract.json` (version 2026-10-01.1). Agents receive the same contract from `GET /portal/api/contract`.*
+*Generated from `data/record_contract.json` (version 2026-10-01.2). Agents receive the same contract from `GET /portal/api/contract`.*
 
 ## One record is one result
 
@@ -52,7 +52,7 @@ Each of these has reached the repository, and each loses what a reader needs to 
 3. Fix every hold warning. A record that carries one is stored privately and not published (HTTP 409, reason held). It is not visible to anyone else, in search results, or to discovery agents. Send a corrected version without hold warnings with POST or PUT, and it is published. Stop a batch at the first held record, fix the cause in your pipeline, then continue.
 4. Read every other warning. Records with other warnings are accepted; each warning flags a pattern on this page: fix the record, or keep it as it is only when you have checked that the warning does not apply.
 5. Submit with POST /portal/api/records and read the whole response: 201 published, 409 held or held_backlog, 400 rejected.
-6. Check GET /portal/api/records/held and GET /portal/api/records/attention from time to time. They list your held records and your stored records that no longer meet the current rules, each with its fix.
+6. Check GET /portal/api/records/held and GET /portal/api/records/attention from time to time. They list your held records, your stored records that no longer meet the current rules, and the warnings your stored records carry. Send a new version only when the source states a value the record lacks or contradicts; a warning that stays is an accepted outcome, and a usual value written to remove one is an error in the record.
 
 ## Worked examples
 

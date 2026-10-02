@@ -12,7 +12,7 @@ The fastest path to a valid record: copy the example below (it is CI-validated o
 1. `POST /portal/api/validate`: a dry run. Its `outcome` says what a submission would do: `publish`, `hold` or `reject`. Errors reject the record. **Hold warnings** (listed in `hold`) keep it private until fixed. Other warnings are accepted, and each names its fix.
 2. `POST /portal/api/records`: submit. **201**: published (the response echoes remaining warnings). **409 `held`**: stored privately and not published. It is not visible to anyone else, in search results, or to discovery agents. Fix the fields the response names. Send a version without hold warnings with `POST` or `PUT /portal/api/records/<id>`; it is then published. Stop a batch at the first held record. **400**: rejected. `GET /portal/api/records/held` lists your held records; at 20, further records that would be held are refused and not stored (records with no hold warnings still publish) until you fix or discard a held record.
 3. `GET /portal/api/records/<id>/quality` — recheck any record's current warnings at any time.
-4. `GET /portal/api/records/attention` — your stored records that no longer meet the current rules, each error with its fix (Validation-Rules, "Your stored records when the rules tighten").
+4. `GET /portal/api/records/attention`: your stored records that no longer meet the current rules, each error with its fix, and the warnings your stored records carry, counted apart (Validation-Rules, "Your stored records when the rules tighten").
 
 Rejections TEACH: unknown-field errors list the allowed fields at that exact location. Trust them over any prose.
 
