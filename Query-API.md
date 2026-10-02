@@ -24,8 +24,8 @@ Records connect in two ways, and the API serves both.
 | Key | Derived from | Example value |
 |---|---|---|
 | `study` | the DOI of each cited source (`citation.doi`, or a `https://doi.org/...` asset link), relation `source`, `reports_this_work` or unstated; a paper and its SI are one study. Without a DOI: the title and year. A database record: its database and collection | `doi:10.1038/s41929-023-01008-0`, `db:catalysis-hub:pasumarthidoublelayer2023` |
-| `sample_id` | `sample.sample_id` | `sample:cu-foil 07` |
-| `lab` | `attribution.produced_by.group` | `group:joel w. ager group` |
+| `sample_id` | `sample.sample_id`. A local id (`S1`, `cu-foil 07`) is scoped by the organization, else the lab, since two labs writing `S1` mean two objects; an IGSN, UUID, DOI or URL keys as written | `sample:ror:05gzmn429/cu-foil 07` |
+| `lab` | `attribution.produced_by.group`, without a trailing "group", "lab" or "research group", so "Joel W. Ager" and "Joel W. Ager group" are one lab | `group:joel w. ager` |
 | `organization` | `attribution.produced_by.organization` (else `system.facility.organization`), resolved through the vocabulary's aliases to a ROR id | `ror:05gzmn429` |
 | `setup` | `system.facility` name, laboratory and beamline, with `system.instrument.instrument_name`. Measurements only; an instrument model with no facility names no setup | `setup:ssrl\|\|15-2\|bl15-2 herfd station` |
 | `method` | `computation.method` family, functional and code; a DFT method only with its functional | `method:dft\|rpbe\|vasp` |
