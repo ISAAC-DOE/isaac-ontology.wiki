@@ -252,7 +252,7 @@ Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
 
 ```json
 "context": {
-  "environment": "in_situ", "temperature_K": 298.15,
+  "environment": "in_situ", "temperature_K": 298.15, "temperature_basis": "room_temperature",
   "reaction": {"name": "CO2RR", "drive": "electrochemical", "catalysis": "heterogeneous"},
   "electrochemistry": {
     "cell_type": "gde_cell", "control_mode": "galvanostatic", "current_setpoint_mA_cm2": -200.0,

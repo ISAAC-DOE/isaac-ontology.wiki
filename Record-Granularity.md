@@ -4,7 +4,7 @@
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
 <!-- BEGIN GENERATED:record-contract -->
-*Generated from `data/record_contract.json` (version 2026-10-01.2). Agents receive the same contract from `GET /portal/api/contract`.*
+*Generated from `data/record_contract.json` (version 2026-10-02.1). Agents receive the same contract from `GET /portal/api/contract`.*
 
 ## One record is one result
 
@@ -18,18 +18,18 @@ One record holds one result: one sample or one model, one measurement or one cal
 
 ## Deciding what goes in one record
 
-1. For each value you want to store, answer four questions: which work measured or computed it; on which sample or model; by which technique; under which conditions.
-2. The work that measured or computed a value is its source. If the text in front of you reports a value from other work (a review, a benchmark table, an introduction, or the answer of a search or question-answering tool), open that work and build the record from it. Cite the document you started from with relation 'reference'. A tool's answer is never a source, and a value you cannot read in the work itself is not recorded.
+1. For each value you want to store, answer four questions: which work measured or computed it; on which sample or model; by which technique; under which conditions. For a computed value, the technique is the method this result's methods write-up names: the code, and the functional or other level of theory (a wavefunction method, a force field), with a dispersion or solvation correction when the write-up applies one to this result. Never take them from another calculation, a citation or a software default. For an experiment, the conditions include the temperature, pressure, feed or electrolyte, potential or current, and the cell or reactor that the source states.
+2. The work that measured or computed a value is its source. If the text in front of you reports a value from other work (a review, a benchmark table, an introduction, or the answer of a search or question-answering tool), open that work and build the record from it. Cite the document you started from with relation 'reference'. A tool's answer is never a source, and a value you cannot read in the work itself is not recorded. Hash the bytes of every file you hold. A cited paper whose file you do not hold has sha256 'not_available_literature_source', a file you hold but cannot hash has 'not_available', and a checksum of zeros is never written.
 3. Values with the same four answers go in one record. A different answer to any of the four starts a new record. For a calculation, the model is the whole computed system: a different adsorbate, site or coverage is a different model and a new record (CO, H and O adsorbed on Pd(111) are three records).
 4. A measured value and a computed value are two records, even when one paper reports both. Link them with intended_comparison_target when one bears on the other.
 5. A comparison between samples is one record per sample, each with its own absolute value, linked with intended_comparison_target. A factor, a ratio against another sample, or a sentence is never the value.
 6. A statement without a value of its own (a trend, a mechanism, a conclusion) is not an evidence record. Store the values it rests on.
-7. State each condition as the source states it, and never fill one with a default. A temperature the source does not give is temperature_K null with temperature_basis 'not_reported'; 'room temperature' in the source is 298.15 K with temperature_basis 'room_temperature'. Other conditions the source does not give are not_reported where the vocabulary offers it.
+7. State each condition as the source states it, and never fill one with a default. A temperature the source does not give is temperature_K null with temperature_basis 'not_reported'; 'room temperature' in the source is 298.15 K with temperature_basis 'room_temperature'. Other conditions the source does not give are not_reported where the vocabulary offers it. not_reported means this work never states the value: search the whole work (text, methods, tables, figure captions, footnotes and supporting information) before writing it. A calculation's temperature belongs to its method. Only an electronic energy with no thermal correction, or a 0 K enthalpy that adds only the zero-point energy, takes temperature_K 0, and only when the source states no other temperature. Molecular dynamics, Monte Carlo and microkinetic results, and free energies, take the temperature the source states; if it states none, temperature_K is null with temperature_basis 'not_reported', never an assumed 298.15 K. This rule is for calculations only.
 8. If the vocabulary lacks the right term, do not substitute a nearby one. Propose the term with POST /portal/api/vocabulary/proposals (section, category, term, and what it means) or in the portal's Ontology Editor, and store the record once the term is added; GET /portal/api/vocabulary/proposals shows the decision.
 
 ## What is never a record
 
-Each of these has reached the repository, and each loses what a reader needs to use the number. An error blocks the upload; a warning is accepted and names the fix. Most of these checks read words and strings, so they warn: a legitimate record can look like one of these patterns (a particle size range, a facet label, a paper cited with its SI).
+Each of these has reached the repository, and each loses what a reader needs to use the number. An error rejects the upload. A hold warning keeps the record private until a corrected version passes without hold warnings. Any other warning is accepted: follow its text, which may tell you to keep a value as not_reported. Most of these checks read words and strings, so many of them only warn: a legitimate record can look like one of these patterns (a particle size range, a facet label, a paper cited with its SI).
 
 | Stored as | Why it fails | The ISAAC form | Flagged by the validator as |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Each of these has reached the repository, and each loses what a reader needs to 
 | An activity, a characterization and a calculation in one record | Three kinds of result share one set of fields | Three records, linked | not checked yet |
 | A reactor or cell test stored as ex_situ | Performance is measured while the reaction runs | context.environment in_situ or operando; a measurement outside the reaction is a characterization record | `PERFORMANCE_EX_SITU` (hold) |
 | A calculation filed as a measurement | A computed number would be compared as if it were measured | system.domain computational, a model sample, computation.method | `DOMAIN_INCONSISTENT` (error), `COMPUTATION_ON_MEASUREMENT` (warning) |
-| 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (hold) |
+| 'The authors' or 'unknown' as the producer | It names no one, and the independence of two results is judged by who produced them | The group as printed in the source: the PI's name plus 'group'. Outside the literature, a producer that truly cannot be named (anonymized or industrial data) is not_reported | `PRODUCED_BY_MISSING` (error), `PRODUCED_BY_UNNAMED` (warning) |
 | A vocabulary term known to be wrong | Every query on that field returns a false match | Propose the right term (POST /portal/api/vocabulary/proposals) and store the record once it exists | `VOCABULARY_SUBSTITUTION` (hold) |
 
 ## Submitting records
