@@ -196,4 +196,4 @@ record_type:
 
 **Tags describe the data, never its use.** A tag names a dataset, a campaign, a material system, a facility or a publication (`jcap-hte`, `xu-2026-cuag-stripes`). A tag that names how the record is used (a benchmark case or item such as `case_3-LIT-0001`, a hypothesis) is rejected (`TAG_ENCODES_USE`); that bookkeeping lives with whatever uses the record.
 
-The physical hierarchy of high-throughput data (which plate, which spot) stays in `sample.library.{plate_id, sample_no}`; tags are the human/agent-facing grouping on top. A record with at least one tag is considered grouped and does not raise the `NO_LINKS` advisory.
+The physical hierarchy of high-throughput data (which plate, which spot) stays in `sample.library.{plate_id, sample_no}`; tags are the human/agent-facing grouping on top. Tags are never required, and neither are links.

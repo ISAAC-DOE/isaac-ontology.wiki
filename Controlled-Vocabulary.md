@@ -177,7 +177,6 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | A publication mentioned (a DOI) without an asset citation stating its `relation` | **error** (`CITATION_RELATION_UNDECLARED`) |
 | Database record without `database_entry {database, entry_id}` | **error** (`DATABASE_ENTRY_MISSING`) |
 | Code of a calculation outside `computation.method.code` | **error** (`CODE_OUTSIDE_METHOD`) |
-| Record has neither `links[]` nor `tags[]` | warning (`NO_LINKS`) |
 
 ## Vocabulary Expansion v2 (2026-06-12)
 
