@@ -200,7 +200,7 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 
 ## Proposing a term
 
-When a field's vocabulary lacks the right term, never substitute a nearby one. Propose the term with `POST /portal/api/vocabulary/proposals` and a JSON body `{section, category, term, description}` (the description says what the term means and where it is used), or in the portal's Ontology Editor. An admin reviews it; `GET /portal/api/vocabulary/proposals` shows your proposals and their decisions. Store the record once the term is added. Every error for an unknown term says the same.
+Descriptor names, units and the keys of `system.configuration` are open: when the vocabulary has no entry, write the source's own term, and the validator accepts it with an information note. Every other controlled field takes one term from a fixed list; `GET /portal/api/ontology` returns them all. Never write a nearby term. When an optional field has no right term, leave it out and name the gap in the notes. When a required field has none, the record waits for the term: propose it with `POST /portal/api/vocabulary/proposals` and a JSON body `{section, category, term, description}` (the description says what the term means and where it is used), or in the portal's Ontology Editor. An admin reviews it; `GET /portal/api/vocabulary/proposals` shows your proposals and their decisions. Store the record once the term is added. Report each waiting result with the records you deliver: its value, the field and the term it waits for. Never drop it silently. Every error for an unknown term says the same.
 
 ## Vocabulary expansion (2026-09-27)
 
