@@ -105,6 +105,8 @@ For `in_silico` records, keep the **Sample** (Intent) distinct from the **Asset*
 
 A plain ex-situ spectrum of an arbitrary material — the most common Asset case — needs only the raw scan and, optionally, its reduced form:
 
+This page does not include those files, so each `sha256` is `not_available`. For a file you hold, write the SHA-256 of its bytes (`shasum -a 256 <file>`).
+
 ```json
 "assets": [
   {
@@ -112,14 +114,14 @@ A plain ex-situ spectrum of an arbitrary material — the most common Asset case
     "content_role": "raw_data",
     "uri": "s3://beamline/2026/xas/sample_A_run01.h5",
     "media_type": "application/x-hdf5",
-    "sha256": "TBD"
+    "sha256": "not_available"
   },
   {
     "asset_id": "reduced_spectrum",
     "content_role": "reduction_product",
     "uri": "s3://beamline/2026/xas/sample_A_run01.xdi",
     "media_type": "text/plain",
-    "sha256": "TBD"
+    "sha256": "not_available"
   }
 ]
 ```
@@ -133,21 +135,21 @@ A computation record points at its inputs, bulk outputs, and reduced results:
     "content_role": "input_structure",
     "uri": "repo://materials/cu_slab/poscar_v1",
     "media_type": "text/plain",
-    "sha256": "TBD"
+    "sha256": "not_available"
   },
   {
     "asset_id": "vasp_output_full",
     "content_role": "raw_data_pointer",
     "uri": "s3://bucket/runs/2025/job_123/outputs.tar.gz",
     "media_type": "application/gzip",
-    "sha256": "TBD"
+    "sha256": "not_available"
   },
   {
     "asset_id": "dos_data",
     "content_role": "reduction_product",
     "uri": "s3://bucket/runs/2025/job_123/dos_processed.json",
     "media_type": "application/json",
-    "sha256": "TBD"
+    "sha256": "not_available"
   }
 ]
 ```

@@ -153,11 +153,11 @@ Record 19: XANES on Bi metal reference
 Record 20: XANES on Bi2O3 reference
 ```
 
-Each record is one node in a graph. The `links` block connects them:
+Each record is one node in a graph. What joins them is what the source states ([Links](Links)):
 
-- BOB at -0.8V is `same_sample_as` BOB at -0.9V (same electrode, different potential)
-- BOB performance records are `derived_from` the BOB characterization record (same starting material)
-- BOB vs BOI vs BOC at the same potential are `intended_comparison_target` of each other
+- BOB at -0.8 V and BOB at -0.9 V: one electrode measured at both potentials is one specimen, so both records carry its `sample_id` and need no `same_sample_as`. When the records cannot share one identifier (the source gives none, the identifiers already differ, or the other record cannot be edited), one record carries `same_sample_as` to the other, with the passage that establishes the identity in `notes`. A fresh electrode for each potential is a different specimen: no `same_sample_as`, and a link only for a relation the source states.
+- The BOB XANES record and the BOB performance records share a material and a batch, which is not a relation. If the source measured the XANES on one of those electrodes, the records share that electrode's `sample_id`. If the source made one specimen from another, only the record of the produced specimen is `derived_from`, pointing to its immediate parent.
+- The XANES records of BOB, BOI and BOC link to the Bi metal and Bi2O3 records with `intended_comparison_target` only where the source assigns those spectra as their comparison references. A standard used to calibrate a measurement is `calibration_of`, written on the standard's record. BOB, BOI and BOC shown side by side in one figure are not linked: a shared figure is not a stated relation.
 
 ## When `measurement.series` is the right answer
 

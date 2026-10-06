@@ -38,11 +38,12 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    "identifiers": [
     {
      "scheme": "internal",
-     "value": "GDE-CuNP-2025-042"
+     "value": "CuNP-batch-2025-07"
     }
    ],
    "notes": "7 nm Cu nanoparticles spray-coated on gas diffusion electrode (PTFE-treated carbon paper)."
   },
+  "sample_id": "GDE-CuNP-2025-042",
   "sample_form": "film",
   "electrode_type": "GDE",
   "composition": {
@@ -249,7 +250,7 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    "content_role": "raw_data_pointer",
    "uri": "facility-archive://LBNL/2025/projects/CO2RR/run_042/raw_data.zip",
    "media_type": "application/zip",
-   "sha256": "f3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b123",
+   "sha256": "not_available",
    "notes": "Contains potentiostat logs (.mpt) and GC chromatography reports (.xls)."
   },
   {
@@ -257,7 +258,7 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    "content_role": "reduction_product",
    "uri": "facility-archive://LBNL/2025/projects/CO2RR/run_042/performance_summary.json",
    "media_type": "application/json",
-   "sha256": "g3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b234",
+   "sha256": "not_available",
    "notes": "Aggregated inputs and calculated FE values."
   },
   {
@@ -265,16 +266,8 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    "content_role": "processing_script",
    "uri": "workflow://co2rr_fe_calculator/v3.0",
    "media_type": "text/x-python",
-   "sha256": "h3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b345",
+   "sha256": "not_available",
    "notes": "Standard GC-to-FE conversion script."
-  }
- ],
- "links": [
-  {
-   "rel": "same_sample_as",
-   "target": "01JFH7K2W6P1D9A3R4ZQ2M8T5V",
-   "basis": "shared_material_batch",
-   "notes": "Characterization performed on identical GDE batch."
   }
  ],
  "descriptors": {
@@ -410,6 +403,12 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
  ]
 }
 ```
+
+Notes on this example:
+
+- `sample_id` is the identifier the source gives one specimen or, for a calculation, one model (the same structure and settings); if the source gives none, leave it out and invent none. Here the specimen is the electrode `GDE-CuNP-2025-042`. Every other record of that specimen repeats it and needs no `same_sample_as`. A material name, formula, cell line, strain, catalog number or batch code is not a `sample_id`: `CuNP-batch-2025-07` stays in `sample.material.identifiers`. Specimens prepared from one batch, pieces of one object, and samples prepared separately from one material, strain or rock are different specimens: never `same_sample_as`, and linked only by a relation their source states ([Links](Links)).
+- The record has no `links`, because its source states no relation to another record. When a source states one, write it once, on the record the relation names. A comparison the source assigns goes on the record that uses the reference, for example `{"rel": "intended_comparison_target", "target": "<the reference record_id>", "basis": "matched_operating_conditions", "notes": "<the passage that assigns the comparison>"}` ([Links](Links)).
+- The files of this example are not available here, so each `sha256` is `not_available`. For a file you hold, write the SHA-256 of its bytes, 64 hexadecimal characters (`shasum -a 256 <file>`). A cited paper whose file you do not hold takes `not_available_literature_source`. Never zeros.
 
 ## When the source does not report something
 
