@@ -50,7 +50,7 @@ GET /records/<record_id>/neighbors                           # links this record
 GET /records/<record_id>/neighbors?direction=in&rel=derived_from   # records derived from this one
 ```
 
-Each neighbor carries `record_id`, `rel`, `basis`, `declared` (`out`: this record declared it; `in`: the neighbor did; `both`), `symmetric` (true for `same_sample_as`, `replica_of` and `intended_comparison_target`, whose meaning does not depend on the declaring side) and `exists` (false when the target record is gone). Parameters: `direction` (`out`, `in` or `both`, the default), `rel`, `limit` (default 200, max 1000), `offset`.
+Each neighbor carries `record_id`, `rel`, `basis`, `declared` (`out`: this record declared it; `in`: the neighbor did; `both`), `symmetric` (true only for `same_sample_as`, whose meaning does not depend on the declaring side; every other relation runs from the declaring record to its target) and `exists` (false when the target record is gone). Parameters: `direction` (`out`, `in` or `both`, the default), `rel`, `limit` (default 200, max 1000), `offset`.
 
 The keys and links are also tables for guarded SQL: `record_keys(record_id, study TEXT[], sample_id, lab, organization, setup, method)` and `record_links(source_id, target_id, rel, basis)`.
 
