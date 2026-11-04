@@ -117,25 +117,40 @@ than in conventional XAS and first-inflection and first-peak positions move. Oth
 System.
 
 **`calibration`.** What the axis was aligned to and the value it was set to: one standard, one feature with its
-definition, the energy that feature was set to, and one constant shift. A computed series has one calibration per
-series, edge and functional. ISAAC records the convention used and privileges none: groups set the same edge to
-different energies (the Fe or Cu K edge of a foil is set to different values by different teams). A spectrum A is
-expressed on the convention of a spectrum B calibrated on the same standard, feature definition and standard
-detection mode by `E_B = E_A + (reference_value_eV of B - reference_value_eV of A)`; equivalently, `E - reference_value_eV`
-is the energy relative to the standard's feature, the same under any convention. For a computed series the feature
-is located, by its definition, on the standard computed with the same settings (the anchor).
+definition, the energy that feature was set to, and one constant shift. It means two things:
+
+- **A measured spectrum:** the calibration of the instrument. The standard was measured (`standard_detection_mode`,
+  `standard_acquisition`), its feature was set to a value, and the spectrum was shifted with it.
+- **A computed series:** a choice, and the record still states the feature with its definition, the set value and
+  the shift: which computed compound, which feature under which definition, set to which value, the shift that
+  placed it there, and why when the work says (a group convention, a table, or simply picked). For example: "the
+  first inflection of computed Cu metal, the maximum of the first derivative of its normalized spectrum, set to
+  8979.0 eV, with a shift of +8811.7 eV". One calibration per series, edge and functional; the feature is located
+  on the computed standard (usually the anchor). Nothing about measuring a standard applies.
+
+ISAAC records the convention used and privileges none: groups set the same edge to different energies (the Fe or
+Cu K edge of a foil is set to different values by different teams). A spectrum A is expressed on the convention of
+a spectrum B set on the same standard material and feature definition (and, between two measured spectra, the
+same standard detection mode) by `E_B = E_A + (reference_value_eV of B - reference_value_eV of A)`; equivalently,
+`E - reference_value_eV` is the energy relative to the standard's feature, the same under any convention. A
+computed series that set the first inflection of computed Cu metal to 8979.0 eV and a measurement that set the
+first inflection of its Cu foil to 8979.0 eV are referenced to the same material, feature and value: that is how a
+computed spectrum is compared with a measured one. What remains between the computed and the measured feature
+(broadening, the standard's detection mode, the feature definitions where they differ) belongs to the comparison's
+uncertainty. `CALIBRATION_INCOMPLETE` flags
+a calibration without its standard, feature definition or set value, and a computed one without its shift.
 
 | Field | Meaning |
 | :--- | :--- |
-| `standard` | The reference material, e.g. `Cu foil`, `LiF`. A source that aligned its computed spectra to its own measured spectrum of a compound names that compound. |
-| `standard_record_id` | The ISAAC record of the measured standard when its spectrum is a record of its own in the repository, else null (a reference channel recorded with the sample is usually not). |
-| `standard_detection_mode` | How the standard was measured. It is often another mode than the sample's (`detection.mode`): a foil in transmission while the sample is in HERFD. The mode changes the shape of the feature and so where its definition locates it. |
-| `standard_acquisition` | `same_scan` (recorded with the spectrum, as a reference channel), `same_session`, `other_session`, or `none` (no spectrum of the standard was measured for this work: a computed series, whose feature is located on the standard computed with the same settings). |
-| `feature` | `name` and `definition` of the feature whose energy is matched. Always give the definition: on MnF2 and MnF3 F K, two definitions of the first peak move the computed shift between the two compounds by 1.5 eV. Examples: `first_inflection`, "maximum of the first derivative of the normalized spectrum"; `first_peak`, "first resolved peak at least 0.6 x maximum, at the experiment-matched broadening"; `centre_of_mass`, "centre of mass over 536-542 eV". |
-| `reference_value_eV` | The energy the feature of the standard was set to: this record's convention, e.g. a Cu foil first inflection set to 8979.0 eV. Write the value the work used, even when other groups use another; never replace it with another convention's. It is not a claim about the edge's true energy. |
-| `reference_source` | Where the set value comes from (a group or beamline convention, a table, a paper), when the work states it; left out when it does not. Never invented. |
+| `standard` | The material whose feature was set: the measured standard (`Cu foil`, `LiF`), or for a computed series the computed compound (`Cu metal`, usually the anchor). |
+| `standard_record_id` | The ISAAC record of the standard's spectrum: a measured standard with a record of its own, or the computed standard (often the anchor). Null otherwise; a reference channel recorded with the sample usually has no record of its own. |
+| `standard_detection_mode` | Measured spectra only: how the standard was measured. It is often another mode than the sample's (`detection.mode`): a foil in transmission while the sample is in HERFD. The mode changes the shape of the feature and so where its definition locates it. |
+| `standard_acquisition` | Measured spectra only: `same_scan` (recorded with the spectrum, as a reference channel), `same_session` or `other_session`. |
+| `feature` | `name` and `definition` of the feature that was set. Always give the definition: on MnF2 and MnF3 F K, two definitions of the first peak move the computed shift between the two compounds by 1.5 eV. Examples: `first_inflection`, "maximum of the first derivative of the normalized spectrum"; `first_peak`, "first resolved peak at least 0.6 x maximum, at the experiment-matched broadening"; `centre_of_mass`, "centre of mass over 536-542 eV". |
+| `reference_value_eV` | The energy the feature was set to: this record's convention, e.g. a Cu foil (or computed Cu metal) first inflection set to 8979.0 eV. Write the value the work used, even when other groups use another; never replace it with another convention's. It is not a claim about the edge's true energy. |
+| `reference_source` | Where the set value comes from, when the work states it: a table, a paper, a group or beamline convention, or that it was simply chosen. Left out when the work does not say. Never invented. |
 | `shift_applied_eV` | The constant shift that places the axis on the stated convention: `E_calibrated = E_before + shift_applied_eV`, so that the standard's feature lies at `reference_value_eV`. `E_before` is the axis before calibration: for a measured spectrum, the monochromator reading; for a computed spectrum, the code's energy (for a BSE series, with the gauge's core offset added back; for OCEAN, the absspct energy plus C). The energies this record stores (series and descriptors) are after the shift. Required for a computed spectrum. |
-| `uncertainty` | `experimental_eV` (the uncertainty of placing the standard's feature at its set value, null when not stated) and, for a computed spectrum, `broadening_sweep_eV` (half the range of the feature's position over the broadening sweep). |
+| `uncertainty` | Measured: `experimental_eV` (the uncertainty of placing the standard's feature at its set value, null when not stated). Computed: `broadening_sweep_eV` (half the range of the feature's position over the broadening sweep). |
 | `notes` | Anything the fields do not say, such as per-scan shifts or what the source leaves unstated. |
 
 **`gauge`** (computed spectra; defined for method family `BSE`). `anchor_record_id`, `core_offset_eV` and
@@ -180,7 +195,7 @@ no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SC
 and `TOTAL_OFFSET_ADDED_TO_AXIS` (Validation-Rules). When a source gives a computed energy in eV without saying
 how its axis was placed, store the value as it gives it, with status `as_recorded` and the gap named in `notes`.
 
-A computed Cu K spectrum of CuO, calibrated through its Cu metal anchor
+A computed Cu K spectrum of CuO: the first inflection of the computed Cu metal anchor was set to 8979.0 eV
 ([`examples/ocean_xas_calibrated_record.json`](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ocean_xas_calibrated_record.json)):
 
 ```json
@@ -203,18 +218,16 @@ A computed Cu K spectrum of CuO, calibrated through its Cu metal anchor
     "total_offset_added_to_axis": false
   },
   "calibration": {
-    "standard": "Cu foil",
-    "standard_detection_mode": "transmission",
-    "standard_acquisition": "none",
+    "standard": "Cu metal",
+    "standard_record_id": "01JFH8SPECXAS0000000000001",
     "feature": {
       "name": "first_inflection",
       "definition": "maximum of the first derivative of the anchor's normalized spectrum, located once at the series' nominal broadening"
     },
     "reference_value_eV": 8979.0,
-    "reference_source": "this group sets the Cu foil first inflection to 8979.0 eV, a value taken from Bearden and Burr, Rev. Mod. Phys. 39, 125 (1967)",
+    "reference_source": "set to the value this group uses for the first inflection of its measured Cu foil",
     "shift_applied_eV": 8811.7,
     "uncertainty": {
-      "experimental_eV": null,
       "broadening_sweep_eV": 0.1
     }
   }
@@ -377,10 +390,11 @@ The one exception:
   "energy_axis": {
     "status": "absolute_calibrated",
     "calibration": {
-      "standard": "Cu foil",
-      "feature": { "name": "first_inflection", "definition": "maximum of the first derivative of the normalized spectrum" },
+      "standard": "Cu metal",
+      "feature": { "name": "first_inflection", "definition": "maximum of the first derivative of the computed Cu metal spectrum" },
       "reference_value_eV": 8979.0,
-      "reference_source": "this group sets the Cu foil first inflection to 8979.0 eV, a value taken from Bearden and Burr (1967)"
+      "reference_source": "set to the value this group uses for its measured Cu foil",
+      "shift_applied_eV": 8977.2
     }
   },
   "series": [
@@ -407,9 +421,9 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
-**`measurement.energy_axis.calibration.standard_acquisition`** — When the standard of a calibration was measured relative to the spectrum. same_scan: recorded with it (a reference channel). same_session: in the same beamtime. other_session: another time. none: no spectrum of the standard was measured for this work (a computed series, whose feature is located on the standard computed with the same settings).
+**`measurement.energy_axis.calibration.standard_acquisition`** — Measured spectra only: when the standard of a calibration was measured relative to the spectrum. same_scan: recorded with it (a reference channel). same_session: in the same beamtime. other_session: another time.
 ```
-same_scan, same_session, other_session, none
+same_scan, same_session, other_session
 ```
 
 **`measurement.energy_axis.gauge.core_hole`** — Core-hole treatment of a computed spectrum's final state.
