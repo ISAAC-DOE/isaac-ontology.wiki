@@ -88,7 +88,7 @@ The production records were migrated to canonical tokens on 2026-06-11, and the 
 
 ## Unit grammar (Decision A, 2026-06-11)
 
-**Slash-form is canonical**: `mA/cm2`, `V_RHE`, `umol/cm2/h`, `mmol/s/cm2`, `mol/L`, `eV`, `fraction`, `percent`, `dimensionless`, `arb`, `angstrom^-1`. The full canonical list lives in `data/vocabulary.json` (sections `units.electrochemistry`, `units.spectroscopy`, `units.computation`, `units.general`) — that file is the machine source of truth; this page is documentation.
+**Slash-form is canonical**: `mA/cm2`, `V_RHE`, `umol/cm2/h`, `mmol/s/cm2`, `mol/L`, `eV`, `fraction`, `percent`, `dimensionless`, `arb`, `angstrom^-1`. Every canonical unit is listed in the generated appendix at the end of this page (sections `units.electrochemistry`, `units.spectroscopy`, `units.general`, the deprecated spellings in `units.aliases`, and `units.definitions`, which says what a code- or project-specific unit means, for example `ocean_intensity_au` and `e`). `data/vocabulary.json` and `GET /portal/api/ontology` are the machine-readable source. A unit not in these lists is accepted with an information note; propose it so the next reader knows what it means.
 
 **Deprecated spellings — REJECTED by the validator:**
 
@@ -209,3 +209,60 @@ Descriptor names, units and the keys of `system.configuration` are open: when th
 **Cell type** gains `not_reported`, the value for a source that does not state its cell.
 
 **Processing steps** gain `exafs_fitting`, `linear_combination_fitting`, `peak_fitting` and `equivalent_circuit_fitting`, the home for a method that analysed a measurement. A record whose fields say measurement and which declares `computation.method` draws the warning `COMPUTATION_ON_MEASUREMENT`: a fit belongs in `measurement.processing`, and a computed result of its own is a separate calculation record. (For one day, 2026-09-27, a declared method counted as a calculation signal and blocked such records; it was reverted because an experimental record may legitimately carry the method that analysed it.)
+
+<!-- BEGIN GENERATED:vocab -->
+## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
+
+> Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`units.aliases`** — DEPRECATED unit spellings and their canonical replacements (Decision A, 2026-06-11: slash-form grammar). The validator REJECTS these aliases on new submissions with a message pointing to the canonical form. All 1,580 existing records were migrated 2026-06-11.
+| rejected alias | canonical |
+|---|---|
+| `%` | `percent` |
+| `1e-6 angstrom^-1⁻²` | `1e-6 angstrom^-2` |
+| `1e-6 Å⁻²` | `1e-6 angstrom^-2` |
+| `V_vs_RHE` | `V_RHE` |
+| `V_vs_SHE` | `V_SHE` |
+| `angstrom^-1⁻¹` | `angstrom^-1` |
+| `arbitrary_units` | `arb` |
+| `mA cm-2` | `mA/cm2` |
+| `mA_cm-2` | `mA/cm2` |
+| `mA_cm2` | `mA/cm2` |
+| `mA_per_cm2` | `mA/cm2` |
+| `mV dec-1` | `mV/dec` |
+| `mV/decade` | `mV/dec` |
+| `mV_per_dec` | `mV/dec` |
+| `mmol_s-1_cm-2` | `mmol/s/cm2` |
+| `mol_L-1` | `mol/L` |
+| `none` | `dimensionless` |
+| `per_s` | `1/s` |
+| `per_site_per_s` | `1/s` |
+| `s-1` | `1/s` |
+| `umol_cm-2_h-1` | `umol/cm2/h` |
+| `umol_h-1_cm-2` | `umol/cm2/h` |
+| `unitless` | `dimensionless` |
+| `Å` | `angstrom` |
+| `Å⁻¹` | `angstrom^-1` |
+
+**`units.definitions`** — What a unit means when its name alone does not say it: project- or code-specific units, and units whose meaning depends on what is counted. Every unit listed here is also in a units.* list above and is accepted by the validator.
+| unit | meaning |
+|---|---|
+| `e` | Elementary charge, used to count electrons: an orbital occupation (e.g. the Hubbard-projector d occupation Tr[ns]) or a net atomic charge (e.g. Bader). The descriptor's definition says which. |
+| `ocean_intensity_au` | OCEAN intensity in atomic units: the site- and polarization-averaged absspct (column 3, S = Im[-kpref/(E-H)], E in Hartree) multiplied by the cell volume in Bohr^3. A per-absorber normalization, comparable within a series of similar cells (to about 20-30% across very different cell sizes). Not an absorption coefficient or a cross-section. |
+
+**`units.electrochemistry`** — Canonical unit strings for electrochemistry. Use these exact strings in measurement.series and descriptors to ensure cross-record consistency.
+```
+mA/cm2, A/cm2, A/mg, A/mg_Pt, mA/mg, V, V_RHE, V_SHE, mV/dec, mV, fraction, percent, Hz, ohm, ohm_cm2, mF/cm2, cm2, rpm, s, min, h, mol/s, mol/s/cm2, 1/s, sccm, mL/min, umol/cm2/h, mmol/s/cm2, mol/L, uM, mM, bar, ppm, V_ref, V_cell, mV/h, uV/h
+```
+
+**`units.general`** — Canonical general-purpose unit strings.
+```
+dimensionless, count, counts, ratio, arb, angstrom^-1, angstrom^2, angstrom^3, g/mol, ML, mu_B, eV/angstrom, J/m^2, m2/g, umol/g/h, kJ/mol, K, e
+```
+
+**`units.spectroscopy`** — Canonical unit strings for spectroscopy measurements.
+```
+eV, keV, nm, cm-1, angstrom, arb, mu_normalized, counts, counts/s, 1e-6 angstrom^-2, degree, ocean_intensity_au
+```
+
+<!-- END GENERATED:vocab -->
