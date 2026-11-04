@@ -91,7 +91,7 @@ The Computation block mirrors the **Measurement** block structure:
 
 The JSON schema defines structured properties within the `computation` block. **In schema v1.05 the block is LOCKED (`additionalProperties: false`)**: it is a METHOD DECLARATION block — it declares HOW a result was produced, never the numerical results themselves, and unknown keys are rejected with a message listing the allowed fields.
 
-The fields split into a **universal method substrate** (`computation.method`, §7.1 — applies to ANY simulation, from a DFT energy to a simulated XAS spectrum) and **electrocatalysis-specific subblocks** (`slab_model`, `potential_method`, `transition_state`, §7.2–7.4) that are present only for surface/electrochemical workflows.
+The fields split into a **universal method substrate** (`computation.method`, §7.1 — applies to ANY simulation, from a DFT energy to a simulated XAS spectrum) and **electrocatalysis-specific subblocks** (`slab_model`, `potential_method`, `transition_state`, §7.2–7.4) that are present only for surface/electrochemical workflows. A computed spectrum adds `computation.spectroscopy` (§7.7).
 
 ### 7.1 `computation.method` (universal)
 
@@ -103,7 +103,7 @@ Declares the core method settings for any simulation — DFT, MD, machine-learni
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `family` | enum | `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD`, `classical_MD`, `CHE`, `microkinetic`, `machine_learning`, `semi_empirical` |
+| `family` | enum | `DFT`, `DFT_U`, `hybrid_DFT`, `AIMD`, `classical_MD`, `CHE`, `microkinetic`, `machine_learning`, `semi_empirical`, `BSE` (Bethe-Salpeter spectra, e.g. OCEAN), `multiple_scattering` (e.g. FEFF), `multiplet` (e.g. CTM4XAS, Quanty) |
 | `functional_class` | enum | `LDA`, `GGA`, `meta_GGA`, `hybrid`, `double_hybrid`, `RPA` |
 | `functional_name` | string | Specific functional (e.g., `PBE`, `RPBE`, `BEEF-vdW`, `HSE06`) |
 | `basis_type` | enum | `planewave`, `LCAO`, `real_space`, `mixed` |
@@ -182,6 +182,31 @@ Parameters for transition state search calculations. Only relevant for barrier c
 | `reaction` | string | e.g., `"CO* + CO* → OCCO*"` |
 | `n_electrons_transferred` | number | 0 for chemical steps, 1+ for PCET steps |
 
+### 7.7 `computation.spectroscopy` (computed spectra)
+
+A computed spectrum declares its method family: `BSE` for a Bethe-Salpeter calculation (OCEAN, for example),
+`multiple_scattering` for a real-space multiple-scattering code (FEFF), `multiplet` for a multiplet code (CTM4XAS,
+Quanty). A `BSE` calculation also declares `functional_name` and `core_hole_treatment`
+(`computation.method_requirements_by_family`; `"not_reported"` when the source does not say). The ground-state
+DFT run behind it is part of the same calculation: its base functional is `functional_name` (`PBE`; a Hubbard U
+is written with it in `measurement.energy_axis.gauge.functional`, `PBE+U (Cu 3 eV)`), its code is joined in
+`code` (`"Quantum ESPRESSO + OCEAN"`).
+
+`computation.spectroscopy` says what was computed and how it was broadened:
+
+| Field | Meaning |
+| :--- | :--- |
+| `edge` | `element`, `shell` and `label` of the absorption edge, e.g. `Cu`, `1s`, `Cu K`. |
+| `broadening` | `mode` (`conventional`: the core-hole lifetime sets the Lorentzian; `HERFD`: the final-state width of the selected emission line sets it), `lorentzian_hwhm_eV` (a half width: core-hole width tables list full widths) and `gaussian_fwhm_eV` with a source for each width (`lorentzian_source`, `gaussian_source`), and the `sweep` of {`lorentzian_hwhm_eV`, `gaussian_fwhm_eV`} pairs the feature positions were also computed at. |
+| `site_average` | `absorber_sites` (how many sites were averaged) and `polarization` (how polarizations were averaged). |
+| `notes` | |
+
+How the spectrum's energy axis was aligned and calibrated (the anchor, the core offset, the standard and the
+shift) is `measurement.energy_axis` (Measurement, section 3.4); `computation.energy_reference` keeps a one-line
+summary of it. Settings a record kept in `system.configuration` before these fields existed (for example
+`system.configuration.ocean.alignment` and `.broadening`) are promoted here and to `measurement.energy_axis`;
+settings these blocks do not hold stay in `system.configuration`.
+
 ### 7.6 Intent Records and the Computation Block
 
 For `record_type = "intent"`, the computation block declares the **planned** method and output quantity. No payload vectors or descriptors are expected. When the calculation is executed, the resulting `record_type = "evidence"` record should replicate the computation block from the intent and add descriptors. An agent can compare the two computation blocks to detect methodology drift between plan and execution.
@@ -209,7 +234,7 @@ none, D2, D3, D3BJ, TS, MBD, dDsC, vdW_DF, vdW_DF2, rVV10
 
 **`computation.method.family`** — Method family for computational records.
 ```
-DFT, DFT_U, hybrid_DFT, AIMD, classical_MD, CHE, microkinetic, machine_learning, semi_empirical
+DFT, DFT_U, hybrid_DFT, AIMD, classical_MD, CHE, microkinetic, machine_learning, semi_empirical, BSE, multiple_scattering, multiplet
 ```
 
 **`computation.method.functional_class`** — Density functional class.
@@ -231,6 +256,7 @@ family, code
 | family | also required |
 |---|---|
 | `AIMD` | `functional_name` |
+| `BSE` | `functional_name`, `core_hole_treatment` |
 | `CHE` | `functional_name` |
 | `DFT` | `functional_name` |
 | `DFT_U` | `functional_name` |
@@ -244,6 +270,11 @@ E_DFT, E_DFT_plus_ZPE, delta_E, delta_G_CHE, delta_G_grand_canonical, activation
 **`computation.potential_method.type`** — Electrochemical potential treatment in the simulation. Critical for valid comparison between records.
 ```
 vacuum, CHE, implicit_solvent_PZC, fixed_NELECT, grand_canonical, constant_potential, joint_DFT
+```
+
+**`computation.spectroscopy.broadening.mode`** — How a computed spectrum is broadened. conventional: the core-hole lifetime sets the Lorentzian. HERFD: the final-state width of the selected emission line sets it.
+```
+conventional, HERFD
 ```
 
 **`computation.transition_state.method`** — Transition state search method.

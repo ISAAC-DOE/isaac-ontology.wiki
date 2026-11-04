@@ -53,6 +53,7 @@ classDiagram
 
     class Measurement["Measurement [locked]"] {
     +object processing
+    +object energy_axis
     +array series
     +object qc
     }
@@ -60,6 +61,7 @@ classDiagram
 
     class Computation["Computation [locked]"] {
     +object method
+    +object spectroscopy
     +object slab_model
     +object potential_method
     +string output_quantity
@@ -194,6 +196,24 @@ classDiagram
     +... 2 more
     }
     Computation *-- Method
+
+    class Spectroscopy["Spectroscopy [locked]"] {
+    +object edge
+    +object broadening
+    +object site_average
+    +string notes
+    }
+    Computation *-- Spectroscopy
+
+    class EnergyAxis["EnergyAxis [locked]"] {
+    +enum status
+    +object detection
+    +object gauge
+    +object calibration
+    +array ties
+    +string notes
+    }
+    Measurement *-- EnergyAxis
 
     class SlabModel["SlabModel [locked]"] {
     +string surface_facet

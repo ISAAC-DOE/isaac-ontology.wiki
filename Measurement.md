@@ -27,9 +27,12 @@ The Measurement block must adhere to the following structure:
 "measurement": {
   "series": [ ... ],
   "processing": { ... },
+  "energy_axis": { ... },
   "qc": { ... }
 }
 ```
+
+`energy_axis` is optional and belongs to spectra (section 3.4).
 
 ### 3.1 `measurement.series` (Mandatory)
 The `series` array defines the observable schema (axes + signals), not experimental repetition, sequencing, or iteration.
@@ -87,13 +90,171 @@ Structured flags indicating the validity of the observation.
 *   **Note**: QC attachment levels are conceptual, not structural; v1.05 does not require separate QC objects per channel or series.
 *   **Precedence Rule**: Channel QC overrides Series QC, which overrides Measurement QC.
 
+### 3.4 `measurement.energy_axis` (spectra)
+
+A spectrum's energies are only as good as its energy axis. A measured spectrum reaches the absolute scale through
+a calibration of its monochromator against a standard. A computed spectrum has no absolute energy of its own: its axis is relative
+to a reference the code chooses (in a Bethe-Salpeter code such as OCEAN, the core offset C of an anchor
+calculation), and it reaches the absolute scale only through a calibration against a standard. This block says
+which of these holds and how, so a reader can tell whether two spectra may be compared and how far their energies
+can be trusted. Measured and computed spectra use the same block.
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `status` | enum, required | The state of the axis this record stores (the series energies and the energy descriptors). `as_recorded`: as the instrument or code wrote it, with no alignment or calibration stated. `aligned`: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference), comparable within it but not on the absolute scale. `absolute_calibrated`: placed on the absolute scale by the `calibration` below. |
+| `detection` | object | For a measured spectrum: how it was detected, as far as that sets its energy resolution and the shape of its features (below). |
+| `calibration` | object | How the axis was placed on the absolute scale (below). |
+| `gauge` | object | For a computed spectrum: the anchor and core offset it shares with its series, and its own run settings (below). |
+| `ties` | array | Measured offsets to other gauges (below). |
+| `notes` | string | What the source leaves unstated, such as a calibration it does not describe. |
+
+**`detection`** (measured spectra): `mode` (`transmission`, `TFY`, `PFY`, `TEY`, `HERFD`, `XRS`, ...),
+`incident_resolution_eV`, and for HERFD the `emission_line` the analyzer selects (e.g. `Ka1`, `Kb1,3`, `La1`),
+`emission_energy_eV`, `analyzer` {`crystal`, `reflection`} and `analyzer_resolution_eV`. The effective core-hole
+broadening of a HERFD spectrum depends on the final-state width of the selected line, so its features are sharper
+than in conventional XAS and first-inflection and first-peak positions move. Other instrument settings stay in
+System.
+
+**`calibration`.** One standard, one feature with its definition, one reference energy with its source, and one
+constant shift. A computed series has one calibration per series, edge and functional.
+
+| Field | Meaning |
+| :--- | :--- |
+| `standard` | The reference material, e.g. `Cu foil`, `LiF`. A source that aligned its computed spectra to its own measured spectrum of a compound names that compound. |
+| `standard_record_id` | The ISAAC record of the measured standard when its spectrum is a record of its own in the repository, else null (a reference channel recorded with the sample is usually not). |
+| `standard_detection_mode` | How the standard was measured. It is often another mode than the sample's (`detection.mode`): a foil in transmission while the sample is in HERFD. The mode changes the shape of the feature and so where its definition locates it. |
+| `standard_acquisition` | `same_scan` (recorded with the spectrum, as a reference channel), `same_session`, `other_session`, or `none` (no spectrum of the standard was recorded for this work; only its reference energy was used, as for a computed series calibrated on a tabulated value). |
+| `feature` | `name` and `definition` of the feature whose energy is matched. Always give the definition: on MnF2 and MnF3 F K, two definitions of the first peak move the computed shift between the two compounds by 1.5 eV. Examples: `first_inflection`, "maximum of the first derivative of the normalized spectrum"; `first_peak`, "first resolved peak at least 0.6 x maximum, at the experiment-matched broadening"; `centre_of_mass`, "centre of mass over 536-542 eV". |
+| `reference_value_eV` | The energy assigned to the feature of the standard. |
+| `reference_source` | Where that energy comes from. Tabulated edge energies and measured foil inflection energies differ by more than 1 eV for Cu (Kraft et al., Rev. Sci. Instrum. 67, 681 (1996)): name the one used. |
+| `shift_applied_eV` | The constant shift that places the axis on the absolute scale: `E_absolute = E_before + shift_applied_eV`. `E_before` is the axis before calibration: for a measured spectrum, the monochromator reading; for a computed spectrum, the code's energy with the gauge's core offset added back (for OCEAN, the absspct energy plus C). The energies this record stores (series and descriptors) are after the shift. Required for a computed spectrum. |
+| `uncertainty` | `experimental_eV` (the reference energy's own uncertainty, null when not stated) and, for a computed spectrum, `broadening_sweep_eV` (half the range of the feature's position over the broadening sweep). |
+| `notes` | Anything the fields do not say, such as per-scan shifts or what the source leaves unstated. |
+
+**`gauge`** (computed spectra; defined for method family `BSE`). `anchor_record_id`, `core_offset_eV` and
+`core_offset_source` name the anchor and the core offset the series shares; every other field describes this
+record's own run. Spectra share a gauge when they use one anchor and core offset, one base functional, the same U
+on any species they share, and the same absorber pseudopotential and core-level projectors, core-hole treatment,
+screening model and scale factor, and code major version; their screening radii need not be equal once both are
+at least 9 Bohr. Recorded elsewhere in the record and not required to match: the dielectric constant (set per
+compound on purpose), k-point grids, band counts, cell size and the code's minor version.
+
+| Field | Meaning |
+| :--- | :--- |
+| `anchor_record_id` | The record of the anchor calculation whose core offset C this series uses. The anchor is a record, never a number alone: two anchors of one compound can differ (two 64-atom LiF anchors: 137.059 and 137.129 eV). The anchor record carries `calibration_of` links to the records that use it (Links). |
+| `core_offset_eV`, `core_offset_source` | The value of C this run used, frozen from the anchor, and how the anchor computed it. OCEAN's absspct energy is E - C; adding C back gives the axis the calibration shifts. |
+| `functional` | This run's functional with its U, e.g. `PBE+U (Mn 1.5 eV)`, `r2SCAN`. U can select a different electronic basin. |
+| `magnetic_state` | This run's magnetic state: `non-spin-polarized`, `FM`, or which AFM ordering. With the functional and U it selects the basin; two records of one compound in different magnetic states are two models. |
+| `absorber_pseudopotential`, `core_level_projectors` | The absorber's pseudopotential, and the source of its core-level projectors (OCEAN's OPF projectors set the core-hole potential). |
+| `screening_radius_bohr`, `screening_grid_rmax_bohr` | The radius of the screening shells, and the extent of the screening calculation's radial grid. The grid must extend more than 2 Bohr beyond the shells. |
+| `core_hole` | `full` or `half`. |
+| `screening_model`, `screening_scale_factor` | e.g. `RPA` and 0.8. |
+| `code_major_version` | e.g. `OCEAN 3`. |
+| `total_offset_added_to_axis` | Must be false. The total offset that OCEAN's core_shift.log reports is diagnostic: the spectrum already contains it. |
+| `transfer_residual_eV` | The uncertainty each comparison between different cells adds in this gauge (default 0.3 eV when absent). |
+
+**`ties`.** A measured offset between this record's gauge and another: `to_record_id` (a record in the other
+gauge, usually its anchor), `offset_eV` (E on the target's axis = E on this record's axis + `offset_eV`, for the
+feature in scope), `sigma_eV` (null until measured), `scope` {`compound`, `edge`, `feature` {`name`,
+`definition`}} and `notes`. `offset_eV` is the feature's energy on the target's axis minus its energy on this record's axis; the other direction is the negative. A tie holds for the compound, edge and feature it was measured on, for example two
+functionals' anchors tied on one compound's O K first peak.
+
+**Comparing two spectra.** Spectra in one gauge share one energy axis. A differential between them (`edge_shift`,
+kind `differential`, with `relative_to`) needs no absolute calibration when both use the same broadening and the
+same feature definition; a comparison between different cells (another compound, or the same compound in another
+supercell) still carries the gauge's transfer residual. Spectra in different gauges, or a computed and a measured
+spectrum, compare through their calibrations and ties. A calibration both share cancels only when the standard,
+the feature definition and the detection mode are the same; independent uncertainties combine, and a tie used
+outside its scope adds the transfer residual.
+
+**Checks** (warnings): `ENERGY_AXIS_NOT_STATED` (a computed X-ray spectrum reports an edge or peak energy and has
+no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SCOPE`, `SCREENING_GRID_TOO_SMALL`
+and `TOTAL_OFFSET_ADDED_TO_AXIS` (Validation-Rules). When a source gives a computed absolute energy without saying
+how its axis was placed, store the value as it gives it, with status `as_recorded` and the gap named in `notes`.
+
+A computed Cu K spectrum of CuO, calibrated through its Cu metal anchor
+([`examples/ocean_xas_calibrated_record.json`](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ocean_xas_calibrated_record.json)):
+
+```json
+"energy_axis": {
+  "status": "absolute_calibrated",
+  "gauge": {
+    "anchor_record_id": "01JFH8SPECXAS0000000000001",
+    "core_offset_eV": 151.7,
+    "core_offset_source": "computed on the Cu metal anchor at r = 9.5 Bohr, then frozen for the series",
+    "functional": "PBE",
+    "magnetic_state": "AFM (tenorite ground-state ordering)",
+    "absorber_pseudopotential": "ONCVPSP Cu, norm-conserving",
+    "core_level_projectors": "OPF projectors generated for the Cu 1s core hole",
+    "screening_radius_bohr": 9.5,
+    "screening_grid_rmax_bohr": 12.0,
+    "core_hole": "full",
+    "screening_model": "RPA",
+    "screening_scale_factor": 0.8,
+    "code_major_version": "OCEAN 3",
+    "total_offset_added_to_axis": false
+  },
+  "calibration": {
+    "standard": "Cu foil",
+    "standard_detection_mode": "transmission",
+    "standard_acquisition": "none",
+    "feature": {
+      "name": "first_inflection",
+      "definition": "maximum of the first derivative of the anchor's normalized spectrum, located once at the series' nominal broadening"
+    },
+    "reference_value_eV": 8979.0,
+    "reference_source": "Cu K absorption-edge energy tabulated by Bearden and Burr, Rev. Mod. Phys. 39, 125 (1967), by convention assigned to the Cu foil first inflection",
+    "shift_applied_eV": 8811.7,
+    "uncertainty": {
+      "experimental_eV": null,
+      "broadening_sweep_eV": 0.1
+    }
+  }
+}
+```
+
+A measured HERFD spectrum of CuO, its monochromator calibrated on a Cu foil recorded in transmission in the same
+scan ([`examples/ex_situ_xanes_cuo2_record.json`](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ex_situ_xanes_cuo2_record.json)):
+
+```json
+"energy_axis": {
+  "status": "absolute_calibrated",
+  "detection": {
+    "mode": "HERFD",
+    "emission_line": "Ka1",
+    "emission_energy_eV": 8047.8,
+    "analyzer": {
+      "crystal": "Si",
+      "reflection": "(444)"
+    },
+    "incident_resolution_eV": 0.3,
+    "analyzer_resolution_eV": 0.6
+  },
+  "calibration": {
+    "standard": "Cu foil",
+    "standard_detection_mode": "transmission",
+    "standard_acquisition": "same_scan",
+    "feature": {
+      "name": "first_inflection",
+      "definition": "maximum of the first derivative of the Cu foil's normalized absorption"
+    },
+    "reference_value_eV": 8979.0,
+    "reference_source": "Cu K absorption-edge energy tabulated by Bearden and Burr, Rev. Mod. Phys. 39, 125 (1967), by convention assigned to the Cu foil first inflection",
+    "shift_applied_eV": -0.6,
+    "uncertainty": {
+      "experimental_eV": 0.1
+    }
+  }
+}
+```
+
 ## 4. Prohibitions
 
 To maintain semantic stability, the Measurement block **must not contain**:
 
 1.  **Raw/Bulk Data**: Massive raw binary dumps or instrument logs belong in **Assets**. However, **Production-Level Data** (the final, curated, normalized vectors) **must** be embedded in `measurement.series` via the `values` field to enable immediate AI usage.
 2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
-3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**.
+3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**. How the energy axis was calibrated (standard, feature, reference energy, shift) and the detection settings that set a spectrum's energy resolution (mode, emission line, analyzer, resolutions) are `measurement.energy_axis`.
 4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block contains the data itself.
 5.  **Derived Quantities**: Faradaic efficiencies, turnover frequencies, selectivities, and other values calculated from raw observables are **Descriptors**, not Measurements. Only the raw observables from which they were derived (e.g., current vs time, GC concentrations in ppm, HPLC peak areas) belong in `measurement.series`. See the Faradaic Efficiency guidance under Example 2b for the one narrow exception (multi-point FE traces).
 
@@ -110,8 +271,9 @@ This is not limited to electrochemistry: an ex-situ literature XRD or XPS claim 
 ## 5. Shared Abstraction for Comparison
 
 **Rule**: Experiment and Simulation must share the same `measurement.series` abstraction.
-*   An experimental XAS spectrum and a simulated XAS spectrum must both define an `independent_variables` of "energy" (eV) and an "absorption" channel in `mu_normalized`.
+*   An experimental XAS spectrum and a simulated XAS spectrum must both define an `independent_variables` of "energy" (eV) and an "absorption" channel: in `mu_normalized` for a measured spectrum; a computed spectrum may carry its code's intensity unit (`ocean_intensity_au`) and is normalized before an overlay.
 *   This isomorphism enables agents to automatically overlay and compare theoretical predictions with experimental reality.
+*   Overlaying them on one energy axis needs both `energy_axis` blocks: the computed spectrum's calibration and the measured spectrum's (section 3.4).
 
 ## 6. Minimal Examples
 
@@ -204,7 +366,16 @@ The one exception:
 ### Example 3: Simulated XAS
 ```json
 "measurement": {
-  "processing": { "steps": ["broadening", "energy_alignment"] },
+  "processing": { "steps": ["broadening", "energy_alignment", "calibration"] },
+  "energy_axis": {
+    "status": "absolute_calibrated",
+    "calibration": {
+      "standard": "Cu foil",
+      "feature": { "name": "first_inflection", "definition": "maximum of the first derivative of the normalized spectrum" },
+      "reference_value_eV": 8979.0,
+      "reference_source": "Cu K absorption-edge energy tabulated by Bearden and Burr, Rev. Mod. Phys. 39, 125 (1967)"
+    }
+  },
   "series": [
     {
       "series_id": "computed_k_edge",
@@ -228,6 +399,21 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 ## Controlled Vocabulary (generated from `data/vocabulary.json`, schema v1.05)
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
+
+**`measurement.energy_axis.calibration.standard_acquisition`** — When the standard of a calibration was measured relative to the spectrum. same_scan: recorded with it (a reference channel). same_session: in the same beamtime. other_session: another time. none: no spectrum of the standard was recorded for this work; only its reference energy was used.
+```
+same_scan, same_session, other_session, none
+```
+
+**`measurement.energy_axis.gauge.core_hole`** — Core-hole treatment of a computed spectrum's final state.
+```
+full, half
+```
+
+**`measurement.energy_axis.status`** — The state of the axis this record stores (the series energies and the energy descriptors). as_recorded: as the instrument or code wrote it, with no alignment or calibration stated. aligned: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference), comparable within it but not on the absolute scale. absolute_calibrated: placed on the absolute scale by the calibration stated here.
+```
+as_recorded, aligned, absolute_calibrated
+```
 
 **`measurement.processing.publication_extraction_steps`** — Processing steps that mean the record's numbers were extracted from a publication. A record carrying one is source_type literature (LITERATURE_SOURCE_UNDECLARED).
 ```
