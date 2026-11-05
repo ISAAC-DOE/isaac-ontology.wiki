@@ -24,11 +24,37 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 
 *   **`asset_id`**: (String) A record-unique, stable identifier (e.g., `raw_scans`, `vis_structure`).
 *   **`content_role`**: (Enum) The semantic role of the file (see the [Controlled Vocabulary](#controlled-vocabulary-generated-from-datavocabularyjson-schema-v105) section below).
-*   **`uri`**: (String) An opaque, scheme-agnostic locator string. No specific protocol is assumed; resolution is handled by external ISAAC resolvers.
-    *   *Examples*: `repo://my-workflow/v1`, `nersc://scratch/job1`, `s3://bucket/data.h5`, `https://doi.org/10.1234/dataset`, `doi://10.1234`
-*   **`sha256`**: (String) The SHA-256 of the bytes the asset's `uri` returns, ensuring strict fixity and integrity. A paper cited by its DOI takes `not_available_literature_source`, even when you hold a PDF or a text extract of it. Any other resource you do not hold, or cannot hash, takes `not_available`. A string of zeros reads as a real checksum; do not use it. A URI may need sign-in (a file server, object store or shared file system the record's readers can open); a path that exists only on the writing machine is no asset.
+*   **`uri`**: (String) Where the file lives. Only `https://` and DOIs are public: anyone can open them. Other schemes and paths (`repo://my-workflow/v1`, `nersc://scratch/job1`, `s3://bucket/data.h5`, `file://...`) name a location only some people can reach; ISAAC resolves none of them, so a file a reader needs also travels as `content` (below).
+    *   *Examples*: `https://doi.org/10.1234/dataset`, `doi:10.1234/dataset`, `nersc://scratch/job1`
+*   **`sha256`**: (String) The SHA-256 of the bytes the asset's `uri` returns, or of `content` (as UTF-8 bytes) when the asset carries its text inline, ensuring strict fixity and integrity. A paper cited by its DOI takes `not_available_literature_source`, even when you hold a PDF or a text extract of it. Any other resource you do not hold, or cannot hash, takes `not_available`. A string of zeros reads as a real checksum; do not use it. A URI may need sign-in (a file server, object store or shared file system the record's readers can open); a path that exists only on the writing machine is no asset.
 
 ### 2.2 Recommended / Optional Fields
+*   **`content`**: (String) The file's text, inline, so that a reader holds the file itself. **A calculation you ran
+    carries what it takes to rerun it** (`source_type: computation`, `INPUT_NOT_REACHABLE`): the small text files the
+    code read (the structure, `content_role: input_structure`; the input deck and k-points, `workflow_recipe`) travel
+    in full, as `content` or at a public `uri`. A location only you can open is where the file came from, not a copy a
+    reader can use.
+    *   **Copy, never write:** copy a file you hold unchanged; never retype, complete or cut it. If you cannot include a
+        file, leave `content` out and name the gap in `notes`.
+    *   **Hash the copy:** `sha256` is required with `content` and is the SHA-256 of that text as UTF-8 bytes
+        (`INLINE_CONTENT_CHECKSUM_MISMATCH`); `uri` keeps the original location.
+    *   **Small text only:** up to 100 kB per file (`INLINE_CONTENT_TOO_LARGE`). Binary files and bulk outputs
+        (wavefunctions, trajectories, raw detector data) stay at their `uri`.
+    *   **What never goes inline:** a file whose license forbids redistribution (a VASP POTCAR: name it in
+        `computation.method.pseudopotential` by library, version and label) and anything holding credentials. Paths and
+        account names in an input are published with it.
+    *   **The rest of the rerun:** the code and version, and each pseudopotential's library, version and label, are in
+        `computation.method`; a calculation that reads another (a spectrum on a ground state) links to that record with
+        `derived_from`, and that record carries its own inputs. A record from a database (`source_type: database`)
+        points to the database entry, and a literature record cites its paper.
+
+    ```json
+    {"asset_id": "ocean_input", "content_role": "workflow_recipe", "media_type": "text/plain",
+     "uri": "file:///global/cfs/cdirs/m0000/me/run/CuKedge.in",
+     "sha256": "<SHA-256 of the content>",
+     "content": "dft qe\npp_database ONCVPSP-PBE-PDv0.4-stringent\nedges { -1 1 0 }\nscreen.shells { 9.5 }\n<the rest of the file, unchanged>",
+     "notes": "OCEAN input as run, inline."}
+    ```
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
 *   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi, relation: "source"}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`. A paper cited only as a `reference` is not the record's source.
@@ -54,7 +80,7 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
     *   **`caption_highlights`** (open object) is the structured digitization context for a figure. Recurring sub-keys in the corpus (counts of 678): `panel_scope` (335), `series` (323), `error_bars` (243), `axes`/`x_axis`/`y_axis` (~160), `digitization_rule` (44), `source_panels`, `figure_label`, plus technique-specific caveats (`potential_caveat`, `glyoxal_caveat`, …). Reuse these before inventing a synonym. Use it to record *how* a value was read off a plot (which panel, which trace, whether error bars were captured) so an agent can trust the digitized number.
 
 ### 2.3 Prohibitions
-1.  **No Embedded Data**: Binary blobs (Base64), inline arrays, or file contents must not be stored in the Asset block.
+1.  **No embedded bulk, binary or restricted data**: Binary blobs (Base64), inline arrays, large files, licensed files (a VASP POTCAR) and credentials are not stored in the Asset block. The text of a small file you may publish, such as a structure or an input file, goes in `content` (above).
 2.  **No Interpretation**: Fields like "quality", "pass_fail", or "measured_value" belong in Descriptors or Measurement QC, not Assets.
 3.  **No Semantic Duplication** *(editorial guidance)*: Assets should not duplicate information already present in Sample, Context, Measurement, or Descriptors. This is a best practice for clean records, not a rule the validator enforces.
 
@@ -99,7 +125,7 @@ Assets are general: the canonical case is a raw measured spectrum of any sample 
 
 ### 5.1 Simulation Note
 
-For `in_silico` records, keep the **Sample** (Intent) distinct from the **Asset** (File): the Sample block describes the "Cu(111) slab" object semantically, while an `input_structure` asset points to the `POSCAR` file with the specific coordinates. Full DFT outputs (`OUTCAR`, `vasprun.xml`) and restart files (`WAVECAR`) map to `raw_data_pointer`.
+For `in_silico` records, keep the **Sample** (Intent) distinct from the **Asset** (File): the Sample block describes the "Cu(111) slab" object semantically, while an `input_structure` asset carries the `POSCAR` with the specific coordinates, inline in `content` or at a public `uri`, together with the code's input files, so that anyone can rerun the calculation. Full DFT outputs (`OUTCAR`, `vasprun.xml`) and restart files (`WAVECAR`) map to `raw_data_pointer`.
 
 ## 6. Minimal Examples
 

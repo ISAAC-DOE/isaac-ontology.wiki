@@ -82,6 +82,7 @@ classDiagram
     +enum content_role
     +string uri
     +string sha256
+    +string content
     +string media_type
     +string notes
     +object citation
