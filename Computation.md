@@ -200,8 +200,30 @@ is written with it in `measurement.energy_axis.gauge.functional`, `PBE+U (Cu 3 e
 | :--- | :--- |
 | `edge` | `element`, `shell` and `label` of the absorption edge, e.g. `Cu`, `1s`, `Cu K`. |
 | `broadening` | `mode` (`conventional`: the core-hole lifetime sets the Lorentzian; `HERFD`: the final-state width of the selected emission line sets it), `lorentzian_hwhm_eV` (a half width: core-hole width tables list full widths) and `gaussian_fwhm_eV` with a source for each width (`lorentzian_source`, `gaussian_source`), and the `sweep` of {`lorentzian_hwhm_eV`, `gaussian_fwhm_eV`} pairs the feature positions were also computed at. |
-| `site_average` | `absorber_sites` (how many sites were averaged) and `polarization` (how polarizations were averaged). |
+| `transition` | The transition operator, which sets what the spectrum is (below). |
+| `site_average` | `absorber_sites` (how many sites were averaged). `polarization` is superseded by `transition.average`; records written before it keep it. |
 | `notes` | |
+
+**`transition`: the operator constrains the technique.** A computed spectrum states the operator the code read:
+
+| Field | Meaning |
+| :--- | :--- |
+| `operator` | `dipole` (e.r, E1); `dipole_quadrupole` (e.r plus the quadrupole term (i/2)(e.r)(k.r), added coherently: E1+E2 only); `momentum_transfer` (the full exp(iq.r), every multipole, for X-ray Raman scattering). |
+| `q_inverse_angstrom` | X-ray Raman scattering: the momentum transfer \|q\| = \|k_in - k_out\|, always in inverse angstrom (not the crystallographic s = \|q\|/2pi). |
+| `q_as_written` | `value` and `unit` (`inverse_angstrom`, `inverse_bohr`, `inverse_nm`) as the input writes it, when it does, with the unit in ISAAC's spelling. A code may read a bare number in its own unit (OCEAN reads `length 1.85 inversebohr` as 3.496 inverse angstrom); both statements together make a slip visible (`Q_CONVERSION_MISMATCH`, at more than 1%). |
+| `vectors` | The directions used, as unit vectors `[x, y, z]` in the frame `vectors_frame` names (`cartesian`, the default, or `crystal`, which differs in a non-orthogonal cell): for XAS the polarization and, for the quadrupole term, the wave-vector, `{"e": [1, 0, 0], "k": [0, 1, 0]}`; for XRS the direction of q, `{"q": [0, 0, 1]}`. Optional `weight`. List only the directions the source states; never invent one. |
+| `vectors_frame` | `cartesian` or `crystal` (above). |
+| `average` | How the spectra for the listed vectors were combined, in words, e.g. "mean over x, y, z". |
+| `energy_eV` | XAS: the photon energy that sets \|k\| for the quadrupole term. XRS: the incident energy, which sets the scattering kinematics; the operator itself depends only on q. |
+| `notes` | The code's own keyword for the operator (OCEAN: `dipole`, `quad`, `qRaman`) and anything the fields do not say. |
+
+`momentum_transfer` is X-ray Raman scattering (`system.technique: XRS`, also called NIXS or NRIXS), under any other technique a mismatch; `dipole` and `dipole_quadrupole` are
+absorption, and keep the absorption technique the work names (XAS, XANES, EXAFS, HERFD-XAS). For a calculation the
+operator the code read decides, whatever its run label says (`XRS_TECHNIQUE_MISMATCH`). An XRS spectrum without its
+\|q\| is `XRS_WITHOUT_Q`; a quadrupole term without an (e, k) pair for each vector, with e
+not perpendicular to k, or without `energy_eV` is `QUADRUPOLE_WITHOUT_WAVE_VECTOR`. At low q an XRS spectrum takes the dipole shape with an intensity that grows as
+q^2; at higher q the monopole (s to s at a K edge) and higher multipoles contribute. Intensities computed with different operators, or at different q, are
+not comparable.
 
 How the spectrum's energy axis was aligned and calibrated (the anchor, the core offset, the standard and the
 shift) is `measurement.energy_axis` (Measurement, section 3.4); `computation.energy_reference` keeps a one-line
@@ -277,6 +299,21 @@ vacuum, CHE, implicit_solvent_PZC, fixed_NELECT, grand_canonical, constant_poten
 **`computation.spectroscopy.broadening.mode`** — How a computed spectrum is broadened. conventional: the core-hole lifetime sets the Lorentzian. HERFD: the final-state width of the selected emission line sets it.
 ```
 conventional, HERFD
+```
+
+**`computation.spectroscopy.transition.operator`** — The transition operator of a computed spectrum. dipole: e.r (E1). dipole_quadrupole: e.r plus the quadrupole term, added coherently (E1+E2). momentum_transfer: the full exp(iq.r), for X-ray Raman scattering (XRS).
+```
+dipole, dipole_quadrupole, momentum_transfer
+```
+
+**`computation.spectroscopy.transition.q_as_written.unit`** — Unit of a momentum transfer as the input states it.
+```
+inverse_angstrom, inverse_bohr, inverse_nm
+```
+
+**`computation.spectroscopy.transition.vectors_frame`** — The frame of a computed spectrum's transition vectors.
+```
+cartesian, crystal
 ```
 
 **`computation.transition_state.method`** — Transition state search method.

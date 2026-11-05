@@ -40,9 +40,11 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
         (`INLINE_CONTENT_CHECKSUM_MISMATCH`); `uri` keeps the original location.
     *   **Small text only:** up to 100 kB per file (`INLINE_CONTENT_TOO_LARGE`). Binary files and bulk outputs
         (wavefunctions, trajectories, raw detector data) stay at their `uri`.
-    *   **What never goes inline:** a file whose license forbids redistribution (a VASP POTCAR: name it in
-        `computation.method.pseudopotential` by library, version and label) and anything holding credentials. Paths and
-        account names in an input are published with it.
+    *   **What never goes inline:** a file whose license forbids copying it (a VASP POTCAR) and anything holding
+        credentials. Attach a licensed input with `redistribution: restricted`, its `sha256` and its name (and name it
+        in `computation.method.pseudopotential` by library, version and label): a reader obtains it under that
+        license, so `INPUT_NOT_REACHABLE` does not ask for it, and `RESTRICTED_FILE_INLINED` flags a copy. Paths and
+        account names in an input you inline are published with it.
     *   **The rest of the rerun:** the code and version, and each pseudopotential's library, version and label, are in
         `computation.method`; a calculation that reads another (a spectrum on a ground state) links to that record with
         `derived_from`, and that record carries its own inputs. A record from a database (`source_type: database`)
@@ -55,6 +57,7 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
      "content": "dft qe\npp_database ONCVPSP-PBE-PDv0.4-stringent\nedges { -1 1 0 }\nscreen.shells { 9.5 }\n<the rest of the file, unchanged>",
      "notes": "OCEAN input as run, inline."}
     ```
+*   **`redistribution`**: (Enum) `restricted` when the file's license forbids copying it (a VASP POTCAR); `open`, the default when absent, otherwise. See `content` below.
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
 *   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi, relation: "source"}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`. A paper cited only as a `reference` is not the record's source.
@@ -199,6 +202,11 @@ source, reports_this_work, reference
 **`assets.content_role`** — Role of the external file.
 ```
 raw_data, raw_data_pointer, reduction_product, input_structure, workflow_recipe, processing_script, calibration_reference, auxiliary_reference, documentation, metadata_snapshot, supplementary_image, other
+```
+
+**`assets.redistribution`** — Whether an attached file may be copied. restricted: its license forbids copying it (a VASP POTCAR): named and checksummed, never copied into content. open: may be copied (the default when absent).
+```
+open, restricted
 ```
 
 <!-- END GENERATED:vocab -->

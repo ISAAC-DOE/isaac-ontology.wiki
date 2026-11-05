@@ -40,6 +40,7 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 - HERFD-XAS:     High energy resolution fluorescence detected XAS (using crystal analyzer spectrometer)
 - XES:           X-ray emission spectroscopy (non-resonant)
 - RIXS:          Resonant inelastic X-ray scattering
+- XRS:           X-ray Raman scattering (also NIXS, NRIXS): non-resonant inelastic scattering at a core edge, measured at a momentum transfer q (a computed XRS spectrum uses the full momentum-transfer operator; Computation, section 7.7)
 - XPS:           X-ray photoelectron spectroscopy
 - XRF:           X-ray fluorescence (elemental analysis)
 ```
@@ -400,7 +401,7 @@ SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Arg
 
 **`system.technique`** — Primary technique or computational method used to produce this record.
 ```
-XAS, HERFD-XAS, XES, RIXS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, galvanostatic_cycling, TEM, SEM, AFM, STM, SECM, atom_probe_tomography, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, EPR, mass_spectrometry, FTIR, Raman, UV_Vis, TGA, chemisorption, physisorption, catalytic_reactor_test
+XAS, HERFD-XAS, XES, RIXS, XRS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, galvanostatic_cycling, TEM, SEM, AFM, STM, SECM, atom_probe_tomography, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, EPR, mass_spectrometry, FTIR, Raman, UV_Vis, TGA, chemisorption, physisorption, catalytic_reactor_test
 ```
 
 <!-- END GENERATED:vocab -->

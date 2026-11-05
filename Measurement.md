@@ -113,8 +113,15 @@ can be trusted. Measured and computed spectra use the same block.
 `incident_resolution_eV`, and for HERFD the `emission_line` the analyzer selects (e.g. `Ka1`, `Kb1,3`, `La1`),
 `emission_energy_eV`, `analyzer` {`crystal`, `reflection`} and `analyzer_resolution_eV`. The effective core-hole
 broadening of a HERFD spectrum depends on the final-state width of the selected line, so its features are sharper
-than in conventional XAS and first-inflection and first-peak positions move. Other instrument settings stay in
-System.
+than in conventional XAS and first-inflection and first-peak positions move. For X-ray Raman scattering (XRS): the
+momentum transfer `q_inverse_angstrom` at the edge (always inverse angstrom; it changes slightly as the incident
+energy is scanned; `XRS_WITHOUT_Q`), with `q_as_written` {`value`, `unit`} when the source writes one; when the
+source gives only the scattering angle 2theta and the energies, compute \|q\| = sqrt(E_in^2 + E_out^2 - 2 E_in E_out
+cos 2theta) / 1973.27 eV angstrom and say so in `notes` (not the crystallographic s = \|q\|/2pi). Also the
+`scattering_angle_deg`, the `analyzer_energy_eV` (the outgoing energy E_out the analyzer selects) and, on a single
+crystal, `q_direction_hkl`; the spectrum's axis is the energy loss E_in - E_out. A source may call XRS "XAS by inelastic scattering": the technique is XRS
+(`XRS_TECHNIQUE_MISMATCH`). A computed and a measured XRS spectrum are matched on \|q\| for a powder, on \|q\| and direction for a crystal. Other
+instrument settings stay in System.
 
 **`calibration`.** What the axis was aligned to and the value it was set to: one standard, one feature with its
 definition, the energy that feature was set to, and one constant shift. It means two things:
@@ -191,8 +198,9 @@ standard, the feature definition and the detection mode are the same; independen
 outside its scope adds the transfer residual.
 
 **Checks** (warnings): `ENERGY_AXIS_NOT_STATED` (a computed X-ray spectrum reports an edge or peak energy and has
-no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SCOPE`, `SCREENING_GRID_TOO_SMALL`
-and `TOTAL_OFFSET_ADDED_TO_AXIS` (Validation-Rules). When a source gives a computed energy in eV without saying
+no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SCOPE`, `SCREENING_GRID_TOO_SMALL`,
+`TOTAL_OFFSET_ADDED_TO_AXIS`, and for the transition operator and XRS `XRS_TECHNIQUE_MISMATCH`, `XRS_WITHOUT_Q`,
+`QUADRUPOLE_WITHOUT_WAVE_VECTOR` and `Q_CONVERSION_MISMATCH` (Validation-Rules; Computation, section 7.7). When a source gives a computed energy in eV without saying
 how its axis was placed, store the value as it gives it, with status `as_recorded` and the gap named in `notes`.
 
 A computed Cu K spectrum of CuO: the first inflection of the computed Cu metal anchor was set to 8979.0 eV
@@ -424,6 +432,11 @@ The Measurement block defines **what was observed**, not **what it means** (Desc
 **`measurement.energy_axis.calibration.standard_acquisition`** — Measured spectra only: when the standard of a calibration was measured relative to the spectrum. same_scan: recorded with it (a reference channel). same_session: in the same beamtime. other_session: another time.
 ```
 same_scan, same_session, other_session
+```
+
+**`measurement.energy_axis.detection.q_as_written.unit`** — Unit of a measured momentum transfer as the source states it.
+```
+inverse_angstrom, inverse_bohr, inverse_nm
 ```
 
 **`measurement.energy_axis.gauge.core_hole`** — Core-hole treatment of a computed spectrum's final state.

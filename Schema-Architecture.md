@@ -83,6 +83,7 @@ classDiagram
     +string uri
     +string sha256
     +string content
+    +enum redistribution
     +string media_type
     +string notes
     +object citation
@@ -91,7 +92,7 @@ classDiagram
     +array paper_conclusions_about_figure
     +string figure_label
     +number/string page
-    +object database_entry
+    +... 1 more
     }
     Record *-- Assets
 
@@ -201,6 +202,7 @@ classDiagram
     class Spectroscopy["Spectroscopy [locked]"] {
     +object edge
     +object broadening
+    +object transition
     +object site_average
     +string notes
     }
