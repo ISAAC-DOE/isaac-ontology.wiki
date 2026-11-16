@@ -204,7 +204,7 @@ no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SC
 how its axis was placed, store the value as it gives it, with status `as_recorded` and the gap named in `notes`.
 
 A computed Cu K spectrum of CuO: the first inflection of the computed Cu metal anchor was set to 8979.0 eV
-([`examples/ocean_xas_calibrated_record.json`](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ocean_xas_calibrated_record.json)):
+([`examples/ocean_xas_calibrated_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/ocean_xas_calibrated_record.json)):
 
 ```json
 "energy_axis": {
@@ -243,7 +243,7 @@ A computed Cu K spectrum of CuO: the first inflection of the computed Cu metal a
 ```
 
 A measured HERFD spectrum of CuO, its monochromator calibrated on a Cu foil recorded in transmission in the same
-scan ([`examples/ex_situ_xanes_cuo2_record.json`](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ex_situ_xanes_cuo2_record.json)):
+scan ([`examples/ex_situ_xanes_cuo2_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/ex_situ_xanes_cuo2_record.json)):
 
 ```json
 "energy_axis": {

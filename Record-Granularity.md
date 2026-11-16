@@ -60,14 +60,14 @@ Each of these has reached the repository, and each loses what a reader needs to 
 
 Each example is a complete record that passes the validator; CI checks every one on every change.
 
-- **A laboratory measurement of catalytic activity**: [co2rr_performance_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/co2rr_performance_record.json)
-- **An ex situ spectrum of a material**: [ex_situ_xanes_cuo2_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ex_situ_xanes_cuo2_record.json)
-- **A calculation**: [dft_neb_evidence_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/dft_neb_evidence_record.json)
-- **A value first read in a review, recorded from the original paper that measured it**: [literature_original_paper_rate_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_original_paper_rate_record.json)
-- **One paper, two catalysts: one record each, and a link only because the source names one as the reference**: [literature_paper_catalyst_a_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_a_record.json), [literature_paper_catalyst_b_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_b_record.json)
-- **One paper, a measurement and a calculation: two records**: [literature_paper_catalyst_a_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_catalyst_a_record.json), [literature_paper_calculation_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/literature_paper_calculation_record.json)
-- **A computed spectrum placed on the experimental energy scale through its series' anchor and a standard**: [ocean_xas_calibrated_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ocean_xas_calibrated_record.json)
-- **A computed X-ray Raman (XRS) spectrum: the momentum-transfer operator, |q| in inverse angstrom and as written, the inputs inline**: [ocean_xrs_record.json](https://github.com/ISAAC-DOE/isaac-ai-ready-record/blob/main/examples/ocean_xrs_record.json)
+- **A laboratory measurement of catalytic activity**: [co2rr_performance_record.json](https://isaac.slac.stanford.edu/portal/api/examples/co2rr_performance_record.json)
+- **An ex situ spectrum of a material**: [ex_situ_xanes_cuo2_record.json](https://isaac.slac.stanford.edu/portal/api/examples/ex_situ_xanes_cuo2_record.json)
+- **A calculation**: [dft_neb_evidence_record.json](https://isaac.slac.stanford.edu/portal/api/examples/dft_neb_evidence_record.json)
+- **A value first read in a review, recorded from the original paper that measured it**: [literature_original_paper_rate_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_original_paper_rate_record.json)
+- **One paper, two catalysts: one record each, and a link only because the source names one as the reference**: [literature_paper_catalyst_a_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_paper_catalyst_a_record.json), [literature_paper_catalyst_b_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_paper_catalyst_b_record.json)
+- **One paper, a measurement and a calculation: two records**: [literature_paper_catalyst_a_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_paper_catalyst_a_record.json), [literature_paper_calculation_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_paper_calculation_record.json)
+- **A computed spectrum placed on the experimental energy scale through its series' anchor and a standard**: [ocean_xas_calibrated_record.json](https://isaac.slac.stanford.edu/portal/api/examples/ocean_xas_calibrated_record.json)
+- **A computed X-ray Raman (XRS) spectrum: the momentum-transfer operator, |q| in inverse angstrom and as written, the inputs inline**: [ocean_xrs_record.json](https://isaac.slac.stanford.edu/portal/api/examples/ocean_xrs_record.json)
 <!-- END GENERATED:record-contract -->
 
 ## Record granularity: one measurement, one record
