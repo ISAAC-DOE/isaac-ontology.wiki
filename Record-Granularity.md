@@ -4,7 +4,7 @@
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
 <!-- BEGIN GENERATED:record-contract -->
-*Generated from `data/record_contract.json` (version 2026-11-05.3). Agents receive the same contract from `GET /portal/api/contract`.*
+*Generated from `data/record_contract.json` (version 2026-11-16.1). Agents receive the same contract from `GET /portal/api/contract`.*
 
 ## One record is one result
 
@@ -20,7 +20,7 @@ One record holds one result: one sample or one model, one measurement or one cal
 
 1. For each value you want to store, answer four questions: which work measured or computed it; on which sample or model; by which technique; under which conditions. For a computed value, the technique is the method this result's methods write-up names: the code, and the functional or other level of theory (a wavefunction method, a force field), with a dispersion or solvation correction when the write-up applies one to this result. Never take them from another calculation, a citation or a software default. For an experiment, the conditions include the temperature, pressure, feed or electrolyte, potential or current, and the cell or reactor that the source states.
 2. The work that measured or computed a value is its source. If the text in front of you reports a value from other work (a review, a benchmark table, an introduction, or the answer of a search or question-answering tool), open that work and build the record from it. Cite the document you started from with relation 'reference'. A tool's answer is never a source, and a value you cannot read in the work itself is not recorded. An asset's sha256 is the SHA-256 of the bytes its URI returns. A paper cited by its DOI takes 'not_available_literature_source', even when you hold a PDF or a text extract of it. Any other resource you do not hold, or cannot hash, takes 'not_available'. Never zeros. A URI may need sign-in (a file server, object store or shared file system the record's readers can open); a path that exists only on the writing machine is no asset.
-3. Values with the same four answers go in one record. A different answer to any of the four starts a new record. For a calculation, the model is the whole computed system: a different adsorbate, site or coverage is a different model and a new record (CO, H and O adsorbed on Pd(111) are three records).
+3. Values with the same four answers go in one record. A different answer to any of the four starts a new record. For a calculation, the model is the whole computed system: a different adsorbate, site or coverage is a different model and a new record (CO, H and O adsorbed on Pd(111) are three records). A step is a result, and its own record, when the work reports its output (a number, a trace or a spectrum, in the text, a figure, a table or the supporting information) or, for lab data, when a value is derived from it as an outcome; a value used only to correct another result is not an outcome. Any other step run on the same specimen in the same setup (an unreported pre-conditioning or activation hold, a post-test hold) is part of a measurement's protocol: store its trace once, as a series in the record of the next measurement on that specimen, or of the one before when none follows, never in both; in measurement.series[].conditions give its role (pre_test or post_test), its technique and every condition in which it differs from the record's context (control mode, setpoints with their scale, duration; for a sweep its limits, scan rate and cycle count); list the series in the order they were run. system.technique and context stay those of the result; a protocol step never changes them. A step that recorded no trace is described in context.electrochemistry.notes when it is electrochemical and otherwise, like a treatment that prepares the sample (annealing, a reduction in H2, a purge), in sample.material.notes; a value a step gives only to correct the result goes where the schema holds it (a resistance used for iR correction in context.electrochemistry.ir_compensation.cell_resistance_ohm).
 4. A measured value and a computed value are two records, even when one source reports both. Link them only with a relation the source states (Links). When the source explicitly assigns one as the other's control, reference or baseline, the record that uses it carries intended_comparison_target to it. A value the source says was computed from the other result carries derived_from. A calculation made to test the measurement carries validates when the source reports agreement and invalidates when it reports disagreement. "Consistent with" is not agreement. A calculation that only explains a measurement takes no link.
 5. A comparison between samples is one record per sample, each with its own absolute value. Samples shown side by side take no link. When the source explicitly assigns one sample as the control, reference or baseline of another, the record that uses it carries intended_comparison_target to it, with that passage in notes. A baseline this work measured is its own record, and the link to it stays. A baseline value this work quotes from other work is never this work's result: build that record from the work that measured it (step 2) and link to it; if you cannot build it, omit that link. Either way, the samples this work measured keep their records. A factor, a ratio against another sample, or a sentence is never the value.
 6. A statement without a value of its own (a trend, a mechanism, a conclusion) is not an evidence record. Store the values it rests on.
@@ -77,19 +77,60 @@ Each example is a complete record that passes the validator; CI checks every one
 
 **Every ISAAC evidence record describes exactly one sample, in one context (one set of conditions), with one set of measured outcomes.** For an electrochemical measurement the context is a specific cell, potential, and electrolyte; for an ex-situ spectrum (XRD, XPS, XAS) the context may be as simple as `environment: ex_situ` with no cell at all.
 
-If two measurements differ in any of these, they are two records.
+If two measurements whose results the work reports differ in any of these, they are two records. A step with no result of its own belongs to a measurement's record ([Multi-step protocols](#multi-step-protocols)).
 
 | Different... | Same record? |
 |---|---|
 | Sample / material (Cu vs Cu-Au, BiOBr vs BiOCl) | No → two records |
-| Technique (XRD vs XAS on the same powder) | No → two records |
+| Technique of a reported result (XRD vs XAS on the same powder) | No → two records |
 | Environment (ex_situ vs operando) | No → two records |
-| (Electrochemistry) Potential (-0.8 V vs -1.0 V) | No → two records |
+| (Electrochemistry) Potential of a reported result (-0.8 V vs -1.0 V) | No → two records |
 | (Electrochemistry) Cell architecture (flow cell vs H-cell) | No → two records |
 | (Electrochemistry) Electrolyte (KHCO3 vs KOH) | No → two records |
 | Time point within a stability test | Yes → one record with `measurement.series` array |
+| A step with no result of its own (an unreported pre-conditioning or activation hold, a post-test hold) | Yes → one series in the next measurement's record (the one before when none follows; never both), its role and conditions in `measurement.series[].conditions` |
 | Product (FE_H2 vs FE_C2H4 at the same condition) | Yes → multiple descriptors in one record |
 | Replicate measurement (same sample, same condition) | Yes → average and put uncertainty, OR two records linked with `replica_of` |
+
+## Multi-step protocols
+
+A measurement is often one step of a sequence run on the same specimen in the same setup: a pre-conditioning hold,
+then a voltammogram; a constant-current test, then a short hold at a lower potential. A step is a result, and its own
+record, when the work reports its output (a number, a trace or a spectrum, in the text, a figure, a table or the
+supporting information) or, for lab data, when a value is derived from it as an outcome. A value used only to
+correct another result is not an outcome. Any other step is part of the protocol of a measurement:
+
+- Store its trace once, as a series in the record of the next measurement on that specimen. When no measurement
+  follows, store it in the record of the one before. Never copy it into both.
+- In the series' `conditions`, give `role` (`pre_test` or `post_test`, relative to that record's measurement),
+  `technique`, and every condition in which the step differs from the record's `context`, with the spellings of
+  [Measurement](Measurement.md): `control_mode`, the setpoint as the source states it (`potential_setpoint_V` with
+  `potential_scale`, or `current_setpoint_mA_cm2`), `duration_s`, and for a sweep its limits, scan rate and cycle
+  count.
+- List the series in the order they were run. `system.technique` and `context` stay those of the result; a protocol
+  step never changes them.
+- A step that recorded no trace is described in `context.electrochemistry.notes` when it is electrochemical, and
+  otherwise, like a treatment that prepares the sample (annealing, a reduction in H2, a purge), in
+  `sample.material.notes`. A value a step gives only to correct the result goes where the schema holds it: a
+  resistance from impedance used for iR correction is `context.electrochemistry.ir_compensation.cell_resistance_ohm`.
+
+Fifty activation cycles before a linear sweep, none of them reported: a `pre_test` series in the sweep's record. A
+stability test and a CV whose ECSA is reported: two records. A spectrum taken between two potential steps and shown:
+its own record. A constant-current OER test followed by a one-second hold at 0.15 V vs Ag/AgCl, with nothing after
+it on that spot: one record with `system.technique: chronopotentiometry` and two series.
+
+```text
+"measurement": {"series": [
+  {"series_id": "cp_trace",
+   "independent_variables": [{"name": "time", "unit": "s", "values": [0.15, 0.50, 1.00]}],
+   "channels": [{"name": "potential", "role": "measured_response", "unit": "V_ref", "values": [0.565, 0.569, 0.586]}]},
+  {"series_id": "post_test_hold",
+   "conditions": {"role": "post_test", "technique": "chronoamperometry", "control_mode": "potentiostatic",
+                  "potential_setpoint_V": 0.15, "potential_scale": "Ag/AgCl", "duration_s": 1.0},
+   "independent_variables": [{"name": "time", "unit": "s", "values": [0.1, 0.2, 0.3]}],
+   "channels": [{"name": "current", "role": "measured_response", "unit": "A", "values": [-7.5e-5, -6.0e-5, -5.1e-5]}]}
+]}
+```
 
 ## Why
 
@@ -175,6 +216,8 @@ Use a series **inside one record** only when the data points share sample identi
 
 Do NOT use a series for:
 - Multiple discrete potentials with separate measurements at each (those are separate records)
+
+The one exception to condition and technique identity is a protocol step with no result of its own: its trace is a series of the measurement's record with its own `conditions` ([Multi-step protocols](#multi-step-protocols)).
 - Different catalysts (those are separate records)
 - Different cells or electrolytes (those are separate records)
 

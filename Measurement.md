@@ -37,7 +37,7 @@ The Measurement block must adhere to the following structure:
 ### 3.1 `measurement.series` (Mandatory)
 The `series` array defines the observable schema (axes + signals), not experimental repetition, sequencing, or iteration.
 *   **Definition**: `series` describes the *shape* and *semantics* of the result (e.g., "This is an Energy vs Absorption dataset").
-*   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries.
+*   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries. The one exception is a protocol step with no result of its own (a pre-conditioning or post-test hold): its trace is a series of its own, with its `role` and conditions in `conditions` ([Record-Granularity](Record-Granularity.md#multi-step-protocols)).
 
 Each entry in `series` represents a coherent dataset and must contain:
 
@@ -70,6 +70,8 @@ Each series entry may carry an optional `conditions` object recording the operat
 | `potential_setpoint_V` / `..._V_vs_RHE` | ~100 | the applied point for this series |
 
 Reuse these spellings rather than inventing synonyms. **Do not** use `current_density_mA_cm-2` (deprecated unit grammar → `mA/cm2`) or `actual_iR_corrected_potential_V_vs_RHE` (the canonical home for a derived RHE potential is `context.electrochemistry.potential_vs_RHE`, the Potential Contract). For a non-EC technique, put that technique's per-series setpoints here with descriptive keys (e.g. a temperature point in a variable-T XRD scan).
+
+A protocol step with no result of its own (a pre-conditioning hold, a post-test hold) is stored once, as a series of the next measurement's record (the one before when none follows; never both), with `role` (`pre_test` or `post_test`), `technique` and every condition in which it differs from `context` here: `control_mode`, setpoint and scale, `duration_s`, and for a sweep its limits, scan rate and cycle count. See [Record-Granularity](Record-Granularity.md#multi-step-protocols).
 
 ### 3.2 `measurement.processing`
 Describes the reduction steps applied to transform raw data into the reported payload.
