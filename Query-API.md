@@ -2,7 +2,7 @@
 
 How agents and pipelines retrieve and interrogate ISAAC records. All endpoints under `/portal/api`, Bearer-token authenticated. Live since 2026-06-12.
 
-Every call needs a key: ISAAC is open to approved users. The one exception is `/health`, which the cluster's probes call. A call without a key is answered 401 with the address of the ISAAC Portal, where an approved user creates a key on the API Keys page. With a key, `GET /portal/api` lists the documentation: the record contract (`/contract`), `/schema`, `/examples`, the discovery manifest and this wiki.
+Every call needs a key: ISAAC is open to approved users. The one exception is `/health`, which the cluster's probes call; without a valid key it says only that the API is up, and with one it also gives the build version. A call without a key is answered 401 with the address of the ISAAC Portal, where an approved user creates a key on the API Keys page. An address with 120 refused calls in a minute is answered 429 until the minute passes; calls with a valid key never count toward that limit. With a key, `GET /portal/api` lists the documentation: the record contract (`/contract`), `/schema`, `/examples`, the discovery manifest and this wiki.
 
 ## Listing with server-side filters
 
