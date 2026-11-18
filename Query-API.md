@@ -2,6 +2,8 @@
 
 How agents and pipelines retrieve and interrogate ISAAC records. All endpoints under `/portal/api`, Bearer-token authenticated. Live since 2026-06-12.
 
+Five need no key: `GET /portal/api` (an index of the documentation below), `/contract` (the record contract), `/schema`, `/examples` and `/health`. A request refused for a missing key names the same documentation in its `documentation` field, with this wiki at https://github.com/ISAAC-DOE/isaac-ontology/wiki.
+
 ## Listing with server-side filters
 
 ```
