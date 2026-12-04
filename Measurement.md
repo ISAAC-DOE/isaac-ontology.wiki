@@ -83,8 +83,20 @@ Describes the reduction steps applied to transform raw data into the reported pa
 
 ### 3.3 `measurement.qc`
 Structured flags indicating the validity of the observation.
-*   **`status`**: (Enum) `valid`, `compromised`, `failed`, `pending` (pending = intent record awaiting execution). See the generated Controlled Vocabulary section below for the authoritative list.
-*   **`evidence`**: (String) e.g., "Saturation observed at peak".
+*   **`status`**: (Enum) what is known about the measurement's quality. The generated Controlled Vocabulary section below is the authoritative list.
+    *   `valid` = judged usable, and nothing known compromises it.
+    *   `compromised` = usable, with a stated problem. Say what in `evidence` (`QC_COMPROMISED_NO_EVIDENCE`).
+    *   `failed` = not usable as a result.
+    *   `not_assessed` = no judgment exists: nobody checked it, the source marks it unassessed, it comes from a database that records no check, or it is a preprint or a deposited dataset its authors do not discuss and the source states no check. It says nothing for or against the data. A measurement that has run and awaits its check is `not_assessed`, never `pending`. `valid` with QC text saying the data were not checked draws `QC_VALID_BUT_NOT_ASSESSED`.
+    *   `pending` = an intent record awaiting execution.
+*   **`basis`**: (Enum, optional) where the status comes from: one value, chosen by the first rule below that applies.
+    *   `publication` = the status follows a peer-reviewed source's own account of a published result: `valid` when it reports no defect, `compromised` or `failed` for a defect it reports. Use it even when the paper describes the authors' check.
+    *   `source_flag` = the uploader copied the status, without running or re-reading the check, from a QC flag recorded in the source data (a database, an instrument pipeline's output), including a flag that marks the data unassessed.
+    *   `producer_check` = the producing lab ran a check on this measurement, by hand or automated with pass/fail criteria, and states its outcome.
+    *   `uploader_check` = the uploader checked the measurement against its raw data. Checking that a record transcribes its source is not a check of the measurement.
+    *   `not_assessed` takes `source_flag` or no basis; `pending` takes none (`QC_BASIS_CONTRADICTS_STATUS`). Leave `basis` out when the status's origin is unknown.
+*   **`evidence`**: (String) the sentence behind the status. For `compromised` or `failed`: what and why, e.g. "Saturation observed at peak". For `not_assessed`: where that comes from, e.g. "The source database marks these screening data unassessed." For `valid`: what was checked, when known.
+*   **Reading the status.** Among measurements that have run (everything but `pending`), `valid` selects data someone judged usable, and `valid` with `not_assessed` selects everything not known to be compromised or failed: it leaves out `compromised`, `failed` and `pending`. The list of statuses can grow: a reader maps a status it does not know to `not_assessed` before filtering, never to `valid`.
 *   **Attachment Levels**:
     1.  **Measurement-level**: Global validity of the entire block.
     2.  **Series-level**: Validity of one observable series.
@@ -294,7 +306,7 @@ When `source_type = "literature"`, raw measurement data is typically not availab
 
 *   `measurement.series` **may be empty** (`[]`). The record remains valid because the scientific claims are fully captured in the `descriptors` block.
 *   `measurement.processing.steps` should still record the analysis steps used by the original authors, using atomic vocabulary values (e.g., `["gc_analysis", "hplc_analysis", "fe_calculation"]`), providing provenance for how the descriptors were derived.
-*   `measurement.qc` should reference the peer-review status and any visible quality indicators (e.g., error bars in figures).
+*   `measurement.qc` should reference the peer-review status and any visible quality indicators (e.g., error bars in figures). A peer-reviewed result its source reports without a defect is `valid` with `basis` `publication`; a defect the source reports makes it `compromised` or `failed` with the same basis; a published dataset the source marks unassessed is `not_assessed` with `basis` `source_flag`.
 
 This is not limited to electrochemistry: an ex-situ literature XRD or XPS claim is the same case — `series = []`, with the descriptors carrying the conclusions (e.g., `phase_fraction`, `binding_energy`).
 
@@ -461,9 +473,14 @@ digitized_from_published_figure, user_verified_digitization_rules
 background_correction, averaging, normalization, calibration, iR_correction, steady_state_extraction, gc_analysis, hplc_analysis, nmr_analysis, icpms_quantification, fe_calculation, spectrum_merging, energy_alignment, broadening, digitized_from_published_figure, user_verified, manual_record_split, user_verified_digitization_rules, duplicate_condition_deduplication, energy_referencing, thermodynamic_summation, rietveld_refinement, exafs_fitting, linear_combination_fitting, peak_fitting, equivalent_circuit_fitting, article_style_replot_checked, overlay_comparison_checked
 ```
 
-**`measurement.qc.status`** — Quality control status of the measurement. pending = intent records awaiting execution.
+**`measurement.qc.basis`** — Where the status comes from; one value, chosen by the first rule that applies. publication = the status follows a peer-reviewed source's own account of a published result (valid when it reports no defect; compromised or failed for a defect it reports), even when the paper describes the authors' check. source_flag = the uploader copied the status, without running or re-reading the check, from a QC flag recorded in the source data (a database, an instrument pipeline's output), including a flag that marks the data unassessed. producer_check = the producing lab ran a check on this measurement, by hand or automated with pass/fail criteria, and states its outcome. uploader_check = the uploader checked the measurement against its raw data (checking a transcription is not a check of the measurement). not_assessed takes source_flag or no basis; pending takes none. Leave it out when the status's origin is unknown.
 ```
-valid, compromised, failed, pending
+producer_check, uploader_check, publication, source_flag
+```
+
+**`measurement.qc.status`** — Quality control status of the measurement. What is known about the measurement's quality. valid = judged usable, and nothing known compromises it. compromised = usable, with a stated problem (say what in evidence). failed = not usable as a result. not_assessed = no judgment exists: nobody checked it, the source marks it unassessed, it comes from a database that records no check, or it is a preprint or a deposited dataset its authors do not discuss and the source states no check; it says nothing for or against the data, and a measurement that has run and awaits its check is not_assessed. pending = an intent record awaiting execution. qc.basis says where the status comes from. The list can grow: a reader that meets a status it does not know treats it like not_assessed, never like valid.
+```
+valid, compromised, failed, not_assessed, pending
 ```
 
 **`measurement.series.channels.role`** — Semantic role of a data channel.
