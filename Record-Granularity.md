@@ -4,7 +4,7 @@
 One result, one record. Read this page before writing any record, by hand or with an agent; every other page assumes it.
 
 <!-- BEGIN GENERATED:record-contract -->
-*Generated from `data/record_contract.json` (version 2026-11-16.1). Agents receive the same contract from `GET /portal/api/contract`.*
+*Generated from `data/record_contract.json` (version 2026-12-04.1). Agents receive the same contract from `GET /portal/api/contract`.*
 
 ## One record is one result
 
@@ -28,6 +28,7 @@ One record holds one result: one sample or one model, one measurement or one cal
 8. Descriptor names, units and the keys of system.configuration are open: when the vocabulary has no entry, write the source's own term, and the validator accepts it with an information note. Every other controlled field takes one term from a fixed list (GET /portal/api/ontology lists them all). Never write a nearby term. When an optional field has no right term, leave it out and name the gap in the notes. When a required field has none, the record waits for the term: propose it with POST /portal/api/vocabulary/proposals (section, category, term, and what it means) or in the portal's Ontology Editor, and store the record once it is added; GET /portal/api/vocabulary/proposals shows the decision. Report each waiting result with the records you deliver: its value, the field and the term it waits for. Never drop it silently.
 9. A spectrum states how its energy axis was aligned and calibrated in measurement.energy_axis: its status (as_recorded, aligned or absolute_calibrated); for a measured spectrum, how it was detected; and, when calibrated, what the axis was aligned to: the standard, the feature with the definition that locates it, the energy that feature was set to (the convention the work used; ISAAC privileges none, and the value is never replaced with another convention's), where that value comes from when the work states it, and the shift applied. For a measured spectrum this is the instrument's calibration, with how the standard was measured. For a computed series it is a choice, and the record still states the feature with its definition, the set value and the shift ("the first inflection of computed Cu metal, the maximum of the first derivative of its normalized spectrum, set to 8979.0 eV, with a shift of +8811.7 eV"), and why when the work says; nothing about measuring a standard applies. A computed spectrum has no energy on the experimental scale of its own, so an edge or peak energy in eV means something only with the calibration that placed it: write that calibration as the source states it. When the source does not state it, store the value as the source gives it, with status as_recorded and the gap named in energy_axis.notes. A shift against a reference compound (edge_shift, kind differential, with relative_to) needs no calibration: store it too when the source gives one. A computed spectrum states its transition operator in computation.spectroscopy.transition (dipole, dipole_quadrupole, or momentum_transfer for X-ray Raman scattering); momentum_transfer means system.technique XRS, whatever the code's run label says, and the other two keep the absorption technique the work names. An XRS spectrum, computed or measured, states its momentum transfer in inverse angstrom, with the value as written beside it when the source writes one. A Bethe-Salpeter (BSE) series also states its gauge: the anchor record and its core offset, and this run's functional with its U, magnetic state, and screening and core-hole settings; other method families omit the gauge.
 10. A calculation you ran carries what it takes to run it again. The small text files the code read (the structure, the input deck, the k-points) travel in full: as the asset's content, copied unchanged from a file you hold (up to 100 kB, sha256 the hash of that text), or at a public uri (https, or a DOI). Never retype, complete or cut a file; when you cannot include one, name the gap in the asset's notes. computation.method states the code and its version and each pseudopotential's library, version and label; a licensed file (a VASP POTCAR) is attached with redistribution: restricted, named and checksummed, never copied, and nothing holding credentials is copied. A calculation that reads another (a spectrum on a ground state, a step after a relaxation) links to that calculation's record with derived_from, and that record carries its own inputs. A value that is not a raw output names its post-processing in measurement.processing. Large outputs stay at their uri. A calculation taken from a paper cites the paper instead.
+11. A sweep (CV, LSV) has no single potential. Declare control_mode 'potentiodynamic' and the sweep in context.electrochemistry: sweep_type (cyclic or linear, whatever technique recorded the data), the window potential_lower_V and potential_upper_V on potential_scale (null for a limit the source does not state), potential_start_V and initial_sweep_direction when the source gives them, scan_rate_mV_s, n_cycles for a cyclic sweep (the number of cycles this protocol ran, never the cycle a file holds; cycles run before it, such as a durability test, are the sample's history), and sweep_values_basis. Leave potential_setpoint_V out. Keep potential_vs_RHE with value_V null, its rhe_basis the trust tier of the potentials on RHE, the window on RHE in lower_V and upper_V, and, when this record converted the potentials (a derived tier), the conversion with input_path naming the swept potential. State each value read off the sweep at its point in the descriptor's at (a current_density at potential_V_RHE, an electrode_potential or an overpotential at current_density_mA_cm2), on a cyclic sweep with its branch (sweep_branch: anodic, cathodic, branch_mean for the current-averaged curve, or not_reported) and, when cycles differ, with cycle_number. A spectrum taken during a sweep carries the same keys in its series' conditions. The potential and current where the scan ended describe the acquisition and stay in the raw file; a value the source reports as a result at that point is a read-out located there like any other. A sweep has no steady state: a total current density at a point is current_density and a potential at a point is electrode_potential, located by at on a sweep or by at.time_s in a hold; the steady value of a hold is steady_state_current_density or steady_state_potential.
 
 ## What is never a record
 
@@ -61,6 +62,7 @@ Each of these has reached the repository, and each loses what a reader needs to 
 Each example is a complete record that passes the validator; CI checks every one on every change.
 
 - **A laboratory measurement of catalytic activity**: [co2rr_performance_record.json](https://isaac.slac.stanford.edu/portal/api/examples/co2rr_performance_record.json)
+- **A cyclic voltammogram: the window on its reference scale and on RHE, the cycles, and values read at a point on a named branch and cycle, with no single potential**: [oer_cyclic_voltammetry_record.json](https://isaac.slac.stanford.edu/portal/api/examples/oer_cyclic_voltammetry_record.json)
 - **An ex situ spectrum of a material**: [ex_situ_xanes_cuo2_record.json](https://isaac.slac.stanford.edu/portal/api/examples/ex_situ_xanes_cuo2_record.json)
 - **A calculation**: [dft_neb_evidence_record.json](https://isaac.slac.stanford.edu/portal/api/examples/dft_neb_evidence_record.json)
 - **A value first read in a review, recorded from the original paper that measured it**: [literature_original_paper_rate_record.json](https://isaac.slac.stanford.edu/portal/api/examples/literature_original_paper_rate_record.json)
@@ -216,18 +218,18 @@ Use a series **inside one record** only when the data points share sample identi
 
 Do NOT use a series for:
 - Multiple discrete potentials with separate measurements at each (those are separate records)
-
-The one exception to condition and technique identity is a protocol step with no result of its own: its trace is a series of the measurement's record with its own `conditions` ([Multi-step protocols](#multi-step-protocols)).
 - Different catalysts (those are separate records)
 - Different cells or electrolytes (those are separate records)
 
+The one exception to condition and technique identity is a protocol step with no result of its own: its trace is a series of the measurement's record with its own `conditions` ([Multi-step protocols](#multi-step-protocols)).
+
 ## When `at:` sub-fields are allowed
 
-Only for genuinely orthogonal conditions within a series, and only with controlled-vocabulary keys (see [Controlled-Vocabulary](Controlled-Vocabulary.md)). Forbidden uses:
+For genuinely orthogonal conditions within a series, and for the point on a sweep at which a value was read (the read-out keys), only with controlled-vocabulary keys (see [Controlled-Vocabulary](Controlled-Vocabulary.md)). Forbidden uses:
 
-- `at.catalyst` — use separate records
-- `at.potential_V` — use separate records (or use the IV array in `measurement.series`)
-- `at.electrolyte` — use separate records
+- `at.catalyst`: use separate records
+- `at.potential_V`: a record held at one potential states it in context; separate holds are separate records (or use the IV array in `measurement.series`). A value read off a sweep is different: it states its point in `at.potential_V_RHE` (see [Descriptors](Descriptors.md)).
+- `at.electrolyte`: use separate records
 
 ## Heuristic test
 

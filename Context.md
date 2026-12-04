@@ -34,7 +34,7 @@ The high-level category of the environment.
     *   `in_silico`: Purely computational/theoretical environment.
 *   **Enforcement Rules**:
     *   If `in_silico`: The `electrochemistry` block describes model intent (e.g., Computational Hydrogen Electrode conditions), not physical cell state.
-    *   If `operando`: at least one active driving condition must be specified — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`), OR a non-electrochemical one (a reactive `transport.feed`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
+    *   If `operando`: at least one active driving condition must be specified — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`) or sweep (`control_mode` `potentiodynamic` with its window, see "Sweeps (CV, LSV)"), OR a non-electrochemical one (a reactive `transport.feed`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
 
 ### 3.1b `context.reaction` (the one home of the reaction, for every kind of chemistry)
 The chemical transformation the record is about. It serves every kind of catalysis and chemistry, not only electrochemistry. **Required on performance records** (`MISSING_REACTION`); optional elsewhere (a spectrum of a pellet has no reaction).
@@ -69,10 +69,11 @@ For records involving electrochemical cells or half-cell simulations.
     *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `scanning_droplet_cell`. `not_reported` when the source does not state the cell; never a guessed cell. `three_electrode` names the wiring, draws a `DEPRECATED_CELL_TYPE` warning and stays in the enum only so stored records validate (see "cell_type = cell BODY" below).
     *   `gde_cell`, `mea_cell` and `zero_gap_cell` are fed cells and require `context.transport.feed` (section 3.4). `mea_cell` and `zero_gap_cell` are two-electrode devices with a required device description (see "Full-cell electrolyzers" below).
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
-    *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV).
+    *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV). A sweep has no single potential: see "Sweeps (CV, LSV)" under the Potential Contract.
 *   **`electrolyte`**: (Object) Canonical structured form:
     *   **`name`**: (String, Required) Chemical name of the electrolyte (e.g., "KHCO3", "HClO4").
     *   **`concentration_M`**: (Scalar, Required) Molar concentration.
+    *   **`co_reactant`**: (Object, Optional) A second solute the electrolyte carries for the reaction, `{name, concentration_M, notes}`: 1 M KOH + 0.33 M urea is `{"name": "KOH", "concentration_M": 1.0, "co_reactant": {"name": "urea", "concentration_M": 0.33}}`.
     *   *Prohibition*: Free-text composition strings (e.g., "1.0 M KHCO3") are not permitted. Use the structured `name` + `concentration_M` fields.
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
@@ -86,7 +87,14 @@ For records involving electrochemical cells or half-cell simulations.
     *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
-*   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate for voltammetry techniques (CV, LSV). Essential for interpreting kinetic vs capacitive contributions.
+*   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate of a sweep (CV, LSV), in mV/s, positive whatever the direction (`SWEEP_VALUE_INVALID`). Essential for interpreting kinetic vs capacitive contributions.
+*   **`sweep_type`**: (Enum, Optional) `cyclic` (back and forth between the limits, `n_cycles` times) or `linear` (one sweep in one direction, an LSV). Stated whatever technique recorded the data: an operando XAS or Raman record taken during a CV is `cyclic`.
+*   **`initial_sweep_direction`**: (Enum, Optional) `anodic` (positive-going, potential increasing) or `cathodic` (negative-going). On a linear sweep it is the only direction; on a cyclic sweep it is the branch that came first.
+*   **`potential_lower_V`**, **`potential_upper_V`**: (Scalar or `null`, Optional) The lower and upper limits of a sweep, on `potential_scale`, whatever the direction. They are the applied potential, as programmed or read back, and never iR-corrected. `null` means the source states no such limit: a window with one known limit writes the other as `null` rather than leaving it out (`SWEEP_LIMITS_INCONSISTENT`, `SWEEP_LIMITS_WITHOUT_SCALE`). A sweep's limits go here, never in `potential_setpoint_V`.
+*   **`potential_start_V`**: (Scalar, Optional) Where the sweep started, on `potential_scale`: inside the window or at one of its limits (a CV may start at the open-circuit potential).
+*   **`n_cycles`**: (Integer ≥ 1, Optional) How many cycles the protocol ran: sweep cycles of a cyclic sweep (one cycle is one sweep up and one down), or charge–discharge cycles of a galvanostatic cycling protocol. It is a count, never an index. The cycle a value or a series comes from is `cycle_number`, in the descriptor's `at` or in `series[].conditions`: a file holding cycle 2 of a CV has `cycle_number` 2, and `n_cycles` is the number of cycles that were run. A linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`). Cycles run before this measurement, such as an accelerated durability test before an LSV, are the sample's history, not this record's `n_cycles`. A record that also carries `context.modulation` for the same drive states the same number in both.
+*   **`sweep_values_basis`**: (Enum, Optional) Where the sweep's programme values (limits, start, scan rate, cycles) come from: `programmed` (set on the potentiostat, or stated by the source as the programme), `measured_readback` (derived from the recorded potential and time), `not_reported`.
+    *   These fields describe a sweep. On a record whose `control_mode` is not `potentiodynamic` or `mixed` they draw `SWEEP_FIELDS_WITHOUT_SWEEP` (`n_cycles` excepted, since it also counts charge–discharge cycles). A sweep that was a protocol step with no result of its own (a conditioning CV before a hold) is a series of its own, with these keys in its `series[].conditions`; it makes that series a sweep, not the record. When the sweep differs between series, each series states it there under the same keys, on the record's `potential_scale` unless the series states its own `potential_scale` in its conditions (a protocol step measured on another scale, as in [Record-Granularity](Record-Granularity.md#multi-step-protocols)).
 *   **`ir_compensation`**: (Object, Optional) iR compensation applied during measurement.
     *   **`method`**: (Enum) `none`, `automatic`, `manual`, `post_hoc`, `EIS_based`.
     *   **`percent`**: (Scalar) Percentage of iR compensation applied (e.g., 85).
@@ -142,6 +150,10 @@ dosing and modulation-excitation spectroscopy — which is why it sits in Contex
     setpoints, and the validator says so (`MODULATION_EVIDENT_BUT_UNDECLARED`).
 *   *Note*: "pulsed" and "modulated" are the same concept — a pulse train is a square wave
     with a duty cycle away from 0.5. There is no separate pulsed-experiment structure.
+*   *Boundary*: a potential sweep whose response is read against the potential (a CV, an LSV,
+    spectra taken at potentials along a CV) is a sweep, described in `context.electrochemistry`
+    (section 3.3 and "Sweeps (CV, LSV)"), not a modulation. A triangle-wave potential analysed by
+    phase-sensitive detection takes both blocks.
 
 **Example — modulated potential**
 ```json
@@ -177,7 +189,7 @@ These fields are optional but strongly recommended; omitting them limits agent r
 ### 4.1 Operando
 *   `context.reaction` (name, drive, catalysis)
 *   `context.electrochemistry.control_mode`
-*   `context.electrochemistry.potential_setpoint_V` (or current)
+*   `context.electrochemistry.potential_setpoint_V` (or current, or for a sweep its window)
 *   `context.electrochemistry.potential_scale`
 *   `context.electrochemistry.electrolyte`
 *   `context.electrochemistry.pH` (if aqueous)
@@ -212,7 +224,7 @@ To maintain semantic clarity, the Context block **must not contain**:
 |---|---|---|
 | PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
 | REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
-| DERIVED | `potential_vs_RHE` {value_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null ONLY with an explicit `not_*` rhe_basis — records can never silently fall off the potential axis. |
+| DERIVED | `potential_vs_RHE` {value_V, lower_V, upper_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null only with an explicit `not_*` rhe_basis, so records can never silently fall off the potential axis, or on a sweep, which has no single potential and states its window on RHE in `lower_V` and `upper_V` (below). |
 
 ### Trust tiers (`rhe_basis`)
 
@@ -224,9 +236,43 @@ To maintain semantic clarity, the Context block **must not contain**:
 | 4 | `derived_nominal` | Converted with tabulated/assumed offset + nominal pH |
 | — | `in_silico_setpoint` | CHE / grand-canonical applied potential |
 | ∅ | `not_convertible_no_pH`, `not_convertible_no_reference_offset`, `not_reported` | value_V null, reason explicit |
-| ∅ | `not_applicable` | value_V null; no half-cell projection exists (full-cell electrolyzer / two-electrode) — distinct from `not_reported` |
+| ∅ | `not_applicable` | value_V null; no potential on RHE exists: a two-electrode device with no reference (a full-cell electrolyzer, a battery), or a non-aqueous cell referenced to Li/Li⁺ or ferrocene. Distinct from `not_reported`. A record that states an aqueous reference electrode (Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE) or a `potential_scale` has a potential on RHE, and `not_applicable` on it draws `NOT_APPLICABLE_WITH_A_REFERENCE`. |
+
+On a sweep, `value_V` is null and `rhe_basis` keeps its meaning: the trust tier of the conversion that places the swept axis on RHE, which also places the window (`lower_V`, `upper_V`). A `not_*` tier has no RHE values at all.
 
 Meta-analysis filter: `rhe_basis IN ('measured_direct','derived_calibrated')`.
+
+A derived tier carries its `conversion`: `derived_calibrated` requires `rhe_conversion_offset_V` and `formula`; `derived_nominal` requires `offset_V_vs_SHE_used`, `pH_used` and `formula` (`offset_basis_used`: `tabulated`, `vendor_spec`, `calibrated`, `reported_by_source`, `assumed`). Both recompute from the potential on the reference's own scale. When the source reports its potentials already converted to RHE, the record states them on RHE (`potential_scale` RHE) with `rhe_basis` `reported_as_RHE`, and the source's own formula may be kept in `conversion.formula`; a derived tier on potentials already on RHE would convert them twice.
+
+### Sweeps (CV, LSV)
+
+A sweep has no single potential. A record whose `control_mode` is `potentiodynamic`:
+
+- states the sweep in `context.electrochemistry` (section 3.3): `sweep_type`, the window `potential_lower_V` and `potential_upper_V` on `potential_scale`, `potential_start_V` and `initial_sweep_direction` when the source gives them, `scan_rate_mV_s`, `n_cycles` for a cyclic sweep, and `sweep_values_basis`;
+- leaves `potential_setpoint_V` out and keeps `potential_vs_RHE` with `value_V` null and its `rhe_basis` the trust tier of the potentials on RHE. When this record converted them (`derived_calibrated`, `derived_nominal`), `conversion` holds the conversion with `input_path` naming the swept potential (the potential axis of the series, or `context.electrochemistry.potential_lower_V` when the record holds no series); a record on a physical RHE (`measured_direct`) or on the source's RHE values (`reported_as_RHE`) needs no conversion, and a `conversion` it carries is provenance only (the source's own formula), never recomputed. The block also carries the window on RHE in `lower_V` and `upper_V` (null where the limit is null), which the validator recomputes like `value_V` for a derived tier; a mismatch warns (`SWEEP_WITH_SINGLE_POTENTIAL`, `RHE_WINDOW_MISMATCH`). A reader can then ask for "sweeps that reach 1.65 V_RHE" without converting anything;
+- states each value read off the sweep in its descriptor's `at`: the point (a `current_density` at `at.potential_V_RHE`, an `electrode_potential` at `at.current_density_mA_cm2`), on a cyclic sweep the branch (`at.sweep_branch`: `anodic`, `cathodic`, `branch_mean` for the current-averaged curve, or `not_reported`), and the cycle (`at.cycle_number`) when the record holds several; a record whose series holds one cycle of several states it in `conditions.cycle_number`, and its values repeat it in `at`. See [Descriptors](Descriptors.md). `ir_corrected` (`yes`, `no`, `unknown`) says whether those potentials are iR-corrected; the window never is. A sweep has no steady state (`STEADY_STATE_ON_A_SWEEP`), and a value read off it lies inside its window (`READ_OUT_OUTSIDE_WINDOW`);
+- gives a series taken during the sweep (a spectrum during a CV) its place on the sweep in `series[].conditions` with the same keys: `potential_V_RHE`, `sweep_branch`, `cycle_number` ([Measurement](Measurement.md));
+- holds no descriptor for where the scan ended (`END_OF_SCAN_VALUE` on a name that says final or last). The last row of the recorded file (the last potential and current, or their mean over the last points) describes the acquisition and stays in the raw file; a converter that takes it from the file has not found a result. A value the source itself reports as a result (in its text, a table or a figure) at a point of the sweep, such as the current at the upper limit, is a read-out located there like any other. A value of a hold is a value of the hold's own record or series.
+
+The window converts with the same constant as the axis. A Hg/HgO reference in 1 M KOH calibrated at +0.923 V against RHE, swept from 0.20 to 0.75 V:
+
+```json
+"electrochemistry": {
+  "control_mode": "potentiodynamic", "sweep_type": "cyclic", "initial_sweep_direction": "anodic",
+  "potential_scale": "Hg/HgO",
+  "reference_electrode": {"type": "Hg/HgO", "filling_solution": "1.0 M KOH", "offset_V_vs_SHE": 0.098, "offset_basis": "tabulated"},
+  "potential_start_V": 0.2, "potential_lower_V": 0.2, "potential_upper_V": 0.75,
+  "scan_rate_mV_s": 10, "n_cycles": 3, "sweep_values_basis": "programmed",
+  "potential_vs_RHE": {"value_V": null, "lower_V": 1.123, "upper_V": 1.673, "rhe_basis": "derived_calibrated", "ir_corrected": "no",
+    "conversion": {"input_path": "measurement.series[0].independent_variables[0]", "from_scale": "Hg/HgO",
+      "formula": "E_RHE = E_measured + rhe_conversion_offset_V", "rhe_conversion_offset_V": 0.923,
+      "converted_by": "lab conversion script v2.1", "converted_utc": "2026-11-30T16:00:00Z"}}
+}
+```
+
+The reference's `offset_V_vs_SHE` (tabulated, 0.098 V) describes the electrode; the RHE values come from the constant calibrated against RHE, so the tier is `derived_calibrated`. The whole record, with its read-outs on a named branch and cycle, is [`examples/oer_cyclic_voltammetry_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/oer_cyclic_voltammetry_record.json); a linear sweep is [`examples/echem_performance_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/echem_performance_record.json).
+
+**Sweep or modulation.** A sweep whose response is read against the potential (a CV, an LSV, spectra taken at potentials along a CV) is described here. `context.modulation` (section 3.6) says what descriptors mean relative to a periodic drive: cycle-averaged, phase-resolved, at one level. A triangle-wave potential analysed by phase-sensitive detection, as in modulation-excitation spectroscopy, takes both: the sweep fields for its window and scale, and `context.modulation` for what the demodulated descriptors represent.
 
 ### Only this experiment's potential goes on the axis (enforced 2026-09-27)
 
@@ -274,7 +320,7 @@ When a lab calibrates its reference electrode against a master reference, the bu
 
 > **E_RHE = E_measured + rhe_conversion_offset_V**  *or*  **E_RHE = E_measured − rhe_conversion_offset_V**
 
-The validator follows the SIGN in `conversion.formula`, so you may keep the source convention verbatim — e.g. Caltech reports a **negative** `rhe_conversion_offset_V` with a **subtractive** formula, and that is preserved as-is (raw-data preservation). Just keep `value_V`, the offset, and the formula mutually consistent. Example: a reference calibrated at +1.04 V vs RHE → store `rhe_conversion_offset_V: 1.04`; for a measured 0.1495 V the derived value is 0.1495 + 1.04 = 1.19 V. The validator recomputes `E_measured + rhe_conversion_offset_V` and rejects a mismatch beyond 5 mV — so a wrong sign is caught immediately.
+The validator follows the SIGN in `conversion.formula`, so you may keep the source convention verbatim. Caltech, for example, reports a **negative** `rhe_conversion_offset_V` with a **subtractive** formula, and that is preserved as-is (raw-data preservation). Just keep `value_V`, the offset, and the formula mutually consistent. Example: a reference calibrated at +1.04 V vs RHE → store `rhe_conversion_offset_V: 1.04` with the formula `E_RHE = E_measured + rhe_conversion_offset_V`; for a measured 0.1495 V the derived value is 0.1495 + 1.04 = 1.19 V. The validator recomputes with the formula's sign (`E_measured + offset` when the formula adds it, `E_measured − offset` when it subtracts it) and rejects a `value_V` mismatch beyond 5 mV, so a wrong sign is caught immediately. A sweep's `lower_V` and `upper_V` are recomputed the same way (`RHE_WINDOW_MISMATCH`).
 
 This single additive value includes both the electrode offset and the Nernst pH term, corrected for individual-electrode drift. Records using it carry `rhe_basis: derived_calibrated` — the trust tier meta-analyses filter for. The as-measured value remains untouched, always.
 
@@ -324,9 +370,14 @@ A two-electrode device has no half-cell potential. A non-null `potential_vs_RHE.
 flow_cell, microfluidic_flow_cell, h_cell, beaker_cell, gde_cell, mea_cell, zero_gap_cell, coin_cell, three_electrode, scanning_droplet_cell, not_reported
 ```
 
-**`context.electrochemistry.control_mode`** — Method of electrochemical control.
+**`context.electrochemistry.control_mode`** — How the working electrode was driven during the measurement. potentiostatic: held at one potential (potential_setpoint_V). galvanostatic: held at one current (current_setpoint_mA_cm2). potentiodynamic: the potential was swept (CV, LSV), see sweep_type and the sweep limits; a sweep has no single potential. open_circuit: no applied potential or current. mixed: a protocol that combines holds and sweeps.
 ```
 potentiostatic, galvanostatic, potentiodynamic, open_circuit, mixed
+```
+
+**`context.electrochemistry.initial_sweep_direction`** — Direction of the first sweep: anodic = positive-going (potential increasing), cathodic = negative-going. On a linear sweep, its only direction.
+```
+anodic, cathodic
 ```
 
 **`context.electrochemistry.ir_compensation.method`** — Method used for iR compensation.
@@ -357,6 +408,16 @@ CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidat
 **`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry.
 ```
 Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE, pseudo_reference, other
+```
+
+**`context.electrochemistry.sweep_type`** — The shape of a sweep, whatever technique recorded the data. cyclic = back and forth between the limits, n_cycles times; linear = one sweep in one direction (LSV), with initial_sweep_direction.
+```
+cyclic, linear
+```
+
+**`context.electrochemistry.sweep_values_basis`** — Where a sweep's programme values (limits, start potential, scan rate, number of cycles) come from: programmed = set on the potentiostat or stated by the source as the programme; measured_readback = derived from the recorded potential and time; not_reported = the source does not say. When the values come from different places, give the basis of the window and say the rest in notes.
+```
+programmed, measured_readback, not_reported
 ```
 
 **`context.environment`** — The surrounding condition.

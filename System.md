@@ -169,7 +169,6 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   ~~`anolyte`~~ — MOVED: structured home is `context.electrochemistry.anolyte`; the validator rejects it here (and it carries a numeric concentration, which configuration forbids).
     *   `product_detection_gas` (e.g., "online_GC")
     *   `product_detection_liquid` (e.g., "HPLC", "NMR")
-    *   `scan_rate_mV_s` (categorical/identifier use only; see note on the scan-range prohibition below)
     *   `beam_attenuator`
 *   **Prohibited**:
     *   Slit sizes
@@ -177,7 +176,7 @@ Describes static or semi-static hardware/software configuration identifiers.
     *   Temperatures
     *   Scan ranges / Time steps
     *   Convergence thresholds
-*   **Documented exception**: `scan_rate_mV_s` is an allowed key (see the generated vocab block) when it identifies a fixed, setup-stable acquisition rate rather than a swept parameter. A swept or optimized scan rate belongs in **Measurement**.
+*   **Has a field of its own**: the scan rate of a potential sweep is `context.electrochemistry.scan_rate_mV_s`, with the rest of the sweep ([Context](Context.md#sweeps-cv-lsv)). Written here it draws `CONFIG_KEY_HAS_A_FIELD`.
 
 #### Observed configuration keys by domain (corpus snapshot 2026-06-24)
 
@@ -309,7 +308,7 @@ To maintain semantic clarity, the System block **must not contain**:
 
 **`system.configuration`** — Allowed flat keys for system configuration. Values must be string, number, or boolean (no nesting).
 ```
-detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, counter_electrode, gc_column_type, gc_model, cell_geometry, product_detection_gas, product_detection_liquid, scan_rate_mV_s, beam_attenuator
+detector_model, monochromator_crystal, spectrometer_geometry, compute_architecture, code_version, container_image, channel_id, electrode_configuration, counter_electrode, gc_column_type, gc_model, cell_geometry, product_detection_gas, product_detection_liquid, beam_attenuator
 ```
 
 **`system.domain`** — Physical vs Computational system.

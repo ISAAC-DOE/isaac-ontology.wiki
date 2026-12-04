@@ -38,9 +38,11 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 *   `unit`: Physical unit. By convention, required whenever `value` is numeric (a convention, not a schema constraint).
 *   `definition`: Operational definition of the quantity (not narrative).
 *   `relative_to`: Reference state for `differential` descriptors (see Section 3).
-*   `at`: The condition at which this value holds, as numbers with the unit in the key. Two kinds:
+*   `at`: The condition at which this value holds, with the unit in the key. Values are numbers, except `sweep_branch` (a term) and `cycle_number` (a whole number). Two kinds:
     *   **A coordinate inside a series**: `time_s`, `temperature_K`, `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`. Example: `cell_voltage` at `time_s` = 3600.
-    *   **A read-out point on a sweep**: `current_density_mA_cm2` (geometric area), `current_density_ECSA_mA_cm2` (per electrochemically active area), `potential_V_RHE`. Example: `overpotential` = 0.32 V with `at.current_density_mA_cm2` = 10 is "the overpotential needed to reach 10 mA/cm2"; `mass_activity` with `at.potential_V_RHE` = 0.9 is "the mass activity at 0.9 V_RHE". Read-out keys are allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (a sweep); a record held at one potential or one current states that operating point once, in context (`potential_setpoint_V` + `potential_vs_RHE`, or `current_setpoint_mA_cm2`). Read-out current densities follow the IUPAC sign convention (ADR-001): negative for cathodic reactions, so the HER overpotential at 10 mA/cm2 carries `current_density_mA_cm2` = -10.
+    *   **A read-out point on a sweep**: `current_density_mA_cm2` (geometric area), `current_density_ECSA_mA_cm2` (per electrochemically active area), `potential_V_RHE`. Example: `overpotential` = 0.32 V with `at.current_density_mA_cm2` = 10 is "the overpotential needed to reach 10 mA/cm2"; `mass_activity` with `at.potential_V_RHE` = 0.9 is "the mass activity at 0.9 V_RHE". Read-out keys are allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (a sweep) or `mixed` (a protocol of holds and sweeps); a record held at one potential or one current states that operating point once, in context (`potential_setpoint_V` + `potential_vs_RHE`, or `current_setpoint_mA_cm2`). Read-out current densities follow the IUPAC sign convention (ADR-001): negative for cathodic reactions, so the HER overpotential at 10 mA/cm2 carries `current_density_mA_cm2` = -10. A current density the source prints without a sign is stored with the sign of its current (negative for a reduction), and the definition says the source printed a magnitude. A current density that locates a value is the reaction's current and follows the reaction's sign (`SIGN_CONVENTION`), while a `current_density` value is the current measured at its point and carries that sign, positive in the anodic region of a CV of a cathodic reaction.
+    *   **The branch of a cyclic sweep**: `sweep_branch`, one of `anodic` (the positive-going sweep), `cathodic` (the negative-going sweep), `branch_mean` (read off the current-averaged curve, j_mean(E) = (j_anodic(E) + j_cathodic(E))/2) or `not_reported` (the source does not say). The mean cancels the double-layer charging current, which adds on one branch and subtracts on the other; it does not cancel a redox wave that differs between the branches. A potential at a current on `branch_mean` is where the averaged curve reaches that current, never the mean of two potentials read off the two branches. A capacitive or background subtraction is processing (`measurement.processing`), not a branch. On a Ni oxide the anodic branch at 3 mA/cm2 can read about 90 mV lower than the branch mean because of the Ni oxidation wave, while at 10 mA/cm2 the two agree. On a cyclic sweep, state the branch on every value read at a point and on every value of a class read off the curve (`descriptors.sweep_curve_classes`: a Tafel slope, an onset potential), and follow the source's convention when it states one (`SWEEP_BRANCH_UNSTATED`, warning). A linear sweep has one branch, its direction (`context.electrochemistry.initial_sweep_direction`), and no branch mean (`BRANCH_CONTRADICTS_SWEEP`). Like the other read-out keys, only on a sweep.
+    *   **The cycle**: `cycle_number`, the cycle a value was read in, counted from 1 at the start of the protocol: a CV cycle, or a charge–discharge cycle. It is an index, at most `context.electrochemistry.n_cycles` (the number of cycles run, `CYCLE_NUMBER_EXCEEDS_CYCLES`), and a linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`): a half-wave potential measured after 10,000 durability cycles carries those cycles as the sample's history. Unlike the read-out keys it is allowed on any record, since cycling protocols are not all sweeps: a capacity retention after 200 charge–discharge cycles carries `cycle_number` 200.
 
 **Not descriptor fields**: `generated_utc` and `generated_by` are **not** part of the descriptor object — they belong to the enclosing **Descriptor Output** (see Section 6).
 
@@ -210,7 +212,7 @@ A name says **what quantity** is claimed. Every other fact about the value alrea
 | `tafel_slope` in `mV_per_dec` | unit respelling | `tafel_slope` in `mV/dec` |
 | two `faradaic_efficiency.C2H4` in one block, same `at` | duplicate name | one value per condition: give the second its own `at`, or make it a second record |
 
-> **Instrument-derived names in active use (corpus snapshot 2026-09-27).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (1,100 each, from one high-throughput OER screen; the values are means over the whole recorded trace, which is 0.6 to 3.9 s long, so they include the initial transient and are not steady-state quantities), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
+> **Instrument-derived names in active use (corpus snapshot 2026-09-27).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (1,100 each, from one high-throughput OER screen; the values are means over the whole recorded trace, which is 0.6 to 3.9 s long, so they include the initial transient and are not steady-state quantities; on a sweep, the potential and current where the scan ended describe the acquisition, not a result, see [Context](Context.md#sweeps-cv-lsv)), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
 
 ### 8.1 Characterization (Spectroscopy / Scattering) Descriptor Names
 
@@ -274,7 +276,9 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `onset_potential` | Potential at which measurable current begins | `V_RHE` |
 | `half_wave_potential` | Potential at half the limiting current density | `V_RHE` |
 | `limiting_current_density` | Plateau current in mass-transport limited region | `mA/cm2` |
-| `steady_state_current_density` | Mean current density during potentiostatic hold | `mA/cm2` |
+| `current_density` | Total current density per geometric area at a point stated in `at`: `at.potential_V_RHE` on a sweep (with `at.sweep_branch` on a cyclic sweep), the coordinate it was read at in a hold (`at.time_s`) (`VALUE_POINT_UNSTATED` without one). The steady value of a hold is `steady_state_current_density`. It carries the sign measured at its point (IUPAC: anodic positive), so a CV of a cathodic reaction has positive values in its anodic region | `mA/cm2` |
+| `electrode_potential` | The working-electrode potential at a point stated in `at`, the mirror of `current_density`: at `at.current_density_mA_cm2` on a sweep ("the potential needed to reach 10 mA/cm2", with `at.sweep_branch` on a cyclic sweep), at the coordinate it was read at in a hold (`VALUE_POINT_UNSTATED` without one). The steady value of a hold is `steady_state_potential`; a potential above the equilibrium potential is `overpotential` | `V_RHE`, `V_SHE`, `V_ref` |
+| `steady_state_current_density` | The steady value of a hold: its mean over the hold or over its steady part, the definition saying which. A mean over a trace of a few seconds is dominated by the initial transient and is not a steady value | `mA/cm2` |
 | `tafel_slope` | Slope of log(j) vs overpotential in kinetic region | `mV/dec` |
 | `exchange_current_density` | Extrapolated current at zero overpotential | `mA/cm2` |
 | `mass_activity` | Current normalized by catalyst mass | `A/mg` or `A/mg_Pt` |
@@ -372,11 +376,13 @@ conversion, selectivity, yield, mass_specific_rate, apparent_activation_energy, 
 | `conversion` | `fraction` |
 | `coordination_number` | `dimensionless` |
 | `crystallite_size` | `nm` |
+| `current_density` | `mA/cm2` |
 | `d_band_center` | `eV` |
 | `degradation_rate` | `mV/h`, `uV/h` |
 | `ecsa` | `cm2` |
 | `edge_position` | `eV` |
 | `edge_shift` | `eV` |
+| `electrode_potential` | `V_RHE`, `V_SHE`, `V_ref` |
 | `electron_transfer_number` | `dimensionless` |
 | `energy_efficiency` | `fraction` |
 | `exchange_current_density` | `mA/cm2` |
@@ -425,9 +431,14 @@ conversion, selectivity, yield, mass_specific_rate, apparent_activation_energy, 
 faradaic_efficiency, mole_fraction, mass_fraction, atomic_fraction, phase_fraction, selectivity, branching_ratio, isotope_abundance
 ```
 
+**`descriptors.current_density_classes`** — Which current-density class to use. All are per geometric electrode area unless named otherwise. current_density = the total current density at a point the descriptor states in `at`: at.potential_V_RHE on a sweep (with at.sweep_branch on a cyclic sweep), the coordinate it was read at in a hold (at.time_s) (VALUE_POINT_UNSTATED); its mirror for a potential is electrode_potential. steady_state_current_density = the steady value of a hold. partial_current_density.{product} = the part of the current that makes one product. limiting_current_density = the transport-limited plateau. exchange_current_density = the current density at equilibrium, from a fit, stored as a magnitude (descriptors.magnitude_classes). specific_activity = per electrochemically active surface area. mass_activity is a current per catalyst mass (A/mg), not a current density. Signs follow the IUPAC convention of ADR-001 (anodic positive, cathodic negative). steady_state_current_density and partial_current_density are reaction currents, checked against the reaction (SIGN_CONVENTION); current_density carries the sign measured at its point, which on a CV of a cathodic reaction is positive in its anodic region, so it is not checked against the reaction.
+```
+current_density, steady_state_current_density, partial_current_density, limiting_current_density, exchange_current_density, specific_activity, mass_activity
+```
+
 **`descriptors.electrochemical_performance`** — Canonical descriptor names for electrochemical performance metrics. Descriptor names SHOULD use these keys for cross-record queryability.
 ```
-steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function, degradation_rate, operating_duration
+current_density, electrode_potential, steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function, degradation_rate, operating_duration
 ```
 
 **`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. Aliases in descriptors.product_aliases are REJECTED by the validator on new submissions.
@@ -443,6 +454,11 @@ overpotential, tafel_slope, ecsa, roughness_factor, turnover_frequency, exchange
 **`descriptors.name_prefix_tokens`** — Reaction, technique and method tokens that must not begin a descriptor name (PREFIX_IN_DESCRIPTOR_NAME). The reaction is stated in context, the technique in system.technique and experimental vs computational in system.domain, so the name carries only the quantity: half_wave_potential, not orr_half_wave_potential; edge_position, not xanes.edge_position; adsorption_energy.O2, not dft_o2_adsorption_energy. Organization namespaces (lbnl.xps.elements_detected) are not affected.
 ```
 co2rr, corr, oer, her, orr, nrr, n2rr, aor, no3rr, hor, uor, mor, eor, xas, xanes, exafs, herfd, herfd_xas, herfd_xanes, xes, rixs, xps, ups, xrf, xrd, saxs, waxs, pdf, sans, cv, lsv, eis, tem, sem, afm, stm, dft, aimd, kmc, mkm, mlip, gc, hplc, icp, icp_ms, icp_oes, nmr, ftir, raman, uv_vis, uvvis, epr, tga, bet, tpd, tpr, sers, dems, secm
+```
+
+**`descriptors.outputs.descriptors.at.sweep_branch`** — The branch of a cyclic sweep a read-out was taken on. anodic = the positive-going sweep; cathodic = the negative-going sweep; branch_mean = read off the current-averaged curve (the mean of the anodic and cathodic currents at each potential), which cancels the double-layer charging current, not a redox wave that differs between the sweeps; not_reported = the source does not say.
+```
+anodic, cathodic, branch_mean, not_reported
 ```
 
 **`descriptors.outputs.descriptors.kind`** — Mathematical nature of the descriptor.
@@ -479,6 +495,11 @@ edge_position, white_line_energy, white_line_intensity, inflection_point_energy,
 **`descriptors.structure`** — Canonical descriptor names for structural claims from scattering, reflectometry, microscopy and sorption. Layer, phase or element labels go after the dot (layer_thickness.CuOx, coordination_number.Cu_O).
 ```
 layer_thickness, scattering_length_density, interface_roughness, coordination_number, crystallite_size, particle_size, specific_surface_area
+```
+
+**`descriptors.sweep_curve_classes`** — Classes whose value is read off a sweep's current-potential curve. On a cyclic sweep each states its branch in at.sweep_branch (SWEEP_BRANCH_UNSTATED), as does any descriptor with a read-out key. Classes that use both branches by definition (ecsa and double-layer capacitance from the charging current, roughness_factor) are not listed.
+```
+current_density, electrode_potential, onset_potential, half_wave_potential, overpotential, tafel_slope, exchange_current_density, limiting_current_density, mass_activity, specific_activity
 ```
 
 **`descriptors.theoretical`**

@@ -37,7 +37,7 @@ The Measurement block must adhere to the following structure:
 ### 3.1 `measurement.series` (Mandatory)
 The `series` array defines the observable schema (axes + signals), not experimental repetition, sequencing, or iteration.
 *   **Definition**: `series` describes the *shape* and *semantics* of the result (e.g., "This is an Energy vs Absorption dataset").
-*   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries. The one exception is a protocol step with no result of its own (a pre-conditioning or post-test hold): its trace is a series of its own, with its `role` and conditions in `conditions` ([Record-Granularity](Record-Granularity.md#multi-step-protocols)).
+*   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. A CV's cycles stay in one series, in recording order; a series that holds one cycle only says which in `conditions.cycle_number`, and a value read in one cycle says it in `at.cycle_number`. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries. The one exception is a protocol step with no result of its own (a pre-conditioning or post-test hold): its trace is a series of its own, with its `role` and conditions in `conditions` ([Record-Granularity](Record-Granularity.md#multi-step-protocols)).
 
 Each entry in `series` represents a coherent dataset and must contain:
 
@@ -68,6 +68,8 @@ Each series entry may carry an optional `conditions` object recording the operat
 | `electrolyte_name`, `electrolyte_concentration_M` | 292 | EC series condition |
 | `feed_gas_composition` | 254 | EC/gas-feed series |
 | `potential_setpoint_V` / `..._V_vs_RHE` | ~100 | the applied point for this series |
+| `sweep_type`, `initial_sweep_direction`, `potential_lower_V`, `potential_upper_V`, `potential_start_V`, `scan_rate_mV_s`, `n_cycles`, `sweep_values_basis` | new | a sweep's programme when it differs between series, or a sweep that was a protocol step: the same keys and meanings as in `context.electrochemistry`, potentials on the record's `potential_scale` |
+| `potential_V_RHE`, `sweep_branch`, `cycle_number` | new | where on a sweep the series was taken: a spectrum recorded at 1.45 V_RHE on the anodic branch of cycle 2 of a CV. The same keys and meanings as in a descriptor's `at`; on a cyclic sweep a series located at `potential_V_RHE` states its branch (`SWEEP_BRANCH_UNSTATED`). A key that does not hold what it means draws `SWEEP_VALUE_INVALID` |
 
 Reuse these spellings rather than inventing synonyms. **Do not** use `current_density_mA_cm-2` (deprecated unit grammar → `mA/cm2`) or `actual_iR_corrected_potential_V_vs_RHE` (the canonical home for a derived RHE potential is `context.electrochemistry.potential_vs_RHE`, the Potential Contract). For a non-EC technique, put that technique's per-series setpoints here with descriptive keys (e.g. a temperature point in a variable-T XRD scan).
 

@@ -130,14 +130,14 @@ classDiagram
     +number current_setpoint_mA_cm2
     +enum potential_scale
     +number scan_rate_mV_s
-    +object ir_compensation
-    +object electrolyte
-    +number pH
-    +enum pH_basis
-    +object reference_electrode
-    +object potential_vs_RHE
-    +string membrane
-    +... 4 more
+    +enum sweep_type
+    +enum initial_sweep_direction
+    +number/null potential_lower_V
+    +number/null potential_upper_V
+    +number potential_start_V
+    +integer n_cycles
+    +enum sweep_values_basis
+    +... 11 more
     }
     Context *-- Electrochemistry
 
@@ -152,6 +152,8 @@ classDiagram
 
     class PotentialVsRHE["PotentialVsRHE [locked]"] {
     +number/null value_V
+    +number/null lower_V
+    +number/null upper_V
     +enum rhe_basis
     +number uncertainty_V
     +enum ir_corrected
