@@ -97,13 +97,35 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
    }
   },
   "transport": {
-   "flow_mode": "gas_diffusion",
-   "feed": {
-    "phase": "gas",
-    "composition": "CO2",
-    "flow_rate": 20.0,
-    "flow_rate_unit": "sccm"
-   }
+   "liquid_flow": [
+    {
+     "compartment": "catholyte",
+     "mode": "recirculating"
+    }
+   ],
+   "streams": [
+    {
+     "stream_id": "co2",
+     "phase": "gas",
+     "to": "cathode_gas_side",
+     "composition": "CO2",
+     "flow_rate": {
+      "value": 20.0,
+      "unit": "sccm"
+     }
+    }
+   ],
+   "supply": [
+    {
+     "species": "CO2",
+     "role": "reactant",
+     "source": "external_stream",
+     "stream_id": "co2",
+     "path": "porous_electrode",
+     "arrival_phase": "gas",
+     "side": "cathode"
+    }
+   ]
   }
  },
  "system": {

@@ -53,13 +53,13 @@ Examples:
 "reaction": {"name": "hydroformylation", "drive": "thermal", "catalysis": "homogeneous"}
 "reaction": {"name": "water_splitting", "drive": "photochemical", "catalysis": "heterogeneous"}
 ```
-A thermally driven record states the actual reaction temperature in `context.temperature_K`, the gas feed in `context.transport.feed` and the total pressure in `context.thermodynamics.pressure_Pa`. The ambient default of 298.15 K is wrong for a reactor run at 673 K.
+A thermally driven record states the actual reaction temperature in `context.temperature_K`, the gas feed in `context.transport.streams` (with each species in `supply`) and the total pressure in `context.thermodynamics.pressure_Pa`. The ambient default of 298.15 K is wrong for a reactor run at 673 K.
 
 ### 3.2 `context.thermodynamics`
 Macroscopic state variables imposed on the system.
 *   **`pressure_Pa`**: Total pressure (Scalar).
-*   **`atmosphere`**: Composition of the externally imposed bulk gas phase (e.g., "Air", "Ar", "UHV") (String).
-    *   *Constraint*: Specific species partial pressures belong in `context.transport.feed.partial_pressures`.
+*   **`atmosphere`**: Composition of the externally imposed bulk gas phase (e.g., "Air", "Ar", "UHV") (String), for a sample outside a reaction: an anneal, a spectrum in air, a sample under vacuum.
+    *   *Constraint*: A gas at the catalyst during a reaction, consumed or not, is a `context.transport.supply` entry (role `reactant`, `atmosphere` or `carrier`), with its partial pressure there.
     *   *Note*: `temperature_K` is NOT in thermodynamics — it is the top-level required field `context.temperature_K` (see 3.3).
 
 ### 3.3 `context.electrochemistry`
@@ -67,7 +67,7 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`reaction`**: DEPRECATED. The reaction lives in `context.reaction` (section 3.1b), which serves every kind of chemistry. Kept only so stored records validate; when present it must equal `context.reaction.name`.
 *   **`cell_type`**: (Enum, **required on electrochemical performance records**) The cell body. Performance is a property of a catalyst in a cell; without the cell, two performance records cannot be compared (`CELL_TYPE_MISSING`).
     *   Values: `flow_cell`, `microfluidic_flow_cell`, `h_cell`, `beaker_cell`, `gde_cell`, `mea_cell`, `zero_gap_cell`, `coin_cell`, `scanning_droplet_cell`. `not_reported` when the source does not state the cell; never a guessed cell. `three_electrode` names the wiring, draws a `DEPRECATED_CELL_TYPE` warning and stays in the enum only so stored records validate (see "cell_type = cell BODY" below).
-    *   `gde_cell`, `mea_cell` and `zero_gap_cell` are fed cells and require `context.transport.feed` (section 3.4). `mea_cell` and `zero_gap_cell` are two-electrode devices with a required device description (see "Full-cell electrolyzers" below).
+    *   `gde_cell`, `mea_cell` and `zero_gap_cell` are fed cells and state what they are fed in `context.transport` (section 3.4, `FEED_UNDECLARED`). `mea_cell` and `zero_gap_cell` are two-electrode devices with a required device description (see "Full-cell electrolyzers" below).
 *   **`control_mode`**: (Enum) `potentiostatic`, `galvanostatic`, `potentiodynamic`, `open_circuit`, `mixed`.
     *   Use `potentiodynamic` for techniques that sweep potential (CV, LSV). A sweep has no single potential: see "Sweeps (CV, LSV)" under the Potential Contract.
 *   **`electrolyte`**: (Object) Canonical structured form:
@@ -100,17 +100,125 @@ For records involving electrochemical cells or half-cell simulations.
     *   **`percent`**: (Scalar) Percentage of iR compensation applied (e.g., 85).
 
 ### 3.4 `context.transport`
-External mass transport conditions imposed on the sample.
-*   **`flow_mode`**: (Enum) `stagnant`, `flowing_liquid`, `bubbling_gas`, `gas_diffusion`, `rotating_disk`. (Note: `flow_cell` is a `cell_type`, NOT a `flow_mode`.)
-*   **`rotation_speed_rpm`**: (Scalar).
-    *   *Constraint*: Valid only if `flow_mode` is `rotating_disk`.
-*   **`feed`**: (Object; **required when `cell_type` is `gde_cell`, `mea_cell` or `zero_gap_cell`**, `FEED_UNDECLARED`) The reactant stream the cell is fed. What a gas-diffusion or membrane cell is fed decides the reaction environment, so it is part of the cell description. For a two-electrode device, name the side in `notes` ("cathode"); a liquid anolyte goes in `context.electrochemistry.anolyte`.
-    *   **`phase`**: (Enum) `gas`, `liquid`.
-    *   **`composition`**: (String) e.g., "CO2", "0.1M KHCO3".
-    *   **`flow_rate`**: (Scalar) Value.
-    *   **`flow_rate_unit`**: (String) e.g., "sccm", "mL/min".
-    *   **`partial_pressures`**: (Map<String, Scalar>) Optional map of species to pressure (e.g., `{"CO2": 1.0}`).
-    *   *Prohibition*: Do not include "conversion" or "outlet composition" (Measurement/Descriptors).
+How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-diffusion electrode reaches the catalyst from the gas phase; bubbled into the electrolyte it reaches it dissolved, and CO dissolves about 30 times less than CO2. A Faradaic efficiency is comparable with another only when both routes are known. Three questions, three lists. **Read `supply` first**: it is the statement about the catalyst.
+
+*   **`liquid_flow`**: (Array) How each liquid that touches the catalyst or an electrode moves, one entry per compartment.
+    *   **`compartment`**: (Enum, Required) `electrolyte` (the one liquid of an undivided cell), `catholyte`, `anolyte`, `reaction_liquid` (a slurry or a batch liquid).
+    *   **`mode`**: (Enum, Required) `none` (the compartment holds no liquid: the dry cathode of a zero-gap cell, a gas-solid reactor), `stagnant`, `gas_agitated` (moved only by a gas sparged through it), `stirred`, `rotating_electrode`, `single_pass`, `recirculating` (through a reservoir), `flowing_unspecified`, `not_reported`.
+    *   **`rotation_rpm`**, **`stir_rate_rpm`**, **`flow_rate`** `{value, unit}` (unit `mL/min`, `uL/min`, `L/min`). A compartment with mode `none` has none of them.
+    *   A compartment the record leaves out is not stated. A dry compartment is stated with mode `none`.
+*   **`streams`**: (Array) What enters the cell or reactor from outside, one entry per inlet.
+    *   **`stream_id`** (Required, unique), **`phase`** (`gas`, `liquid`), **`to`** (`cathode_gas_side`, `anode_gas_side`, `catholyte`, `anolyte`, `electrolyte`, `reaction_liquid`, `reservoir`, `reactor`), **`composition`** (Required, verbatim: "10% CO2 in H2").
+    *   **`mole_fractions`** (species token to fraction, summing to at most 1), **`flow_rate`** `{value, unit}` (`sccm`, `slm` for a gas; `mL/min`, `uL/min`, `L/min`), **`pressure`** `{value, unit, basis: absolute | gauge | not_reported}`, **`relative_humidity_percent`**, **`temperature_K`**.
+    *   A sealed headspace or a batch charge is not a stream: its gases are supply entries with source `initial_charge`.
+*   **`supply`**: (Array) How each species that matters reaches the catalyst: one entry per species and route. CO2 through a gas-diffusion electrode and CO2 dissolved in the catholyte are two entries.
+    *   **`species`** (Required): a token from `context.transport.species` (CO2, O2, H2O, OH-, CO3^2-, ...). Aliases are read as their token; an isotope label is a prefix (13CO2). An unknown species is kept with an information note.
+    *   **`role`** (Required): `reactant` (consumed by the declared reaction at the working electrode), `intermediate` (consumed here, made elsewhere in the device), `atmosphere` (present, not consumed: an O2 saturation in OER, an Ar purge), `carrier` (the diluent of a stream).
+    *   **`source`** (Required): `external_stream` (with `stream_id`), `electrolyte_equilibrium` (the electrolyte itself: OH- in KOH, CO2 from bicarbonate with no CO2 feed), `generated_in_situ` (with `generated_by`), `initial_charge`, `none` (deliberately not supplied: a control run without the reactant), `not_reported`.
+    *   **`path`** and **`arrival_phase`** (Required unless source is `none`, which has neither). Path: `porous_electrode`, `sparged_in_cell`, `presaturated_liquid`, `headspace`, `membrane_contactor`, `bulk_gas_flow`, `bulk_liquid`, `not_reported`. Arrival phase at the catalyst: `gas`, `dissolved` (any solute: CO2(aq), nitrate, urea), `liquid` (the species is the liquid itself, such as water as the solvent), `not_reported`.
+    *   **Bubbled or saturated.** A gas bubbled through the liquid during the measurement is `sparged_in_cell`. A gas bubbled only before it (and perhaps kept above the liquid as a blanket), or an "X-saturated" electrolyte with no more detail, is `presaturated_liquid`. Both arrive `dissolved`.
+    *   **`side`**: `cathode` or `anode`. An entry without a side is read as at the working electrode; a species consumed at the counter electrode (OH- at the anode of a CO2 electrolyzer) states its side.
+    *   **`partial_pressure`** `{value, unit}` (absolute); **`dissolved_concentration`** `{value, unit: M | mM | uM, basis: measured | stated_by_source}`; **`dissolved_concentration_estimate`** `{value, unit, method, inputs, reference, estimated_by}`, kept apart so an estimate is never read as a measurement and can be recomputed from its inputs.
+    *   **`generated_by`**: what makes an `intermediate` or a `generated_in_situ` species ("Au stripes").
+
+**Checks** (all warnings unless noted; tables in [Validation-Rules](Validation-Rules.md)):
+*   `REACTANT_DELIVERY_UNSTATED`: a performance record (not computational) of a reaction listed in `context.reaction_delivered_reactants` (CO2RR, CORR, ORR, HOR, N2RR) with no supply entry of role `reactant` or `intermediate` for its consumed species. `not_reported` answers it with the note `DELIVERY_NOT_REPORTED`; a `reactant` entry with source `none` answers it for a control. The earlier fields never answer it.
+*   `SUPPLY_ROLE_NOT_IN_REACTION`: a `reactant` the reaction does not consume (`context.reaction_allowed_reactants`).
+*   `LEGACY_FEED_IS_A_PRODUCT`: a stored feed that names a gas the reaction makes (O2 for OER), with no supply entry for it.
+*   `DELIVERY_CONTRADICTS_ELECTRODE`: a route through a porous electrode on a film, a foil, a single crystal, an RDE or a pellet. A catalyst on a gas-diffusion layer is `electrode_type` GDE.
+*   `SUPPLY_PHASE_INCONSISTENT`, `STREAM_ROUTE_INCONSISTENT` (a stream cannot deliver what supply says), `TRANSPORT_REFERENCE_INVALID`, `SUPPLY_FEED_CONFLICT`; information notes `TRANSPORT_FIELD_DEPRECATED`, `SPECIES_NOT_IN_VOCABULARY` (also for an alias written instead of its token).
+*   `FEED_UNDECLARED` (error): a `gde_cell`, `mea_cell` or `zero_gap_cell` that states no stream.
+
+**Example: a GDE flow cell** ([`examples/co2rr_performance_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/co2rr_performance_record.json))
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "catholyte", "mode": "recirculating"}],
+  "streams": [{"stream_id": "co2", "phase": "gas", "to": "cathode_gas_side", "composition": "CO2",
+               "flow_rate": {"value": 20.0, "unit": "sccm"}}],
+  "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
+              "path": "porous_electrode", "arrival_phase": "gas", "side": "cathode"}]
+}
+```
+
+**Example: the same gas bubbled into an H-cell**
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "catholyte", "mode": "gas_agitated"}],
+  "streams": [{"stream_id": "co2", "phase": "gas", "to": "catholyte", "composition": "CO2"}],
+  "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
+              "path": "sparged_in_cell", "arrival_phase": "dissolved", "side": "cathode"}]
+}
+```
+
+**Example: OER in O2-saturated KOH** ([`examples/oer_cyclic_voltammetry_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/oer_cyclic_voltammetry_record.json)). O2 is what OER makes; a saturation fixes the O2/H2O equilibrium potential, so O2 is an `atmosphere`.
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "electrolyte", "mode": "stagnant"}],
+  "streams": [{"stream_id": "o2", "phase": "gas", "to": "electrolyte", "composition": "O2"}],
+  "supply": [{"species": "OH-", "role": "reactant", "source": "electrolyte_equilibrium", "path": "bulk_liquid", "arrival_phase": "dissolved"},
+             {"species": "O2", "role": "atmosphere", "source": "external_stream", "stream_id": "o2",
+              "path": "presaturated_liquid", "arrival_phase": "dissolved"}]
+}
+```
+
+**Example: a water electrolyzer with a dry cathode** ([`examples/electrolyzer_durability_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/electrolyzer_durability_record.json))
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "anolyte", "mode": "flowing_unspecified"}, {"compartment": "catholyte", "mode": "none"}],
+  "streams": [{"stream_id": "water", "phase": "liquid", "to": "anolyte", "composition": "deionized water"}],
+  "supply": [{"species": "H2O", "role": "reactant", "source": "external_stream", "stream_id": "water",
+              "path": "bulk_liquid", "arrival_phase": "liquid", "side": "anode"}]
+}
+```
+
+**Example: a fixed bed fed 10% CO2 in H2** (a gas-solid reactor: no liquid, both reactants from one stream)
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "reaction_liquid", "mode": "none"}],
+  "streams": [{"stream_id": "feed", "phase": "gas", "to": "reactor", "composition": "10% CO2 in H2",
+               "mole_fractions": {"CO2": 0.1, "H2": 0.9}, "flow_rate": {"value": 50, "unit": "sccm"},
+               "pressure": {"value": 30, "unit": "bar", "basis": "absolute"}}],
+  "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "feed", "path": "bulk_gas_flow", "arrival_phase": "gas"},
+             {"species": "H2", "role": "reactant", "source": "external_stream", "stream_id": "feed", "path": "bulk_gas_flow", "arrival_phase": "gas"}]
+}
+```
+
+**Example: CO made on Au and reduced on Cu**, next to the CO2 that feeds the Au
+```json
+"transport": {
+  "streams": [{"stream_id": "co2", "phase": "gas", "to": "catholyte", "composition": "CO2"}],
+  "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
+              "path": "sparged_in_cell", "arrival_phase": "dissolved"},
+             {"species": "CO", "role": "intermediate", "source": "generated_in_situ", "generated_by": "Au stripes",
+              "path": "not_reported", "arrival_phase": "not_reported"}]
+}
+```
+
+**Example: an Ar control of N2 reduction** (the reactant deliberately absent)
+```json
+"transport": {
+  "streams": [{"stream_id": "ar", "phase": "gas", "to": "catholyte", "composition": "Ar"}],
+  "supply": [{"species": "N2", "role": "reactant", "source": "none"},
+             {"species": "Ar", "role": "atmosphere", "source": "external_stream", "stream_id": "ar",
+              "path": "presaturated_liquid", "arrival_phase": "dissolved"}]
+}
+```
+
+**Reading a stored record.** Read `supply` first. A record written before 2026-12-04 may carry only the earlier fields, and its route is then unknown: `flow_mode` `gas_diffusion` is not evidence of a porous electrode (93 stored film records say it, `DELIVERY_CONTRADICTS_ELECTRODE`); a `feed` says what flowed, not where nor whether it was consumed; an O2 feed on an OER record is either a saturation or a converter's error (`LEGACY_FEED_IS_A_PRODUCT`). To find CO2RR records where CO2 reached the catalyst as gas, select supply entries whose species is the token CO2 (or an isotope label such as 13CO2), with role `reactant`, `arrival_phase` `gas` and a side that is absent or `cathode`, and leave out records that draw `DELIVERY_CONTRADICTS_ELECTRODE`. Records with only the earlier fields belong to neither answer.
+
+**Updating a stored record.** The owner states the route from the source; the old fields are never converted in bulk. A checklist for the person or agent reading the source:
+
+| Earlier field | Check in the source | New statement |
+|---|---|---|
+| `flow_mode` `stagnant`, `flowing_liquid`, `rotating_disk` (+ `rotation_speed_rpm`) | How the liquid moved, in which compartment | `liquid_flow` (`stagnant`; `single_pass`, `recirculating` or `flowing_unspecified`; `rotating_electrode` with `rotation_rpm`) |
+| `flow_mode` `gas_diffusion` | That the electrode is porous and gas-fed (a GDE, an MEA) | `supply` path `porous_electrode`, arrival `gas`; on a film or a foil, the route the source describes instead |
+| `flow_mode` `bubbling_gas` | A sparge in the cell, a pre-saturation, or a purge followed by a blanket | path `sparged_in_cell` or `presaturated_liquid`, arrival `dissolved` |
+| `feed` | Where each gas entered and whether it is consumed | `streams` (verbatim composition), one `supply` entry per species with its role; a pressure only with its basis |
+| `feed` naming a product (O2 on OER) | Whether the electrolyte was saturated with it | `supply` role `atmosphere`, or no entry |
+
+When the new fields are written, the earlier ones, `flow_mode_notes` included, are removed (`TRANSPORT_FIELD_DEPRECATED`).
+
+*   **Earlier fields**, kept so stored records validate: `flow_mode` (`stagnant`, `flowing_liquid`, `bubbling_gas`, `gas_diffusion`, `rotating_disk`), `rotation_speed_rpm`, `feed` `{phase, composition, flow_rate, flow_rate_unit, partial_pressures, CO_percent, pressure_bar, notes}`, `flow_mode_notes`. New records write the three lists.
 
 ### 3.5 `context.simulation_assumptions`
 For `in_silico` records, the model-level handling of physical conditions.
@@ -290,7 +398,7 @@ Many papers on gas-diffusion and membrane-electrode-assembly cells run at a fixe
 
 - `control_mode: galvanostatic` and `current_setpoint_mA_cm2` (negative for a reduction, ADR-001);
 - `potential_vs_RHE: {value_V: null, rhe_basis: "not_reported"}` for a half cell, or `"not_applicable"` for a two-electrode device, with `cell_voltage` in `V_cell` when the source gives it;
-- the complete cell description: `cell_type`, the feed (`context.transport.feed`), the electrolyte and any anolyte, the temperature, and for a two-electrode device the membrane, the active area and the catalyst and loading on each side.
+- the complete cell description: `cell_type`, what it is fed (`context.transport.streams` and `supply`), the electrolyte and any anolyte, the temperature, and for a two-electrode device the membrane, the active area and the catalyst and loading on each side.
 
 A galvanostatic performance record that says nothing about its potential is rejected (`GALVANOSTATIC_NO_POTENTIAL`). A record that states the potential was not reported is complete: it stays off the potential axis and is found by its current, its cell and its products.
 
@@ -305,8 +413,10 @@ Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
     "electrolyte": {"name": "KOH", "concentration_M": 1.0}, "pH": 14.0, "pH_basis": "nominal",
     "potential_vs_RHE": {"value_V": null, "rhe_basis": "not_reported"}
   },
-  "transport": {"flow_mode": "gas_diffusion",
-                "feed": {"phase": "gas", "composition": "CO2", "flow_rate": 20, "flow_rate_unit": "sccm"}}
+  "transport": {"streams": [{"stream_id": "co2", "phase": "gas", "to": "cathode_gas_side", "composition": "CO2",
+                              "flow_rate": {"value": 20, "unit": "sccm"}}],
+                "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
+                            "path": "porous_electrode", "arrival_phase": "gas", "side": "cathode"}]}
 }
 ```
 
@@ -352,7 +462,7 @@ A 2-electrode electrolyzer (PEM/AEM, `cell_type: mea_cell` or `zero_gap_cell`) i
 |---|---|---|
 | Membrane | `context.electrochemistry.membrane` or `sample.composition.membrane` | `FULL_CELL_DESCRIPTION_INCOMPLETE` |
 | Active area | `sample.geometry.geometric_area_cm2` or `sample.composition.active_area_cm2` | `FULL_CELL_DESCRIPTION_INCOMPLETE` |
-| Feed | `context.transport.feed` (e.g. humidified CO2 to the cathode, deionized water to the anode) | `FEED_UNDECLARED` |
+| What it is fed | `context.transport.streams` and `supply` (e.g. humidified CO2 to the cathode gas side, deionized water to the anode) | `FEED_UNDECLARED` |
 
 A two-electrode device has no half-cell potential. A non-null `potential_vs_RHE.value_V` on an `mea_cell` or `zero_gap_cell` is rejected unless the record declares the integrated reference electrode in `context.electrochemistry.reference_electrode` (`HALF_CELL_POTENTIAL_IN_FULL_CELL`).
 
@@ -455,6 +565,40 @@ electrochemical, thermal, photochemical, photoelectrochemical, plasma, mechanoch
 CO2RR, CORR, OER, HER, ORR, HOR, N2RR, NO3RR, urea_synthesis, AOR, FOR, UOR, CER, H2O2_electrosynthesis, water_splitting, H_absorption, sulfur_redox, surface_oxidation, stripping_voltammetry, NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR, ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling
 ```
 
+**`context.reaction_allowed_reactants`** — Version 1. The species a supply entry of role reactant may name for each reaction, at the working electrode (SUPPLY_ROLE_NOT_IN_REACTION). A reaction not listed is not checked. H2O2_electrosynthesis covers both the two-electron reduction of O2 and the oxidation of water.
+| reaction | allowed reactants |
+|---|---|
+| `CER` | `Cl-` |
+| `CO2RR` | `CO2`, `HCO3-`, `CO3^2-`, `H2O`, `H+` |
+| `CORR` | `CO`, `H2O`, `H+` |
+| `FOR` | `HCOOH`, `HCOO-`, `OH-`, `H2O` |
+| `H2O2_electrosynthesis` | `O2`, `H2O`, `OH-`, `H+` |
+| `HER` | `H2O`, `H+` |
+| `HOR` | `H2`, `OH-`, `H2O` |
+| `N2RR` | `N2`, `H2O`, `H+` |
+| `NO3RR` | `NO3-`, `H2O`, `H+` |
+| `OER` | `H2O`, `OH-` |
+| `ORR` | `O2`, `H2O`, `H+` |
+| `UOR` | `urea`, `OH-`, `H2O` |
+| `water_splitting` | `H2O`, `OH-`, `H+` |
+
+**`context.reaction_delivered_reactants`** — Version 1. For a performance record of these reactions, how one of these species reached the catalyst is stated in supply (REACTANT_DELIVERY_UNSTATED): any one of them answers. A reaction not listed is not checked; gas-solid reactors are left out because their gas arrives as gas.
+| reaction | species, any one |
+|---|---|
+| `CO2RR` | `CO2`, `HCO3-`, `CO3^2-` |
+| `CORR` | `CO` |
+| `HOR` | `H2` |
+| `N2RR` | `N2` |
+| `ORR` | `O2` |
+
+**`context.reaction_product_gases`** — Version 1. Gases each reaction makes. A stored feed that names one (O2 fed to OER) says the product was fed (LEGACY_FEED_IS_A_PRODUCT): either the electrolyte was saturated with it, which supply states as role atmosphere, or the feed is not the work's.
+| reaction | product gases |
+|---|---|
+| `CER` | `Cl2` |
+| `HER` | `H2` |
+| `OER` | `O2` |
+| `water_splitting` | `H2`, `O2` |
+
 **`context.simulation_assumptions.solvation_model`** — [In Silico] Solvation handling.
 ```
 none, implicit, explicit
@@ -470,9 +614,115 @@ stated, room_temperature, not_reported
 gas, liquid
 ```
 
-**`context.transport.flow_mode`** — Hydrodynamic conditions.
+**`context.transport.flow_mode`** — Earlier field, kept so stored records validate: it mixes how the electrolyte moves with how a gas is delivered. New records write liquid_flow and supply.
 ```
 stagnant, flowing_liquid, bubbling_gas, gas_diffusion, rotating_disk
+```
+
+**`context.transport.flow_rate.unit`** — Units of a flow rate (liquid_flow[].flow_rate, streams[].flow_rate). sccm and slm are standard gas volumes per minute.
+```
+mL/min, uL/min, L/min, sccm, slm
+```
+
+**`context.transport.liquid_flow.compartment`** — electrolyte: the one liquid of an undivided cell. catholyte, anolyte: the liquids of a divided cell or a two-electrode device. reaction_liquid: the liquid of a non-electrochemical reactor (a slurry, a batch).
+```
+electrolyte, catholyte, anolyte, reaction_liquid
+```
+
+**`context.transport.liquid_flow.mode`** — How the liquid moves at the catalyst. none: the compartment holds no liquid (the dry cathode of a zero-gap cell; a gas-solid reactor). stagnant: no forced motion. gas_agitated: moved only by a gas sparged through it. stirred: a stirrer (stir_rate_rpm). rotating_electrode: an RDE or RRDE (rotation_rpm). single_pass: pumped once past the catalyst. recirculating: pumped in a loop through a reservoir. flowing_unspecified: pumped, the circuit not stated. not_reported: the source does not say.
+```
+none, stagnant, gas_agitated, stirred, rotating_electrode, single_pass, recirculating, flowing_unspecified, not_reported
+```
+
+**`context.transport.species`** — Species tokens for supply[].species and streams[].mole_fractions keys. A charge is written after the formula with a caret for more than one (OH-, CO3^2-); an isotope label is a prefix (13CO2, 15N2) and counts as the species. A species outside the list is accepted with an information note (SPECIES_NOT_IN_VOCABULARY); the aliases below are read as their token.
+```
+CO2, CO, O2, H2, N2, Ar, He, H2O, NH3, NO, N2O, NO2, NO3-, NO2-, HCO3-, CO3^2-, OH-, H+, Cl-, Cl2, CH4, C2H4, C2H6, C2H2, C3H6, C3H8, CH3OH, C2H5OH, HCOOH, HCOO-, CH3COO-, H2O2, urea, glycerol
+```
+| written | species token |
+|---|---|
+| `CO(NH2)2` | `urea` |
+| `CO3(2-)` | `CO3^2-` |
+| `CO3--` | `CO3^2-` |
+| `CO32-` | `CO3^2-` |
+| `acetate` | `CH3COO-` |
+| `argon` | `Ar` |
+| `bicarbonate` | `HCO3-` |
+| `carbon dioxide` | `CO2` |
+| `carbon monoxide` | `CO` |
+| `carbonate` | `CO3^2-` |
+| `chloride` | `Cl-` |
+| `chlorine` | `Cl2` |
+| `ethanol` | `C2H5OH` |
+| `formate` | `HCOO-` |
+| `formic acid` | `HCOOH` |
+| `helium` | `He` |
+| `hydrogen` | `H2` |
+| `hydroxide` | `OH-` |
+| `methanol` | `CH3OH` |
+| `nitrate` | `NO3-` |
+| `nitrite` | `NO2-` |
+| `nitrogen` | `N2` |
+| `oxygen` | `O2` |
+| `water` | `H2O` |
+
+**`context.transport.streams.pressure.basis`** — absolute: the pressure itself. gauge: above the ambient pressure. not_reported: the source does not say which.
+```
+absolute, gauge, not_reported
+```
+
+**`context.transport.streams.pressure.unit`** — Units of a stream's pressure.
+```
+bar, kPa, Pa, atm, psi
+```
+
+**`context.transport.streams.to`** — Where the stream enters. cathode_gas_side, anode_gas_side: the gas side of a porous electrode or an MEA. catholyte, anolyte, electrolyte, reaction_liquid: into that liquid (a sparge, or a liquid feed). reservoir: an external reservoir feeding a recirculating liquid. reactor: a gas-solid reactor (a fixed or fluidized bed).
+```
+cathode_gas_side, anode_gas_side, catholyte, anolyte, electrolyte, reaction_liquid, reservoir, reactor
+```
+
+**`context.transport.supply.arrival_phase`** — The phase in which the species reaches the catalyst surface. gas: from a gas phase (a GDE, a fixed bed). dissolved: from solution, for any solute (CO2(aq), nitrate, urea). liquid: the species is the liquid itself (water as the solvent, a neat organic feed). not_reported. Required unless source is none.
+```
+gas, dissolved, liquid, not_reported
+```
+
+**`context.transport.supply.dissolved_concentration.basis`** — measured: the work measured it. stated_by_source: the work states it without saying it was measured. An estimate goes in dissolved_concentration_estimate.
+```
+measured, stated_by_source
+```
+
+**`context.transport.supply.dissolved_concentration.unit`** — Units of a dissolved concentration: M (mol/L), mM (mmol/L), uM.
+```
+M, mM, uM
+```
+
+**`context.transport.supply.dissolved_concentration_estimate.method`** — How an estimated concentration was computed; the inputs and the reference let it be recomputed.
+```
+henry_law, henry_law_with_salting_out, carbonate_speciation, other
+```
+
+**`context.transport.supply.partial_pressure.unit`** — Units of a supplied species' partial pressure (absolute).
+```
+bar, kPa, Pa, atm
+```
+
+**`context.transport.supply.path`** — How it reaches the catalyst. porous_electrode: through a gas-diffusion electrode or an MEA from its gas side. sparged_in_cell: bubbled into the liquid in the cell. presaturated_liquid: dissolved beforehand or in a reservoir, then delivered with the liquid. headspace: from a gas above the liquid or the solid. membrane_contactor: dissolved through a gas-permeable membrane. bulk_gas_flow: a gas flowing over or through a solid (a fixed or fluidized bed). bulk_liquid: as part of the liquid (water, nitrate, a dissolved substrate, CO2 from the electrolyte's carbonate equilibrium). not_reported: the source does not say. Required unless source is none.
+```
+porous_electrode, sparged_in_cell, presaturated_liquid, headspace, membrane_contactor, bulk_gas_flow, bulk_liquid, not_reported
+```
+
+**`context.transport.supply.role`** — reactant: consumed by the declared reaction at the working electrode. intermediate: consumed here but made elsewhere in the same device (CO made on Au and reduced on Cu), with source generated_in_situ and generated_by. atmosphere: present, not consumed (an O2 saturation that fixes the O2/H2O equilibrium in OER; an Ar purge). carrier: the diluent of a stream (Ar in 10% CO/Ar).
+```
+reactant, intermediate, atmosphere, carrier
+```
+
+**`context.transport.supply.side`** — The electrode it reaches, in a divided cell or a two-electrode device. The reaction checks read the working electrode's side.
+```
+cathode, anode
+```
+
+**`context.transport.supply.source`** — Where the species comes from. external_stream: a stream of this record (stream_id). electrolyte_equilibrium: the electrolyte itself, a species it contains or forms by equilibrium (OH- in KOH; CO2 from bicarbonate with no CO2 feed). generated_in_situ: made in the device (generated_by). initial_charge: put in before the run and not replenished (a sealed headspace, a batch). none: deliberately not supplied, as in a control run without the reactant (no path, phase or amount). not_reported: the source does not say.
+```
+external_stream, electrolyte_equilibrium, generated_in_situ, initial_charge, none, not_reported
 ```
 
 <!-- END GENERATED:vocab -->

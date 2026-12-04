@@ -162,6 +162,9 @@ classDiagram
     Context *-- PotentialVsRHE
 
     class Transport["Transport [locked]"] {
+    +array liquid_flow
+    +array streams
+    +array supply
     +enum flow_mode
     +number rotation_speed_rpm
     +object feed
