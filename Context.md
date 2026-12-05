@@ -104,7 +104,7 @@ How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-dif
 
 *   **`liquid_flow`**: (Array) How each liquid that touches the catalyst or an electrode moves, one entry per compartment.
     *   **`compartment`**: (Enum, Required) `electrolyte` (the one liquid of an undivided cell), `catholyte`, `anolyte`, `reaction_liquid` (a slurry or a batch liquid).
-    *   **`mode`**: (Enum, Required) `none` (the compartment holds no liquid: the dry cathode of a zero-gap cell, a gas-solid reactor), `stagnant`, `gas_agitated` (moved only by a gas sparged through it), `stirred`, `rotating_electrode`, `single_pass`, `recirculating` (through a reservoir), `flowing_unspecified`, `not_reported`.
+    *   **`mode`**: (Enum, Required) `none` (the compartment holds no liquid: the dry cathode of a zero-gap cell, a gas-solid reactor), `stagnant`, `gas_agitated` (moved only by a gas sparged through it), `stirred`, `rotating_electrode`, `single_pass` (pumped once past the catalyst and not returned), `recirculating` (pumped from a reservoir through the cell and back, a closed loop; an electrolyte the source calls circulated or circulating is recirculating), `flowing_unspecified` (pumped, with nothing that tells once-through from a loop), `not_reported`.
     *   **`rotation_rpm`**, **`stir_rate_rpm`**, **`flow_rate`** `{value, unit}` (unit `mL/min`, `uL/min`, `L/min`). A compartment with mode `none` has none of them.
     *   A compartment the record leaves out is not stated. A dry compartment is stated with mode `none`.
 *   **`streams`**: (Array) What enters the cell or reactor from outside, one entry per inlet.
@@ -116,7 +116,7 @@ How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-dif
     *   **`role`** (Required): `reactant` (consumed by the declared reaction at the working electrode), `intermediate` (consumed here, made elsewhere in the device), `atmosphere` (present, not consumed: an O2 saturation in OER, an Ar purge), `carrier` (the diluent of a stream).
     *   **`source`** (Required): `external_stream` (with `stream_id`), `electrolyte_equilibrium` (the electrolyte itself: OH- in KOH, CO2 from bicarbonate with no CO2 feed), `generated_in_situ` (with `generated_by`), `initial_charge`, `none` (deliberately not supplied: a control run without the reactant), `not_reported`.
     *   **`path`** and **`arrival_phase`** (Required unless source is `none`, which has neither). Path: `porous_electrode`, `sparged_in_cell`, `presaturated_liquid`, `headspace`, `membrane_contactor`, `bulk_gas_flow`, `bulk_liquid`, `not_reported`. Arrival phase at the catalyst: `gas`, `dissolved` (any solute: CO2(aq), nitrate, urea), `liquid` (the species is the liquid itself, such as water as the solvent), `not_reported`.
-    *   **Bubbled or saturated.** A gas bubbled through the liquid during the measurement is `sparged_in_cell`. A gas bubbled only before it (and perhaps kept above the liquid as a blanket), or an "X-saturated" electrolyte with no more detail, is `presaturated_liquid`. Both arrive `dissolved`.
+    *   **Bubbled, saturated or circulated.** A gas bubbled through the liquid in the cell during the measurement is `sparged_in_cell`. A gas bubbled only before it (and perhaps kept above the liquid as a blanket), or an "X-saturated" electrolyte with no more detail, is `presaturated_liquid`. A gas-saturated electrolyte circulated through a flow cell is a closed loop: the gas is bubbled into a reservoir, and the liquid is pumped through the cell and back to it. That is `liquid_flow` `recirculating`, the stream entering the `reservoir`, and the path `presaturated_liquid`. All of these arrive `dissolved`.
     *   **`side`**: `cathode` or `anode`. An entry without a side is read as at the working electrode; a species consumed at the counter electrode (OH- at the anode of a CO2 electrolyzer) states its side.
     *   **`partial_pressure`** `{value, unit}` (absolute); **`dissolved_concentration`** `{value, unit: M | mM | uM, basis: measured | stated_by_source}`; **`dissolved_concentration_estimate`** `{value, unit, method, inputs, reference, estimated_by}`, kept apart so an estimate is never read as a measurement and can be recomputed from its inputs.
     *   **`generated_by`**: what makes an `intermediate` or a `generated_in_situ` species ("Au stripes").
@@ -147,6 +147,16 @@ How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-dif
   "streams": [{"stream_id": "co2", "phase": "gas", "to": "catholyte", "composition": "CO2"}],
   "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
               "path": "sparged_in_cell", "arrival_phase": "dissolved", "side": "cathode"}]
+}
+```
+
+**Example: a CO2-saturated catholyte circulated through a flow cell** (a film electrode: the gas is bubbled into the reservoir, the liquid loops through the cell)
+```json
+"transport": {
+  "liquid_flow": [{"compartment": "catholyte", "mode": "recirculating", "flow_rate": {"value": 10, "unit": "mL/min"}}],
+  "streams": [{"stream_id": "co2", "phase": "gas", "to": "reservoir", "composition": "CO2", "flow_rate": {"value": 5, "unit": "sccm"}}],
+  "supply": [{"species": "CO2", "role": "reactant", "source": "external_stream", "stream_id": "co2",
+              "path": "presaturated_liquid", "arrival_phase": "dissolved", "side": "cathode"}]
 }
 ```
 
@@ -210,9 +220,9 @@ How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-dif
 
 | Earlier field | Check in the source | New statement |
 |---|---|---|
-| `flow_mode` `stagnant`, `flowing_liquid`, `rotating_disk` (+ `rotation_speed_rpm`) | How the liquid moved, in which compartment | `liquid_flow` (`stagnant`; `single_pass`, `recirculating` or `flowing_unspecified`; `rotating_electrode` with `rotation_rpm`) |
+| `flow_mode` `stagnant`, `flowing_liquid`, `rotating_disk` (+ `rotation_speed_rpm`) | How the liquid moved, in which compartment | `liquid_flow` (`stagnant`; `recirculating` for a circulated electrolyte, `single_pass` when it is not returned, `flowing_unspecified` when nothing tells; `rotating_electrode` with `rotation_rpm`) |
 | `flow_mode` `gas_diffusion` | That the electrode is porous and gas-fed (a GDE, an MEA) | `supply` path `porous_electrode`, arrival `gas`; on a film or a foil, the route the source describes instead |
-| `flow_mode` `bubbling_gas` | A sparge in the cell, a pre-saturation, or a purge followed by a blanket | path `sparged_in_cell` or `presaturated_liquid`, arrival `dissolved` |
+| `flow_mode` `bubbling_gas` | A sparge in the cell, a pre-saturation, a purge followed by a blanket, or a saturated electrolyte circulated from a reservoir | path `sparged_in_cell` or `presaturated_liquid` (for the circulated loop, the stream to `reservoir` and `liquid_flow` `recirculating`), arrival `dissolved` |
 | `feed` | Where each gas entered and whether it is consumed | `streams` (verbatim composition), one `supply` entry per species with its role; a pressure only with its basis |
 | `feed` naming a product (O2 on OER) | Whether the electrolyte was saturated with it | `supply` role `atmosphere`, or no entry |
 
@@ -629,7 +639,7 @@ mL/min, uL/min, L/min, sccm, slm
 electrolyte, catholyte, anolyte, reaction_liquid
 ```
 
-**`context.transport.liquid_flow.mode`** — How the liquid moves at the catalyst. none: the compartment holds no liquid (the dry cathode of a zero-gap cell; a gas-solid reactor). stagnant: no forced motion. gas_agitated: moved only by a gas sparged through it. stirred: a stirrer (stir_rate_rpm). rotating_electrode: an RDE or RRDE (rotation_rpm). single_pass: pumped once past the catalyst. recirculating: pumped in a loop through a reservoir. flowing_unspecified: pumped, the circuit not stated. not_reported: the source does not say.
+**`context.transport.liquid_flow.mode`** — How the liquid moves at the catalyst. none: the compartment holds no liquid (the dry cathode of a zero-gap cell; a gas-solid reactor). stagnant: no forced motion. gas_agitated: moved only by a gas sparged through it. stirred: a stirrer (stir_rate_rpm). rotating_electrode: an RDE or RRDE (rotation_rpm). single_pass: pumped once past the catalyst and not returned. recirculating: pumped from a reservoir through the cell and back, a closed loop; an electrolyte the source calls circulated or circulating is recirculating. flowing_unspecified: pumped, and the source says nothing that tells once-through from a loop. not_reported: the source does not say.
 ```
 none, stagnant, gas_agitated, stirred, rotating_electrode, single_pass, recirculating, flowing_unspecified, not_reported
 ```
