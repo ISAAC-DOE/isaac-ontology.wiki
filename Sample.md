@@ -166,9 +166,9 @@ A plain XRD/XPS powder. Only the universal core (`material` + `sample_form`) plu
 Ag_at_fraction, Au_at_fraction, Cu_at_fraction, Pt_at_fraction, catalyst_loading_mg_cm2, support
 ```
 
-**`sample.electrode_type`** — Type of electrode or substrate configuration. Captures the functional form of the electrode assembly, distinct from the sample_form which describes the material form.
+**`sample.electrode_type`** — Type of electrode or substrate configuration. Captures the functional form of the electrode assembly, distinct from the sample_form which describes the material form. RDE, RRDE and RCE (rotating cylinder electrode) are rotated: the rotation is context.transport.liquid_flow mode rotating_electrode with rotation_rpm, the cell body stays cell_type, and an RCE states its outer diameter and immersed length in sample.geometry, since its mass transfer depends on them.
 ```
-GDE, thin_film, patterned_film, nanoparticle, foil, mesh, foam, RDE, RRDE, pellet, single_crystal, MEA, flow_field_plate
+GDE, thin_film, patterned_film, nanoparticle, foil, mesh, foam, RDE, RRDE, RCE, pellet, single_crystal, MEA, flow_field_plate
 ```
 
 **`sample.geometry`** — Canonical keys for the sample.geometry free-form object. Use these exact key names to ensure cross-record queryability.

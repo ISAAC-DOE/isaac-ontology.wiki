@@ -81,9 +81,15 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`temperature_K`**: (Number or `null`, **REQUIRED whenever context is present**) — lives at the context TOP LEVEL (`context.temperature_K`), not inside thermodynamics. `null` only when the source does not state it, with `temperature_basis` `not_reported`.
 *   **`temperature_basis`**: (Enum, optional) Where `temperature_K` comes from: `stated` (the source or the instrument gives the number), `room_temperature` (the source says room temperature without a number: store 298.15 K), `not_reported` (the source does not say: `temperature_K` is `null`). `temperature_K` may be `null` only with `not_reported`, and `not_reported` requires `null`. A default is never a stated temperature: the ambient 298.15 K written in for a reactor run at 673 K is the error this field exists to prevent.
 *   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
-*   **`potential_scale`**: (Enum) The thermodynamic scale of reported potentials (e.g., `RHE`, `SHE`).
+*   **`potential_scale`**: (Enum) The scale of the reported potentials, as the source states it.
+    *   Aqueous: `RHE`, `SHE`, `NHE`, `Ag/AgCl`, `SCE`, `Hg/HgO`, `Hg/HgSO4`. `NHE` is kept as the source writes it: most authors mean SHE, while strictly the two differ by a few millivolts. A conversion to RHE that treats NHE as SHE is `derived_nominal`, with `offset_V_vs_SHE_used` 0, `offset_basis_used` `assumed`, and the assumption in `formula`.
+    *   Non-aqueous: `Ag/Ag+`, a silver wire in a non-aqueous Ag⁺ solution. Ag/AgNO3 and Ag⁺/Ag are the same couple. The salt, its concentration and the solvent go in `reference_electrode.filling_solution`, and potentials on two different fillings are not comparable without a ferrocene calibration.
+    *   Non-aqueous: `Fc/Fc+`, the ferrocene couple used as an internal standard, also written Fc⁺/Fc. The electrode that actually measured goes in `reference_electrode`: a `pseudo_reference`, an `Ag/Ag+`, or another electrode.
+    *   Non-aqueous: `Li/Li+` and `Na/Na+`, also written Li⁺/Li and Na⁺/Na.
+    *   A non-aqueous scale governs, even when an aqueous double-junction reference measured the potential. Its potential has no RHE value (`rhe_basis` `not_applicable`, `value_V` null), unless the source calibrated the reference against RHE in that medium. That case is `derived_calibrated`, with the calibration in `conversion`. Any other RHE tier on a non-aqueous scale draws `NON_AQUEOUS_SCALE_ON_RHE`.
+    *   A rotating electrode is not a cell. An RDE, RRDE or rotating cylinder (`sample.electrode_type` `RCE`) sits in a cell body named by `cell_type`. Its rotation is `liquid_flow` mode `rotating_electrode` with `rotation_rpm`. A rotating cylinder's mass transfer depends on its size, so it states its outer diameter and immersed length in `sample.geometry`.
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
-    *   *Constraint*: Invalid without `potential_scale`.
+    *   *Constraint*: States its `potential_scale`, in context or in the series' `conditions`. A setpoint without one draws `POTENTIAL_WITHOUT_SCALE`. A two-electrode device with no reference, whose voltage is a cell voltage, is not checked.
     *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
@@ -354,7 +360,7 @@ To maintain semantic clarity, the Context block **must not contain**:
 | 4 | `derived_nominal` | Converted with tabulated/assumed offset + nominal pH |
 | — | `in_silico_setpoint` | CHE / grand-canonical applied potential |
 | ∅ | `not_convertible_no_pH`, `not_convertible_no_reference_offset`, `not_reported` | value_V null, reason explicit |
-| ∅ | `not_applicable` | value_V null; no potential on RHE exists: a two-electrode device with no reference (a full-cell electrolyzer, a battery), or a non-aqueous cell referenced to Li/Li⁺ or ferrocene. Distinct from `not_reported`. A record that states an aqueous reference electrode (Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE) or a `potential_scale` has a potential on RHE, and `not_applicable` on it draws `NOT_APPLICABLE_WITH_A_REFERENCE`. |
+| ∅ | `not_applicable` | value_V null; no potential on RHE exists: a two-electrode device with no reference (a full-cell electrolyzer, a battery), or a non-aqueous cell (`potential_scale` `Ag/Ag+`, `Fc/Fc+`, `Li/Li+` or `Na/Na+`). Distinct from `not_reported`. A record that states an aqueous reference electrode (Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE) or an aqueous `potential_scale` has a potential on RHE unless its `potential_scale` is non-aqueous, and `not_applicable` on it draws `NOT_APPLICABLE_WITH_A_REFERENCE`. |
 
 On a sweep, `value_V` is null and `rhe_basis` keeps its meaning: the trust tier of the conversion that places the swept axis on RHE, which also places the window (`lower_V`, `upper_V`). A `not_*` tier has no RHE values at all.
 
@@ -510,9 +516,9 @@ none, automatic, manual, post_hoc, EIS_based
 measured, nominal, buffered_assumed
 ```
 
-**`context.electrochemistry.potential_scale`** — Thermodynamic reference scale for voltage.
+**`context.electrochemistry.potential_scale`** — The scale of the reported potentials, as the source states it. Aqueous: RHE, SHE, NHE (kept as the source writes it; a conversion to RHE that treats it as SHE is derived_nominal and says so in its formula), Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4. Non-aqueous: Ag/Ag+ (Ag/AgNO3 and Ag+/Ag are the same couple; the salt, its concentration and the solvent go in reference_electrode.filling_solution), Fc/Fc+ (the ferrocene couple as an internal standard, also written Fc+/Fc), Li/Li+ and Na/Na+ (also written Li+/Li, Na+/Na). A potential on a non-aqueous scale has no RHE value (rhe_basis not_applicable) unless the source calibrates one (derived_calibrated with its conversion).
 ```
-RHE, SHE, Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4
+RHE, SHE, NHE, Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, Ag/Ag+, Fc/Fc+, Li/Li+, Na/Na+
 ```
 
 **`context.electrochemistry.potential_vs_RHE.rhe_basis`** — Trust tier of the derived RHE potential. Filter meta-analyses with rhe_basis IN (measured_direct, derived_calibrated).
@@ -525,9 +531,9 @@ measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico
 CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None, NO3RR, urea_synthesis
 ```
 
-**`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry.
+**`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry. Ag/Ag+ (a silver wire in a non-aqueous Ag+ solution, also written Ag/AgNO3), Li/Li+ and Na/Na+ are non-aqueous references. pseudo_reference: a quasi-reference such as a bare wire, often calibrated against an internal standard (potential_scale Fc/Fc+). other: a reference not listed, named in notes.
 ```
-Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE, pseudo_reference, other
+Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE, Ag/Ag+, Li/Li+, Na/Na+, pseudo_reference, other
 ```
 
 **`context.electrochemistry.sweep_type`** — The shape of a sweep, whatever technique recorded the data. cyclic = back and forth between the limits, n_cycles times; linear = one sweep in one direction (LSV), with initial_sweep_direction.
