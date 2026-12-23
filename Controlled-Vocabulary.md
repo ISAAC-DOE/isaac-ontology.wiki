@@ -61,6 +61,8 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 
 **Single species:** `H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `C3H6`, `HCOO`, `CH3COO`, `C2H5OH`, `CH3OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C3H5OH`, `NH3`, `CH3NH2`
 
+**Any other product** is its molecular formula (`CO2`, `H2O`, `O2`, `H2O2`, `Cl2`, `C3H8`), accepted with an information note. The list above fixes one spelling where a product has several; it is not the set of products that exist.
+
 **Class tokens (sum-level measurements only):**
 - `C1` — all single-carbon products
 - `C1plus` — all carbon-containing products (i.e., total CO2RR/CORR-attributed current, excludes H2)
@@ -150,7 +152,7 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Canonical class reported in a unit other than its canonical unit (`descriptors.class_units`) | **error** (`CLASS_UNIT_MISMATCH`) |
 | Descriptor class outside the canonical lists | accepted; propose it if others will need it |
 | Uncertainty basis outside its list, or an empty `uncertainty` object | accepted today; write `{"basis": "not_reported"}` when the source gives none |
-| Product suffix of `faradaic_efficiency.*`, `partial_current_density.*`, `production_rate.*` is in the products list | **error** (deprecated aliases are rejected with the canonical token named) |
+| Product suffix of `faradaic_efficiency.*`, `partial_current_density.*`, `production_rate.*` is in the products list, or is a molecular formula | **error** for an alias (the canonical token is named), a word that is no formula, or a formula that differs from a listed name only in its capitals (`Co`); **info** `PRODUCT_NOT_IN_VOCABULARY` for a formula the list does not name (`CO2`, `H2O2`) |
 | `faradaic_efficiency.*` or `total_faradaic_efficiency` value in **[0, 1.5]** (FE is a fraction; >1.5 reads as percent-encoded) | **error** |
 | `at:` key outside the eleven allowed keys | **error** (schema) |
 | `at:` read-out key on a record that is not a sweep | **error** (`AT_READOUT_WITHOUT_SWEEP`) |

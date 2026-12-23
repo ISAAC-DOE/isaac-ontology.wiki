@@ -126,8 +126,9 @@ classDiagram
     +enum reaction
     +enum cell_type
     +enum control_mode
-    +number potential_setpoint_V
-    +number current_setpoint_mA_cm2
+    +number/null potential_setpoint_V
+    +number/null current_setpoint_mA_cm2
+    +enum setpoint_basis
     +enum potential_scale
     +number scan_rate_mV_s
     +enum sweep_type
@@ -136,8 +137,7 @@ classDiagram
     +number/null potential_upper_V
     +number potential_start_V
     +integer n_cycles
-    +enum sweep_values_basis
-    +... 11 more
+    +... 12 more
     }
     Context *-- Electrochemistry
 
@@ -147,6 +147,7 @@ classDiagram
     +number offset_V_vs_SHE
     +enum offset_basis
     +string model
+    +object calibration
     }
     Context *-- ReferenceElectrode
 

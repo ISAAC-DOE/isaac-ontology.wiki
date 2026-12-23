@@ -442,6 +442,8 @@ Notes on this example:
 ## When the source does not report something
 
 - **Temperature**: state it as the source states it, and never fill in a default. A temperature the source does not give is `temperature_K: null` with `temperature_basis: "not_reported"`; "room temperature" in the source is `298.15` with `temperature_basis: "room_temperature"`. For a calculation, only an electronic energy with no thermal correction (or a 0 K enthalpy that adds only the zero-point energy) takes `temperature_K: 0`, without a `temperature_basis`; molecular dynamics, Monte Carlo and microkinetic results, and free energies, take the temperature the source states, or `null` with `"not_reported"`. Never apply this to a measured value.
+- **Sample form, source of the material, environment, technique**: `not_reported` in `sample.sample_form`, `sample.material.provenance`, `context.environment` or `system.technique` when a paper is silent. The record is accepted with a warning, so the gap stays visible. For your own data, ask whoever made the sample or the measurement and write the answer ([Sample](Sample), "When nobody says").
+- **The potential or current of a hold**: the setpoint is `null` with `setpoint_basis: "not_reported"`; a range the source gives goes in `context.electrochemistry.notes` ([Context](Context), "When the source does not give the setpoint").
 - **Acquisition dates**: only `created_utc` is required; omit `acquired_*` rather than inventing placeholders (placeholders are rejected).
 - **Instrument unknown** (literature): omit `instrument_name` rather than writing "unknown" — `system.domain` + `technique` suffice.
 - **Potential** (a run at fixed current whose source reports only the current): `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` with the complete cell description. Never a potential the source states for a model or another experiment (Context, "When the source reports only the current").
@@ -450,7 +452,7 @@ Notes on this example:
 ## The 10 mistakes that reject most first records
 
 1. Alias units (`mA_cm-2`, `V_vs_RHE`) — canonical is slash-form: `mA/cm2`, `V_RHE` (Decision A).
-2. Alias product tokens (`acetate`, `HCOOH`, `C3H7OH`) — canonical is formula-style: `CH3COO`, `HCOO`, `n_C3H7OH` (Decision B).
+2. Alias product tokens (`acetate`, `HCOOH`, `C3H7OH`) — canonical is formula-style: `CH3COO`, `HCOO`, `n_C3H7OH` (Decision B). A product the list does not name is its molecular formula: `production_rate.CO2`.
 3. FE values in percent (91.0) — FE is a fraction (0.91).
 4. `generated_utc`/`generated_by`/`label` on individual descriptors — they belong at the `outputs[]` level.
 5. Inventing fields in locked blocks — instrument/station specifics go in `system.configuration` (the open namespace).

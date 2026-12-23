@@ -31,7 +31,8 @@ The intrinsic chemical identity of the substance.
     *   `value`: (String) The identifier string.
     *   *Note*: Identifiers are references, not assertions of strict equivalence. Absence does not invalidate the record.
     *   A batch code or a device number goes here, with `scheme: "internal"`; the identifier of the one physical object is `sample_id` (2.6).
-*   **`provenance`**: (Enum, expected on every record) Where the material came from: `commercial`, `synthesized`, `fabricated` (made by patterning or assembling), `natural`, or `theoretical` for a model. For a sample from a paper write what the paper says of it; `literature` only when it does not say.
+*   **`provenance`**: (Enum, expected on every record; a measured sample without it draws the warning `MISSING_PROVENANCE`) Where the material came from: `commercial`, `synthesized`, `fabricated` (made by patterning or assembling), `natural`, `theoretical` for a model, or `not_reported`. For a sample from a paper write what the paper says of it.
+    *   *When the source does not say*: write `not_reported`. The record is accepted with a warning that keeps the gap visible (see "When nobody says" below). `literature` says only that the sample is described in a paper, not where its material came from. Stored records keep it; in its place write one of the other terms, or `not_reported`.
     *   *Constraint*: One of these words and nothing else. How the sample was made goes in `notes`.
 *   **`notes`**: (String, Optional) **The home of the preparation.** How this sample was made and treated before the measurement, and what its name and formula do not say: the route, the precursors, the support, the loading method, an anneal or a reduction in H2 with its temperature and duration, a pre-treatment in the cell that recorded no trace. Facts as the source states them, values with units, no interpretation.
     *   A full protocol is a file: attach it as an asset (`content_role: documentation`). When the specimen this one was made from has its own record, link to it with `derived_from`.
@@ -41,15 +42,30 @@ The intrinsic chemical identity of the substance.
 Defines the physical or logical manifestation of the specimen.
 
 *   **Type**: Enum (**Mandatory** for all records).
-*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model` (a periodic surface), `cluster_model` (a finite piece of a solid or a nanoparticle), `unit_cell` (any periodic simulation cell, including a molecular-dynamics box), `molecule_model` (a molecular complex, as in homogeneous catalysis), `continuum_model` (a microkinetic or continuum model with no atomistic structure).
+*   **Values** (authoritative list in the generated vocab block below, each with its meaning): Physical — `powder`, `pellet`, `film`, `bulk_solid`, `monolith`, `membrane`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model` (a periodic surface), `cluster_model` (a finite piece of a solid or a nanoparticle), `unit_cell` (any periodic simulation cell, including a molecular-dynamics box), `molecule_model` (a molecular complex, as in homogeneous catalysis), `continuum_model` (a microkinetic or continuum model with no atomistic structure).
 *   **Consistency Rule (enforced, `DOMAIN_INCONSISTENT`)**: a calculation uses a computational form and a measurement a physical one. `slab_model` with `system.domain: experimental`, or `film` on a DFT record, is rejected. The same holds for `provenance`: `theoretical` is the provenance of a model, and `commercial`, `synthesized`, `fabricated` and `natural` are provenances of a physical material. A calculation reported in a paper uses the model form and `theoretical`.
+*   **Which solid form**: ask what the material the record is about looks like, as it was measured.
+
+    | The sample | `sample_form` |
+    |---|---|
+    | A bare metal foil, sheet, plate, disk, rod, wire or ingot | `bulk_solid` |
+    | The same foil with a deposited, grown or cast layer that is the material studied | `film` |
+    | A catalyst ink on glassy carbon or on a gas diffusion layer | `film` |
+    | One crystal with a cut face, whatever its size | `single_crystal` |
+    | Powder pressed for a transmission measurement | `pellet` |
+    | Loose powder, a packed bed, a supported catalyst as made | `powder` |
+    | A honeycomb, a foam, a gauze | `monolith` |
+    | An ion-exchange membrane or a separator studied by itself | `membrane` |
+
+    The shape goes in `sample.material.name` and its size in `sample.geometry`; as an electrode, a foil also has `electrode_type: foil`. A foil that serves as the standard for a spectrum is a `bulk_solid` like any other foil.
+*   **When the source does not say**: write `not_reported`, never the nearest form.
 
 ### 2.3 `sample.electrode_type` (Optional, electrochemistry layer)
 Defines the electrode or substrate configuration when the sample is part of an electrochemical device. For a general ex-situ spectrum (XRD/XPS/XAS of an arbitrary material) this field is simply absent.
 
 *   **Type**: Enum (Optional).
 *   **Values**: in the list at the end of this page, e.g. `GDE`, `foil`, `foam`, `RDE`, `MEA`. A rotating cylinder (`RCE`) states its outer diameter and immersed length in `sample.geometry`.
-*   **Distinction from `sample_form`**: `sample_form` describes the material morphology (e.g., `film`), while `electrode_type` describes the functional electrode assembly (e.g., `GDE`). A catalyst `film` can be on a `GDE` or an `RDE`.
+*   **Distinction from `sample_form`**: `sample_form` describes the material morphology (e.g., `film`, or `bulk_solid` for a bare foil), while `electrode_type` describes the functional electrode assembly (e.g., `GDE`). A catalyst `film` can be on a `GDE` or an `RDE`.
 *   **Token overlap warning**: `pellet`, `single_crystal`, and `nanoparticle` appear in BOTH the `electrode_type` and `sample_form` enums with different meanings — `sample_form: single_crystal` is the material morphology, `electrode_type: single_crystal` is the electrode assembly. Do not conflate them.
 
 ### 2.4 `sample.composition` (Realization-Level)
@@ -85,6 +101,15 @@ High-throughput library membership: locates this sample on a composition-spread 
 
 > **Note**: Electrode assembly type (GDE, RDE, MEA, foil...) has exactly ONE home: `sample.electrode_type`. Morphology (powder, film, nanoparticle...) is `sample.sample_form`. Device tracking IDs belong in `sample.material.identifiers` with `scheme: "internal"`.
 
+### 2.8 When nobody says
+
+`not_reported` in `provenance` or `sample_form` (and in `context.environment` and `system.technique`) records an honest gap. The record is accepted and carries a warning that names what a reader cannot know. Which warning depends on who can be asked:
+
+*   **A paper or a database entry** (`source_type` `literature` or `database`): `NOT_REPORTED_BY_THE_SOURCE`. Search the whole work first: text, methods, tables, figure captions and supporting information.
+*   **Any other record**: `NOT_REPORTED_ON_OWN_DATA`. Whoever made the sample or the measurement can be asked. Ask, and write the answer. Keep `not_reported` only when nobody can tell any more, and say why in the notes.
+
+A likely value in place of the gap is worse than the gap: no check can find it later. A calculation never has these gaps, because its environment is `in_silico`, its material `theoretical` and its form the kind of model (`DOMAIN_INCONSISTENT`).
+
 ## 3. Computational Samples
 
 For records where `system.domain = "computational"`:
@@ -116,6 +141,18 @@ A plain XRD/XPS powder. Only the universal core (`material` + `sample_form`) plu
   "geometry": {
     "particle_size_nominal_nm": 200.0
   }
+}
+```
+
+### Example: A bare foil from a paper that does not say where it came from
+```json
+"sample": {
+  "material": {
+    "name": "Cobalt foil",
+    "formula": "Co",
+    "provenance": "not_reported"
+  },
+  "sample_form": "bulk_solid"
 }
 ```
 
@@ -167,6 +204,17 @@ The model's dimensions are in its `input_structure` asset and in `computation.sl
 
 > Do not hand-edit between the GENERATED markers — regenerate with `tools/generate_wiki_vocab.py`. CI fails when this section is stale. Values listed here are exactly what the validator accepts.
 
+**`record.not_stated`** — Version 1. Field values that say a condition is missing, and what a reader cannot know because of it. Each is accepted and draws a warning, so the gap stays visible: NOT_REPORTED_BY_THE_SOURCE when the record comes from a source nobody here can ask (source_type listed under not_askable: a paper, a database), NOT_REPORTED_ON_OWN_DATA on every other record, whose producer can be asked.
+| field = value | what the reader cannot know |
+|---|---|
+| `context.electrochemistry.reference_electrode.calibration.method=not_reported` | how the pseudo-reference was placed on the potential scale |
+| `context.electrochemistry.setpoint_basis=not_reported` | at what potential or current the electrode was held |
+| `context.environment=not_reported` | whether the measurement was made under reaction conditions |
+| `sample.material.provenance=not_reported` | where the material came from: bought, made, or natural |
+| `sample.sample_form=not_reported` | in what form the material was measured |
+| `system.technique=ICP` | whether detection was optical (ICP_OES) or by mass (ICP_MS) |
+| `system.technique=not_reported` | which method produced the values |
+
 **`sample.composition`** — Canonical keys for the sample.composition free-form object. Domain-specific keys are allowed but these standard keys should be used when applicable.
 ```
 Ag_at_fraction, Au_at_fraction, Cu_at_fraction, Pt_at_fraction, catalyst_loading_mg_cm2, support
@@ -187,14 +235,36 @@ geometric_area_cm2, thickness_um, particle_size_nominal_nm, loading_mg_cm2
 doi, inchi, cas, materials_project, internal, ase_db
 ```
 
-**`sample.material.provenance`** — Origin of the material.
+**`sample.material.provenance`** — Origin of the material. 'not_reported' when the source does not say; on your own data, ask whoever made or bought it. A calculation is theoretical.
 ```
-commercial, synthesized, fabricated, theoretical, literature, natural
+commercial, synthesized, fabricated, theoretical, literature, natural, not_reported
 ```
 
-**`sample.sample_form`** — Physical realization of the sample. A calculation uses a model form: slab_model, cluster_model, unit_cell (any periodic simulation cell, including a molecular-dynamics box), molecule_model (a molecular complex, as in homogeneous catalysis) or continuum_model (a microkinetic or continuum model with no atomistic structure). A measurement uses a physical form. The two sets never mix (DOMAIN_INCONSISTENT).
+**`sample.sample_form`** — Physical realization of the sample. A calculation uses a model form: slab_model, cluster_model, unit_cell (any periodic simulation cell, including a molecular-dynamics box), molecule_model (a molecular complex, as in homogeneous catalysis) or continuum_model (a microkinetic or continuum model with no atomistic structure). A measurement uses a physical form, defined in sample.sample_form_definitions. The two sets never mix (DOMAIN_INCONSISTENT). 'not_reported' when the source does not say; never the nearest form.
 ```
-powder, pellet, film, monolith, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids, molecule_model, continuum_model
+powder, pellet, film, bulk_solid, monolith, membrane, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids, molecule_model, continuum_model, not_reported
 ```
+
+**`sample.sample_form_definitions`** — What each sample form means. The form is that of the material the record is about, as it was measured: a catalyst layer on a foil is film, the bare foil is bulk_solid.
+| sample form | meaning |
+|---|---|
+| `bulk_solid` | One dense, solid piece of material that stands on its own: a foil, sheet, plate, disk, rod, wire or ingot. A single crystal is single_crystal; a layer on such a piece is film; pressed powder is pellet. |
+| `cluster_model` | Calculation: a finite cluster of atoms. |
+| `continuum_model` | Calculation: a microkinetic or continuum model with no atomistic structure. |
+| `film` | A layer on something else: deposited, grown or cast on a substrate, or a catalyst layer on an electrode. |
+| `fluids` | A flowing mixture that is neither one liquid nor one gas. |
+| `gas` | A gas or a gas mixture. |
+| `liquid` | A liquid or a solution. |
+| `membrane` | A self-standing sheet that separates two sides and lets chosen species through (an ion-exchange membrane, a separator), studied as such. With its electrodes it is membrane_electrode_assembly. |
+| `membrane_electrode_assembly` | A membrane with its catalyst layers, and usually its gas diffusion layers, as one device. |
+| `molecule_model` | Calculation: a molecule or a molecular complex. |
+| `monolith` | One solid body with open pores or channels through it: a honeycomb, a foam, a gauze. |
+| `nanoparticle` | Nanometre-sized particles studied as such: a colloid, particles on a grid. |
+| `not_reported` | The source does not say in what form the material was measured. |
+| `pellet` | A powder pressed into a solid body. |
+| `powder` | Loose particles, supported or not, used or measured as a powder. |
+| `single_crystal` | One crystal, whatever its size or the face studied. |
+| `slab_model` | Calculation: a surface as a periodic slab. |
+| `unit_cell` | Calculation: any periodic simulation cell, including a molecular-dynamics box. |
 
 <!-- END GENERATED:vocab -->

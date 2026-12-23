@@ -32,7 +32,9 @@ The high-level category of the environment.
     *   `in_situ`: Environment matches operation conditions, but the device is not necessarily functioning/active.
     *   `operando`: Device is active and functioning under relevant reaction conditions during measurement.
     *   `in_silico`: Purely computational/theoretical environment.
+    *   `not_reported`: The source gives a measurement and does not say under which of these conditions it was made (a spectrum whose methods section is silent). Accepted with a warning (Sample, "When nobody says"). Never on a calculation, which is always `in_silico`.
 *   **Enforcement Rules**:
+    *   A performance record is measured while the reaction runs, so it is `in_situ` or `operando`; `ex_situ` and `not_reported` hold it (`PERFORMANCE_EX_SITU`).
     *   If `in_silico`: The `electrochemistry` block describes model intent (e.g., Computational Hydrogen Electrode conditions), not physical cell state.
     *   If `operando`: state at least one active driving condition — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`) or sweep (`control_mode` `potentiodynamic` with its window, see "Sweeps (CV, LSV)"), OR a non-electrochemical one (a reactive gas in `transport.streams`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
 
@@ -44,6 +46,8 @@ The temperature of the sample during the measurement or the calculation, at the 
 ### 3.1b `context.reaction` (the one home of the reaction, for every kind of chemistry)
 The chemical transformation the record is about. It serves every kind of catalysis and chemistry, not only electrochemistry. **Required on performance records** (`MISSING_REACTION`); optional elsewhere (a spectrum of a pellet has no reaction).
 *   **`name`**: (Required) Controlled token for WHAT is transformed, from `context.reaction.name` (listed in the vocabulary appendix below). Electrochemical: `CO2RR`, `CORR`, `OER`, `HER`, `ORR`, `HOR`, `N2RR`, `NO3RR`, `urea_synthesis`, ... Thermal and molecular: `NH3_synthesis`, `CO_oxidation`, `methanol_synthesis`, `methane_dry_reforming`, `propane_dehydrogenation`, `acetylene_semihydrogenation`, `NH3_SCR`, `hydroformylation`, ... A reaction that is not listed is added through a vocabulary proposal; never invent a token in a record.
+    *   Neighbours: `CO_methanation` (CO and H2 to CH4) is neither `CO2_methanation` nor `Fischer_Tropsch_synthesis` (longer chains). `HCl_oxidation` is the reaction of HCl with O2; the electrochemical evolution of Cl2 is `CER`. `alkyne_hydrogenation` covers every alkyne except acetylene to ethylene, `acetylene_semihydrogenation`. `NO_reduction` is of nitric oxide, `NO2_reduction` of the gas nitrogen dioxide, `nitrite_reduction` of the anion NO2⁻, each with its `drive`; NOx with NH3 as the reductant is `NH3_SCR`.
+    *   **What one gas does on a surface is not a reaction.** The adsorption, desorption or dissociation of N2, CO or H2 turns nothing over. Its measurement is a characterization record without `context.reaction` (`system.technique` `chemisorption` or `temperature_programmed_desorption`), with the gas and its pressure in the conditions. Its calculation gives an `adsorption_energy` or an `activation_barrier`. When the source measured the step inside a reaction (N2 dissociation during ammonia synthesis), the record states that reaction.
 *   **`drive`**: (Required) WHAT DRIVES it: `electrochemical` (an applied potential or current), `thermal` (temperature), `photochemical` (light), `photoelectrochemical` (light plus an applied bias), `plasma`, `mechanochemical`, `biochemical`. The token and the drive are independent: photocatalytic CO2 reduction is `name: CO2RR, drive: photochemical`.
 *   **`catalysis`**: (Required) `heterogeneous` (a solid catalyst, electrodes included), `homogeneous` (a dissolved molecular catalyst), `enzymatic`, or `uncatalyzed`.
 *   **`equation`**: (Optional) Balanced overall equation, e.g. `N2 + 3 H2 -> 2 NH3`, when the token alone does not fix the stoichiometry or the products.
@@ -87,7 +91,7 @@ For records involving electrochemical cells or half-cell simulations.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
     *   **`pH_notes`**: (String) What the number does not say: how it was estimated, a local pH the source discusses, that the source gives none.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
-*   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
+*   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model, calibration}`. `type` is the electrode that was in the cell. See "The Potential Contract" and "A calibrated pseudo-reference" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The scale of the reported potentials, as the source states it.
     *   Aqueous: `RHE`, `SHE`, `NHE`, `Ag/AgCl`, `SCE`, `Hg/HgO`, `Hg/HgSO4`. `NHE` is kept as the source writes it: most authors mean SHE, while strictly the two differ by a few millivolts. A conversion to RHE that treats NHE as SHE is `derived_nominal`, with `offset_V_vs_SHE_used` 0, `offset_basis_used` `assumed`, and the assumption in `formula`.
     *   Non-aqueous: `Ag/Ag+`, a silver wire in a non-aqueous Ag⁺ solution. Ag/AgNO3 and Ag⁺/Ag are the same couple. The salt, its concentration and the solvent go in `reference_electrode.filling_solution`, and potentials on two different fillings are not comparable without a ferrocene calibration.
@@ -96,11 +100,12 @@ For records involving electrochemical cells or half-cell simulations.
     *   When the scale names an electrode (`Ag/AgCl`, `SCE`, `Hg/HgO`, `Hg/HgSO4`, `Ag/Ag+`, `Li/Li+`, `Na/Na+`), `reference_electrode.type` is the same term; anything else is rejected. If the electrode in the cell was another one, calibrated to that scale (a bare silver wire on the `Li/Li+` scale), say so in `reference_electrode.model`. With `RHE`, `SHE`, `NHE` and `Fc/Fc+` the type is the electrode that was used.
     *   A non-aqueous scale governs, even when an aqueous double-junction reference measured the potential. Its potential has no RHE value (`rhe_basis` `not_applicable`, `value_V` null), unless the source calibrated the reference against RHE in that medium. That case is `derived_calibrated`, with the calibration in `conversion`. Any other RHE tier on a non-aqueous scale draws `NON_AQUEOUS_SCALE_ON_RHE`.
     *   A rotating electrode is not a cell. An RDE, RRDE or rotating cylinder (`sample.electrode_type` `RCE`) sits in a cell body named by `cell_type`. Its rotation is `liquid_flow` mode `rotating_electrode` with `rotation_rpm`. A rotating cylinder's mass transfer depends on its size, so it states its outer diameter and immersed length in `sample.geometry`.
-*   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
+*   **`potential_setpoint_V`**: (Scalar or `null`) The applied potential vs the declared scale. Required for `control_mode` `potentiostatic`; `null` only when the source does not give it, with `setpoint_basis: not_reported`.
     *   *Constraint*: States its `potential_scale`, in context or in the series' `conditions`. A setpoint without one draws `POTENTIAL_WITHOUT_SCALE`. A two-electrode device with no reference, whose voltage is a cell voltage, is not checked.
     *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
-*   **`current_setpoint_mA_cm2`**: (Scalar) The applied current density.
+*   **`current_setpoint_mA_cm2`**: (Scalar or `null`) The applied current density. Required for `control_mode` `galvanostatic`; `null` only when the source does not give it, with `setpoint_basis: not_reported`.
+*   **`setpoint_basis`**: (Enum, Optional) `stated` or `not_reported`. See "When the source does not give the setpoint". May be left out when the setpoint is a number.
 *   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate of a sweep (CV, LSV), in mV/s, positive whatever the direction (`SWEEP_VALUE_INVALID`). Essential for interpreting kinetic vs capacitive contributions.
 *   **`sweep_type`**: (Enum, Optional) `cyclic` (back and forth between the limits, `n_cycles` times) or `linear` (one sweep in one direction, an LSV). Stated whatever technique recorded the data: an operando XAS or Raman record taken during a CV is `cyclic`.
 *   **`initial_sweep_direction`**: (Enum, Optional) `anodic` (positive-going, potential increasing) or `cathodic` (negative-going). On a linear sweep it is the only direction; on a cyclic sweep it is the branch that came first.
@@ -361,7 +366,7 @@ To maintain semantic clarity, the Context block **must not contain**:
 | Slot | Field | Rule |
 |---|---|---|
 | PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
-| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
+| REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model, calibration} | Required when `potential_scale` names a physical electrode; `type` is that electrode, or `pseudo_reference` with its `calibration`. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
 | DERIVED | `potential_vs_RHE` {value_V, lower_V, upper_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` is null only with an explicit `not_*` rhe_basis, so that no record silently falls off the potential axis, or on a sweep, which has no single potential and states its window on RHE in `lower_V` and `upper_V` (below). The validator does not catch a null under another basis. |
 
 ### Trust tiers (`rhe_basis`)
@@ -449,6 +454,47 @@ Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
                             "path": "porous_electrode", "arrival_phase": "gas", "side": "cathode"}]}
 }
 ```
+
+### When the source does not give the setpoint
+
+Some papers show the product of a hold and never print the potential, or give only a range for a set of runs. The setpoint is then `null`, and `setpoint_basis` says why:
+
+```json
+"electrochemistry": {
+  "control_mode": "potentiostatic", "potential_setpoint_V": null, "setpoint_basis": "not_reported",
+  "potential_scale": "Ag/AgCl", "reference_electrode": {"type": "Ag/AgCl"},
+  "potential_vs_RHE": {"value_V": null, "rhe_basis": "not_reported"},
+  "notes": "The text gives a range for all runs: between -2.0 and -3.0 V vs Ag/AgCl."
+}
+```
+
+- The two come together. A `null` without `setpoint_basis: not_reported` is rejected, because it may be a converter's accident, and `not_reported` beside a number is rejected.
+- It is for a hold: `potentiostatic` (`potential_setpoint_V`), `galvanostatic` (`current_setpoint_mA_cm2`) and `mixed`. A sweep has limits and no setpoint; open circuit has none either. Both leave the fields out.
+- A range or a list of potentials goes in `notes`. Never store its middle or one of its ends as the setpoint.
+- `potential_vs_RHE.value_V` is `null` too on a potentiostatic hold. If the source gives the potential on RHE only, that value is the setpoint: `potential_setpoint_V` with `potential_scale: RHE`.
+- The record carries a warning: `NOT_REPORTED_BY_THE_SOURCE` for a paper, `NOT_REPORTED_ON_OWN_DATA` for your own data, where the log book or the potentiostat's file has the number.
+
+### A calibrated pseudo-reference
+
+A bare silver or platinum wire has no potential of its own. Its potentials mean something only on the scale it was calibrated to. Name the electrode that was in the cell, and say how it was placed on the scale:
+
+```json
+"potential_scale": "Li/Li+",
+"reference_electrode": {
+  "type": "pseudo_reference",
+  "filling_solution": "bare silver wire in the cell electrolyte",
+  "calibration": {
+    "method": "scale_couple_in_cell",
+    "description": "Li/Li+ from the zero-current crossover of lithium plating and stripping in the same cell"
+  }
+}
+```
+
+- `method`: `internal_standard` (a couple of known potential in the same electrolyte, such as ferrocene), `scale_couple_in_cell` (the couple the scale is named after, observed in the cell), `against_reference_electrode` (measured against another reference), or `not_reported`.
+- `description` says what was done, as the source states it. It is required unless the method is `not_reported`, which draws the warning of any other gap. `offset_V` is the electrode's potential on the scale, when the source gives it.
+- The rule is the same on every scale named after an electrode, aqueous or not. Without a calibration the record is rejected. On `Fc/Fc+` the scale itself names the internal standard, so the block is optional.
+- Never write `type: Li/Li+` or `type: Ag/AgCl` for a wire that was only calibrated to that scale.
+- The complete record: [`examples/nonaqueous_foil_calibrated_wire_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/nonaqueous_foil_calibrated_wire_record.json).
 
 ### The fields of `potential_vs_RHE`
 
@@ -566,9 +612,19 @@ measured_direct, derived_calibrated, reported_as_RHE, derived_nominal, in_silico
 CO2RR, CORR, OER, HER, ORR, NRR, N2RR, AOR, FOR, water_splitting, surface_oxidation, stripping_voltammetry, None, NO3RR, urea_synthesis
 ```
 
-**`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry. Ag/Ag+ (a silver wire in a non-aqueous Ag+ solution, also written Ag/AgNO3), Li/Li+ and Na/Na+ are non-aqueous references. pseudo_reference: a quasi-reference such as a bare wire, often calibrated against an internal standard (potential_scale Fc/Fc+). other: a reference not listed, named in notes.
+**`context.electrochemistry.reference_electrode.calibration.method`** — How a reference electrode was placed on potential_scale. internal_standard: a redox couple of known potential in the same electrolyte (ferrocene). scale_couple_in_cell: the couple the scale is named after, observed in the cell itself (lithium plating and stripping for Li/Li+). against_reference_electrode: measured against another reference electrode. not_reported: the source gives the scale and not how the electrode was placed on it.
+```
+internal_standard, scale_couple_in_cell, against_reference_electrode, not_reported
+```
+
+**`context.electrochemistry.reference_electrode.type`** — Physical reference electrode chemistry. Ag/Ag+ (a silver wire in a non-aqueous Ag+ solution, also written Ag/AgNO3), Li/Li+ and Na/Na+ are non-aqueous references. pseudo_reference: a quasi-reference such as a bare wire, which has no potential of its own. Its potentials go on the scale it was calibrated to (often Fc/Fc+, by an internal standard); on a scale named after another electrode (Li/Li+, Ag/AgCl) the calibration is stated in reference_electrode.calibration. other: a reference not listed, named in notes.
 ```
 Ag/AgCl, SCE, Hg/HgO, Hg/HgSO4, RHE, SHE, Ag/Ag+, Li/Li+, Na/Na+, pseudo_reference, other
+```
+
+**`context.electrochemistry.setpoint_basis`** — Where the setpoint of a hold (potential_setpoint_V, current_setpoint_mA_cm2) comes from. 'stated': the source or the instrument gives the number. 'not_reported': the source does not give one value; the setpoint is null, and a range or a list the source gives goes in notes. For potentiostatic, galvanostatic and mixed control only: a sweep has limits, no setpoint.
+```
+stated, not_reported
 ```
 
 **`context.electrochemistry.sweep_type`** — The shape of a sweep, whatever technique recorded the data. cyclic = back and forth between the limits, n_cycles times; linear = one sweep in one direction (LSV), with initial_sweep_direction.
@@ -581,9 +637,9 @@ cyclic, linear
 programmed, measured_readback, not_reported
 ```
 
-**`context.environment`** — The surrounding condition.
+**`context.environment`** — The surrounding condition. operando: while the reaction runs, with its activity measured. in_situ: under reaction conditions. ex_situ: outside them. in_silico: a calculation, always. 'not_reported': the source does not say how a measurement was made. A performance record is measured while the reaction runs, so it is in_situ or operando.
 ```
-operando, in_situ, ex_situ, in_silico
+operando, in_situ, ex_situ, in_silico, not_reported
 ```
 
 **`context.modulation_descriptor_semantics`** — What a record's descriptors mean relative to the drive. This is the field that decides whether a number is comparable to one from a static experiment: a cycle-averaged quantity and a steady-state quantity of the same name are DIFFERENT QUANTITIES.
@@ -611,9 +667,9 @@ heterogeneous, homogeneous, enzymatic, uncatalyzed
 electrochemical, thermal, photochemical, photoelectrochemical, plasma, mechanochemical, biochemical
 ```
 
-**`context.reaction.name`** — The transformation a record is about, for any chemistry. The token names what is transformed; context.reaction.drive says what drives it (photocatalytic CO2 reduction is CO2RR with drive photochemical). Electrochemical: CO2RR, CORR (CO reduction), OER, HER, ORR, HOR, N2RR (N2 reduction), NO3RR (nitrate reduction), urea_synthesis (from CO2 + nitrate), AOR (alcohol oxidation), FOR (formic acid oxidation), UOR (urea oxidation), CER (chlorine evolution), H2O2_electrosynthesis, water_splitting (full cell), H_absorption (hydrogen uptake into a host lattice, e.g. PdHx), sulfur_redox (Li-S and related cathodes), surface_oxidation and stripping_voltammetry (surface processes, not catalytic turnover). Thermal and molecular: NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR (selective catalytic reduction of NOx by NH3), ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling. Request an addition through a vocabulary proposal.
+**`context.reaction.name`** — The transformation a record is about, for any chemistry. The token names what is transformed; context.reaction.drive says what drives it (photocatalytic CO2 reduction is CO2RR with drive photochemical). Electrochemical: CO2RR, CORR (CO reduction), OER, HER, ORR, HOR, N2RR (N2 reduction), NO3RR (nitrate reduction), urea_synthesis (from CO2 + nitrate), AOR (alcohol oxidation), FOR (formic acid oxidation), UOR (urea oxidation), CER (chlorine evolution), H2O2_electrosynthesis, water_splitting (full cell), H_absorption (hydrogen uptake into a host lattice, e.g. PdHx), sulfur_redox (Li-S and related cathodes), surface_oxidation and stripping_voltammetry (surface processes, not catalytic turnover). Thermal and molecular: NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO_methanation (CO + 3 H2 to CH4), CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkyne_hydrogenation (an alkyne to its alkene or alkane; acetylene to ethylene is acetylene_semihydrogenation), alkene_hydrogenation, hydrodeoxygenation, NH3_SCR (selective catalytic reduction of NOx by NH3), ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling, HCl_oxidation (HCl + O2 to Cl2, the Deacon process; the electrochemical evolution of Cl2 is CER). Any drive: NO_reduction (nitric oxide), NO2_reduction (nitrogen dioxide, the gas), nitrite_reduction (the anion NO2-); with NH3 as the reductant, NOx reduction is NH3_SCR. The adsorption, desorption or dissociation of one gas on a surface turns nothing over and is not a reaction: its measurement is a characterization record without context.reaction (chemisorption, temperature_programmed_desorption), and its calculation gives an adsorption energy or a barrier. Request an addition through a vocabulary proposal.
 ```
-CO2RR, CORR, OER, HER, ORR, HOR, N2RR, NO3RR, urea_synthesis, AOR, FOR, UOR, CER, H2O2_electrosynthesis, water_splitting, H_absorption, sulfur_redox, surface_oxidation, stripping_voltammetry, NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR, ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling
+CO2RR, CORR, OER, HER, ORR, HOR, N2RR, NO3RR, urea_synthesis, AOR, FOR, UOR, CER, H2O2_electrosynthesis, water_splitting, H_absorption, sulfur_redox, surface_oxidation, stripping_voltammetry, NH3_synthesis, NH3_decomposition, CO_oxidation, CO_hydrogenation, CO_methanation, CO2_hydrogenation, CO2_methanation, methanol_synthesis, methane_dry_reforming, methane_steam_reforming, methane_partial_oxidation, water_gas_shift, Fischer_Tropsch_synthesis, propane_dehydrogenation, ethane_dehydrogenation, acetylene_semihydrogenation, alkyne_hydrogenation, alkene_hydrogenation, hydrodeoxygenation, NH3_SCR, ethylene_epoxidation, hydroformylation, olefin_metathesis, cross_coupling, HCl_oxidation, NO_reduction, NO2_reduction, nitrite_reduction
 ```
 
 **`context.reaction_allowed_reactants`** — Version 1. The species a supply entry of role reactant may name for each reaction, at the working electrode (SUPPLY_ROLE_NOT_IN_REACTION). A reaction not listed is not checked. H2O2_electrosynthesis covers both the two-electron reduction of O2 and the oxidation of water.

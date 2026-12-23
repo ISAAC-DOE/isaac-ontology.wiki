@@ -42,6 +42,7 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - RIXS:          Resonant inelastic X-ray scattering
 - XRS:           X-ray Raman scattering (also NIXS, NRIXS): non-resonant inelastic scattering at a core edge, measured at a momentum transfer q (a computed XRS spectrum uses the full momentum-transfer operator; Computation, section 7.7)
 - XPS:           X-ray photoelectron spectroscopy
+- UPS:           Ultraviolet photoelectron spectroscopy (valence band, work function, d-band centre)
 - XRF:           X-ray fluorescence (elemental analysis)
 ```
 
@@ -51,6 +52,8 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - SAXS:          Small-angle X-ray scattering
 - WAXS:          Wide-angle X-ray scattering
 - PDF:           Pair distribution function (from total scattering)
+- surface_X_ray_scattering: Surface X-ray scattering (SXS, SXRD): crystal truncation rods, superstructure rods, reflectivity
+- X_ray_tomography: X-ray computed tomography (three-dimensional imaging, micro-CT, nano-CT)
 ```
 
 #### Neutron Techniques
@@ -58,6 +61,12 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - neutron_reflectometry:   Neutron reflectometry
 - neutron_diffraction:     Neutron diffraction
 - SANS:                    Small-angle neutron scattering
+```
+
+#### Nuclear Methods
+```yaml
+- PGAA:                    Prompt gamma activation analysis (element content from neutron capture)
+- Mossbauer_spectroscopy:  Moessbauer spectroscopy (57Fe, 119Sn, ...: oxidation state, spin state, site)
 ```
 
 #### Electrochemistry
@@ -68,7 +77,12 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - EIS:                       Electrochemical impedance spectroscopy
 - linear_sweep_voltammetry:  Linear sweep voltammetry (LSV)
 - galvanostatic_cycling:     Repeated galvanostatic charge and discharge (battery cycling)
+- pulse_voltammetry:         Potential pulses, the current or charge of each pulse read (normal and differential pulse)
+- square_wave_voltammetry:   Square-wave voltammetry (SWV), a square wave on a staircase ramp
+- laser_induced_temperature_jump: Potential or current transient after a laser pulse heats the interface
 ```
+
+**Pulse and square-wave methods need no control mode or sweep type of their own.** Both are `control_mode: potentiodynamic`, with the window in `potential_lower_V` and `potential_upper_V`. A square-wave or differential-pulse voltammogram has a base ramp in one direction, so its `sweep_type` is `linear`; the superposed wave goes in `context.modulation`, or in `system.configuration` when only its amplitude and frequency are known (`amplitude_mV`, `frequency_Hz`). A series of separate pulses to different potentials has no `sweep_type`. One pulse potential repeated, whose value the record reports, is `potentiostatic` at that potential.
 
 #### Microscopy / Surface
 ```yaml
@@ -78,6 +92,10 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - STM:           Scanning tunneling microscopy
 - SECM:          Scanning electrochemical microscopy
 - atom_probe_tomography: Atom probe tomography (APT)
+- Auger_electron_spectroscopy: Auger electron spectroscopy (surface composition; an Auger line in a photoelectron spectrum is XPS)
+- LEIS:          Low-energy ion scattering, also ISS (composition of the outermost layer)
+- LEED:          Low-energy electron diffraction (symmetry and structure of an ordered surface)
+- HREELS:        High-resolution electron energy loss spectroscopy (vibrations at surfaces; not energy loss in a microscope)
 ```
 
 #### Computational Methods
@@ -96,6 +114,9 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - HPLC:               High-performance liquid chromatography (liquid product quantification)
 - ICP_MS:             Inductively coupled plasma mass spectrometry (elemental/isotopic analysis)
 - ICP_OES:            Inductively coupled plasma optical emission spectroscopy (elemental analysis)
+- ICP:                Inductively coupled plasma analysis, when the source does not name the detection (draws a warning)
+- atomic_absorption_spectroscopy: Atomic absorption spectroscopy (AAS, elemental analysis)
+- CHNS_elemental_analysis: Elemental analysis by combustion (C, H, N, S, and O by pyrolysis)
 - NMR:                Nuclear magnetic resonance spectroscopy (molecular identification/quantification)
 - EPR:                Electron paramagnetic resonance spectroscopy (unpaired electrons: radicals, paramagnetic sites, defects)
 - mass_spectrometry:  Mass spectrometry (general, including DEMS, RGA, etc.)
@@ -111,11 +132,28 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 #### Thermal Analysis, Sorption and Reactor Testing
 ```yaml
 - TGA:                    Thermogravimetric analysis (mass change against temperature)
-- chemisorption:          Chemisorption and titration of surface sites (H2, CO or N2O pulses; dispersion, site density)
+- temperature_programmed_reduction:  TPR, the sample heated at a set rate in a reducing gas
+- temperature_programmed_desorption: TPD, also TDS, an adsorbed gas leaving the sample on heating
+- temperature_programmed_oxidation:  TPO, the sample heated at a set rate in an oxidizing gas
+- chemisorption:          Chemisorption and titration of surface sites at a fixed temperature (H2, CO or N2O pulses;
+                          dispersion, site density)
 - physisorption:          Physisorption isotherms (N2, Ar; BET surface area, pore size)
 - catalytic_reactor_test: Activity and selectivity measured in a catalytic reactor (fixed bed, flow or batch) under a
                           thermal, photochemical or plasma drive; the product analysis (GC, MS) belongs to the test
 ```
+
+#### Magnetic Measurements
+```yaml
+- SQUID_magnetometry:     Magnetization against field or temperature (magnetic moment, spin state)
+```
+
+#### Method not stated
+```yaml
+- not_reported:           The source gives a result and not the method behind it (a surface area without its method)
+```
+`not_reported` is accepted with a warning (Sample, "When nobody says"). Never write the usual method for such a result: a surface area is not `physisorption` because most are.
+
+Abbreviations with two meanings are written out: AES is `Auger_electron_spectroscopy` or, for a plasma, `ICP_OES`; TPR is `temperature_programmed_reduction` or, for a reaction followed while heating, `catalytic_reactor_test`. The table `system.technique_definitions` at the end of this page defines each term that leaves room for doubt.
 
 **Note**: This vocabulary replaces the former `system.simulation.method` enum. All computational methods are now unified under `system.technique` alongside experimental techniques, enabling the cross-domain queries described in Section 6.2.
 
@@ -309,29 +347,34 @@ detector_model, monochromator_crystal, spectrometer_geometry, compute_architectu
 experimental, computational
 ```
 
-**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation.
+**`system.domain_signals`** — Field values that say whether a record is a calculation or a measurement. Every one present in a record must say the same (DOMAIN_INCONSISTENT); a value missing from this table says neither, so a spectroscopy technique can name a measured or a simulated spectrum. A calculation reported in a paper is still a calculation. 'not_reported' as environment, material source or sample form says measurement: a calculation is always in_silico, its material is theoretical and its form is the kind of model.
 | field = value | says |
 |---|---|
 | `context.environment=ex_situ` | `measurement` |
 | `context.environment=in_silico` | `calculation` |
 | `context.environment=in_situ` | `measurement` |
+| `context.environment=not_reported` | `measurement` |
 | `context.environment=operando` | `measurement` |
 | `record_domain=simulation` | `calculation` |
 | `sample.material.provenance=commercial` | `measurement` |
 | `sample.material.provenance=fabricated` | `measurement` |
 | `sample.material.provenance=natural` | `measurement` |
+| `sample.material.provenance=not_reported` | `measurement` |
 | `sample.material.provenance=synthesized` | `measurement` |
 | `sample.material.provenance=theoretical` | `calculation` |
+| `sample.sample_form=bulk_solid` | `measurement` |
 | `sample.sample_form=cluster_model` | `calculation` |
 | `sample.sample_form=continuum_model` | `calculation` |
 | `sample.sample_form=film` | `measurement` |
 | `sample.sample_form=fluids` | `measurement` |
 | `sample.sample_form=gas` | `measurement` |
 | `sample.sample_form=liquid` | `measurement` |
+| `sample.sample_form=membrane` | `measurement` |
 | `sample.sample_form=membrane_electrode_assembly` | `measurement` |
 | `sample.sample_form=molecule_model` | `calculation` |
 | `sample.sample_form=monolith` | `measurement` |
 | `sample.sample_form=nanoparticle` | `measurement` |
+| `sample.sample_form=not_reported` | `measurement` |
 | `sample.sample_form=pellet` | `measurement` |
 | `sample.sample_form=powder` | `measurement` |
 | `sample.sample_form=single_crystal` | `measurement` |
@@ -391,9 +434,36 @@ not_specified_in_source, not_specified_in_main_text, unknown, none, TBD, literat
 SLAC National Accelerator Laboratory, Lawrence Berkeley National Laboratory, Argonne National Laboratory, National Energy Research Scientific Computing Center, University of California, Berkeley, California Institute of Technology, University of Toronto, Utrecht University, Eindhoven University of Technology, Xi'an Jiaotong University, European Synchrotron Radiation Facility, Oak Ridge National Laboratory, Beijing University of Chemical Technology, City University of Hong Kong
 ```
 
-**`system.technique`** — Primary technique or computational method used to produce this record.
+**`system.technique`** — Primary technique or computational method used to produce this record. Terms whose name leaves room for doubt are defined in system.technique_definitions. 'not_reported' when the source gives a result and not the method that produced it; never a guessed method.
 ```
-XAS, HERFD-XAS, XES, RIXS, XRS, XPS, XRF, XRD, SAXS, WAXS, PDF, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, galvanostatic_cycling, TEM, SEM, AFM, STM, SECM, atom_probe_tomography, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, NMR, EPR, mass_spectrometry, FTIR, Raman, UV_Vis, TGA, chemisorption, physisorption, catalytic_reactor_test
+XAS, HERFD-XAS, XES, RIXS, XRS, XPS, UPS, Auger_electron_spectroscopy, LEIS, HREELS, XRF, XRD, SAXS, WAXS, PDF, surface_X_ray_scattering, LEED, X_ray_tomography, PGAA, Mossbauer_spectroscopy, neutron_reflectometry, neutron_diffraction, SANS, cyclic_voltammetry, chronoamperometry, chronopotentiometry, EIS, linear_sweep_voltammetry, pulse_voltammetry, square_wave_voltammetry, laser_induced_temperature_jump, galvanostatic_cycling, TEM, SEM, AFM, STM, SECM, atom_probe_tomography, DFT, ab_initio_MD, classical_MD, kinetic_monte_carlo, microkinetic_modeling, machine_learning_potential, GC, HPLC, ICP_MS, ICP_OES, ICP, atomic_absorption_spectroscopy, CHNS_elemental_analysis, NMR, EPR, mass_spectrometry, FTIR, Raman, UV_Vis, TGA, temperature_programmed_reduction, temperature_programmed_desorption, temperature_programmed_oxidation, chemisorption, physisorption, SQUID_magnetometry, catalytic_reactor_test, not_reported
 ```
+
+**`system.technique_definitions`** — What a technique term covers, for the terms whose name leaves room for doubt, and the term to use for its neighbours. A term not listed here means what its name says.
+| technique | meaning |
+|---|---|
+| `Auger_electron_spectroscopy` | Surface composition from Auger electrons excited by an electron beam. Written out because AES also stands for atomic emission spectroscopy, which is ICP_OES when the source is a plasma. An Auger line in a photoelectron spectrum is XPS. |
+| `CHNS_elemental_analysis` | Elemental analysis by combustion: C, H, N, S (and O by pyrolysis) from the gases a weighed sample gives. |
+| `HREELS` | High-resolution electron energy loss spectroscopy: vibrations of adsorbates and surfaces from the energy lost by low-energy electrons reflected from a surface. Not energy loss measured in an electron microscope, which is TEM. |
+| `ICP` | Inductively coupled plasma analysis whose detection the source does not name. ICP_OES (optical emission, also written ICP-AES) or ICP_MS (mass spectrometry) when it does. |
+| `LEED` | Low-energy electron diffraction: symmetry and structure of an ordered surface, including intensity-voltage analysis. |
+| `LEIS` | Low-energy ion scattering, also ion scattering spectroscopy (ISS): composition of the outermost atomic layer from ions of about 0.5 to 10 keV. |
+| `Mossbauer_spectroscopy` | Resonant nuclear gamma absorption or emission (57Fe, 119Sn, 197Au), also written Moessbauer: oxidation state, spin state and site of the probe nucleus. |
+| `PGAA` | Prompt gamma activation analysis: element content from the gamma rays emitted at neutron capture. |
+| `SQUID_magnetometry` | Magnetization against field or temperature with a superconducting quantum interference device: magnetic moment, spin state. |
+| `UPS` | Ultraviolet photoelectron spectroscopy: valence band, work function, d-band centre, with ultraviolet excitation from a lamp or a beamline. |
+| `X_ray_tomography` | Three-dimensional imaging from X-ray projections (XCT, micro-CT, nano-CT). |
+| `atomic_absorption_spectroscopy` | AAS: element content from the light absorbed by free atoms in a flame or a furnace. |
+| `catalytic_reactor_test` | Activity or selectivity measured on a catalyst in a reactor by analysing what leaves it. The analyser (GC, mass spectrometer) goes in system.configuration. |
+| `chemisorption` | Uptake of a gas that binds to surface sites, measured at a fixed temperature (pulses or an isotherm: CO, H2 or N2O uptake, active-site counts). A measurement made while the temperature rises is temperature-programmed. |
+| `laser_induced_temperature_jump` | A laser pulse heats the interface and the potential or current transient that follows is read (potential of maximum entropy, orientation of interfacial water). |
+| `not_reported` | The source gives a result and not the method that produced it (a surface area without its method). |
+| `physisorption` | Uptake of a gas that condenses in pores or on the surface without binding to sites (N2 or Ar isotherms: BET area, pore size). |
+| `pulse_voltammetry` | The potential is stepped in pulses and the current or charge of each pulse is read (normal pulse and differential pulse voltammetry included). control_mode potentiodynamic; one pulse potential repeated is potentiostatic. A differential-pulse base ramp has sweep_type linear. |
+| `square_wave_voltammetry` | SWV: a square wave added to a staircase ramp. control_mode potentiodynamic, sweep_type linear (the base ramp); the wave goes in context.modulation or, when only its amplitude and frequency are known, in system.configuration. |
+| `surface_X_ray_scattering` | X-ray scattering from an ordered surface or interface (crystal truncation rods, superstructure rods, specular reflectivity), also written SXS or SXRD. |
+| `temperature_programmed_desorption` | TPD, also thermal desorption spectroscopy (TDS): a gas adsorbed beforehand leaves the sample while it is heated at a set rate. |
+| `temperature_programmed_oxidation` | TPO: the sample is heated at a set rate in an oxidizing gas and the O2 consumed or the CO2 formed is followed (coke burning, reoxidation). |
+| `temperature_programmed_reduction` | TPR: the sample is heated at a set rate in a reducing gas (H2, CO) and its consumption or the products are followed. A catalytic reaction followed while heating (temperature-programmed reaction, also written TPR) is catalytic_reactor_test. |
 
 <!-- END GENERATED:vocab -->

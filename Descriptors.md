@@ -312,7 +312,7 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `degradation_rate` | Change of the cell voltage per time at constant current | `uV/h`, `mV/h` |
 | `operating_duration` | How long the device ran | `h` |
 
-**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
+**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`. The list fixes the spelling of the products it names. Any other product is its molecular formula: `production_rate.CO2` for CO oxidation or the water-gas shift, `faradaic_efficiency.H2O2`, `production_rate.C3H8`. An ion is written without its charge, as `HCOO` is, and the `definition` says which it is when the formula leaves room for doubt (`NO2` for nitrite).
 
 ### 8.5 Catalytic Performance Descriptor Names (any drive)
 
@@ -459,7 +459,7 @@ current_density, steady_state_current_density, partial_current_density, limiting
 current_density, electrode_potential, steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function, degradation_rate, operating_duration
 ```
 
-**`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. Aliases in descriptors.product_aliases are REJECTED by the validator on new submissions.
+**`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. This list fixes the spelling of the products it names. Any other product is written as its molecular formula (production_rate.CO2, faradaic_efficiency.H2O2) and accepted with an information note (PRODUCT_NOT_IN_VOCABULARY). Refused: an alias in descriptors.product_aliases, a word that is no formula, and a formula that differs from a listed product or species only in its capitals (Co for CO).
 ```
 H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
 ```
