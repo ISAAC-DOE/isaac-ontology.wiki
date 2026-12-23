@@ -174,7 +174,7 @@ The record must conform to the JSON Schema (`isaac_record_v1.json`): field types
 | `descriptors` | on evidence, one output block with at least one descriptor; on each output block `label`, `generated_utc`, `generated_by`; on each descriptor `name`, `kind`, `source`, a `value` that is not null, `uncertainty` | the unit of every number (enforced for the canonical classes), `definition`, `relative_to` on a `differential` |
 | `attribution` | on evidence, `produced_by` with a group or a real organization | a contributor who is the `data_owner` (warning) |
 | `system` | on evidence, the block itself; whenever present, `domain` and `technique` | `facility`, and for a measurement `instrument` |
-| `sample` | when present, `material` and `sample_form` | the block itself on evidence; `material.name`, `material.formula`, `material.provenance` |
+| `sample` | when present, `material` and `sample_form` | the block itself on evidence; `material.name`, `material.formula`; `material.provenance` (warning on a measurement) |
 | `context` | when present, `environment` and `temperature_K`; on performance, `reaction`, and for electrochemistry the operating condition and the cell ([Context](Context)) | the block itself on evidence |
 | `measurement` | when present, `series` (it may be empty) and `qc.status`; on each series `series_id`, `independent_variables` and `channels`, each axis with `name` and `unit`, each channel with `name`, `unit` and `role` | the data behind a value you measured |
 | `computation` | on a calculation, `method.family`, `method.code` and what the family adds ([Computation](Computation)) | the settings the source states |

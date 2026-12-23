@@ -62,7 +62,7 @@ A descriptor name is a lowercase class plus optional dot-qualifiers. The validat
 
 ### Electrochemical performance records must declare an operating condition
 
-These rules apply to records with a `context.electrochemistry` block. `control_mode` is required on performance records only. Once a control mode is stated, its setpoint is required in every domain, also on an operando spectrum. Records without the block (a general spectrum, a non-electrochemical metric) are unaffected.
+These rules apply to records with a `context.electrochemistry` block. `control_mode` is required on performance records only. Once a control mode is stated, its setpoint is required in every domain, also on an operando spectrum; when the source does not give it, the setpoint is `null` with `setpoint_basis: "not_reported"` ([Context](Context), "When the source does not give the setpoint"). Records without the block (a general spectrum, a non-electrochemical metric) are unaffected.
 
 | `record_domain` | `context.electrochemistry` present? | `control_mode` | Required field |
 |---|---|---|---|
@@ -224,7 +224,7 @@ Each warning names a gap and its fix; resolve them so agents can use the record 
 | `LINK_TARGET_NOT_FOUND` | warning | A link's target is no record the repository knows: not published, and not held by the uploader. Checked by the API at validate and upload time. Within a batch, upload the target first or link from the later record. |
 | `MISSING_ELECTRODE_TYPE` | warning | sample.electrode_type is unset (GDE, thin_film, MEA, ...). |
 | `MISSING_PH` | warning | Performance record has no pH/pH_basis — needed for RHE conversion and cross-record comparison. |
-| `MISSING_PROVENANCE` | warning | A measured sample does not say where its material came from: sample.material.provenance is missing. Write commercial, synthesized, fabricated, natural or literature, or not_reported when the source does not say. The material of a calculation is theoretical. |
+| `MISSING_PROVENANCE` | warning | A measured sample does not say where its material came from: sample.material.provenance is missing. Write commercial, synthesized, fabricated or natural, or not_reported when the source does not say. The material of a calculation is theoretical. |
 | `MODULATED_DESCRIPTORS_UNSPECIFIED` | warning | context.modulation is declared but descriptors_represent is unset. A cycle-averaged quantity and a steady-state quantity of the same name are DIFFERENT QUANTITIES; without this a consumer cannot tell them apart. |
 | `MODULATION_DRIVEN_VARIABLE_MISSING` | warning | context.modulation is present but driven_variable is unset, so a consumer cannot tell which condition was being driven. |
 | `MODULATION_RATE_OVERSPECIFIED` | warning | Both frequency_Hz and period_s are given and they can disagree. Declare one. |

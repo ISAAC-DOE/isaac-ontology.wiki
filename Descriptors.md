@@ -244,7 +244,7 @@ For a plain ex-situ spectrum of **any** material — with no electrochemistry at
 
 ### 8.2 Faradaic Efficiency Product Naming Convention
 
-Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is drawn from the controlled vocabulary below. Use molecular formulas for unambiguous species. The canonical unit is `fraction` (0–1), not percent.
+Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{PRODUCT}` where `{PRODUCT}` is a name from the controlled vocabulary below or, for a product it does not list, the molecular formula (`faradaic_efficiency.H2O2`). The canonical unit is `fraction` (0–1), not percent.
 
 | Key | Common Name | Formula |
 |-----|-------------|---------|
@@ -260,7 +260,7 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 | `CH3OH` | Methanol | CH₃OH |
 | `NH3` | Ammonia | NH₃ |
 | `urea` | Urea | CO(NH₂)₂ |
-| ... | the other accepted products are in the list at the end of this page (`descriptors.faradaic_efficiency_products`) | |
+| ... | the other listed products are at the end of this page (`descriptors.faradaic_efficiency_products`) | |
 | `C1` | Total C1 products | (sum) |
 | `C2plus` | Total C2+ products | (sum) |
 
