@@ -1,8 +1,8 @@
 # ISAAC Record Architecture (v1.05)
 
-**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py`; CI fails if it goes stale. Last regenerated: 2026-06-13 (schema v1.05).
+**This diagram is GENERATED from `schema/isaac_record_v1.json`** by `tools/generate_schema_diagram.py`; CI fails if it goes stale.
 
-Legend: **[locked]** = `additionalProperties: false` — unknown fields are rejected with a teaching message listing the allowed fields. **[OPEN namespace]** = deliberately extensible (`sample.composition`, `sample.geometry`, `system.configuration` — the designated home for instrument/station-specific settings).
+Legend: **[locked]** = `additionalProperties: false` — unknown fields are rejected with a teaching message listing the allowed fields. **[OPEN namespace]** = deliberately extensible ([Open places](#open-places) below).
 
 ```mermaid
 classDiagram
@@ -245,23 +245,42 @@ classDiagram
     Sample *-- Library
 ```
 
-> **Attribution (2026-06-15)**: the tenth block — `uploaded_by` (server-stamped from the authenticated identity, tamper-proof) + `contributors[]` with roles `data_owner / performed_measurement / performed_analysis / curated_record` (+ ORCID). Whose data, who analyzed, who uploaded — queryable.
+The diagram shows the first fields of each block. The page of each block describes all of them.
 
-## The ten top-level blocks, one line each
-
-The minimal record is Sample + System + Context + Measurement (+ Descriptors for evidence records): a measurement of a sample under stated conditions. Computation and all electrochemistry sub-blocks (Electrochemistry, Transport, the Potential Contract) are OPTIONAL domain layers — present for catalysis, absent for a plain ex-situ XRD/XPS/XAS of any material. **Attribution** is the tenth block (provenance; see its row below). One scalar-ish root field sits outside the blocks: **`tags[]`** — a free-form array of grouping labels (e.g. `["jcap-hte", "co2rr-flowcell"]`) for collecting records into datasets/campaigns without a typed link.
+## The blocks, one line each
 
 | Block | Role | One-line rule |
 |---|---|---|
-| **Sample** | the physical (or model) object | properties of the THING: identity, form, composition, geometry, plate position, `sample_id` |
-| **Context** | applied conditions | the conditions the sample is under. Always: environment (ex_situ/in_situ/operando/in_silico) + temperature_K. Optionally, for electrochemistry: reaction, electrolyte, potential (the Potential Contract), feed. An ex-situ spectrum's Context is just environment + temperature. |
-| **System** | how it was probed | facility, instrument, technique; `configuration` = the open namespace for station specifics |
-| **Measurement** | observations | raw/derived data series + processing + qc; simulated observables use `role=simulated_observable` |
-| **Computation** | method declaration ONLY | HOW the theory was done — never numerical results (those are descriptors or assets) |
-| **Descriptors** | knowledge claims | the queryable scientific conclusions, with uncertainty and provenance |
-| **Assets** | files | pointers with checksums; literature citations live on assets |
-| **Links** | record graph | typed relations (`derived_from`, `same_sample_as`, ...) |
-| **Timestamps** | record lifecycle | creation/acquisition/revision times (RFC3339, enforced) |
-| **Attribution** | provenance | `uploaded_by` (server-stamped, tamper-proof) + `contributors[]` with roles + ORCID — whose data, who analyzed, who uploaded |
+| **Sample** | the physical (or model) object | properties of the THING: identity, form, composition, geometry, how it was made, `sample_id` |
+| **Context** | the conditions | what the sample is under: `environment` and `temperature_K` always; the reaction, the electrochemistry (with the Potential Contract), the transport of reactants, the pressure and atmosphere, a modulation, when the science calls for them |
+| **System** | how it was probed | measured or computed, technique, facility, instrument, session; `configuration` = the open place for station specifics |
+| **Measurement** | observations | data series + processing + energy axis + quality; simulated observables use `role: simulated_observable` |
+| **Computation** | method declaration ONLY | HOW the theory was done, never numerical results (those are descriptors, series or assets) |
+| **Descriptors** | the values | the queryable scientific results, each with unit and uncertainty, in blocks that say who or what generated them |
+| **Assets** | files and sources | pointers with checksums; the cited paper and the database entry live here; small input files travel inside |
+| **Links** | record graph | typed relations the source states (`derived_from`, `same_sample_as`, ...) |
+| **Timestamps** | when | the record's creation, the acquisition, the last revision (RFC 3339) |
+| **Attribution** | who | `produced_by` (who made the result), `contributors[]` with roles and ORCID, `uploaded_by` (stamped by the server) |
+
+Six fields sit at the root, outside the blocks: `isaac_record_version`, `record_id`, `record_type`, `record_domain`, `source_type` and the optional `tags` ([Record-Overview](Record-Overview)).
+
+A plain ex-situ spectrum of any material needs Sample, Context (environment and temperature), System, Measurement, Descriptors and Attribution. Computation and the electrochemistry and transport parts of Context are optional layers, present when the science calls for them. Which fields a record must carry is in Record-Overview, [section 7.1](Record-Overview#71-schema-validation-structural).
+
+## Open places
+
+Nearly everywhere else an unknown field is rejected. In these places a record may write its own keys. Reuse a key other records use before inventing one, and put the unit in the key (`pass_energy_eV`, `loading_nmol_Ni_mm2`).
+
+| Open place | For |
+|---|---|
+| `sample.composition` | amounts and loadings of this sample ([Sample](Sample)) |
+| `sample.geometry` | its dimensions ([Sample](Sample)) |
+| `system.configuration` | settings of the station that have no field of their own ([System](System)) |
+| `measurement.series[].conditions` | how one series differs from the record's context ([Measurement](Measurement)) |
+| `context.transport.streams[].mole_fractions`, `supply[].dissolved_concentration_estimate.inputs` | one key per species; the numbers an estimate used ([Context](Context)) |
+| `context.electrochemistry.anolyte`, `electrolyte.co_reactant` | further constituents beside name and concentration ([Context](Context)) |
+| `assets[].citation`, `assets[].caption_highlights` | bibliographic details; how a figure was read ([Assets](Assets)) |
+| `computation.corrections_applied` | one true or false per correction ([Computation](Computation)) |
+
+The schema also leaves `sample.library`, `context.thermodynamics`, `context.simulation_assumptions`, `measurement.processing`, `measurement.processing.recipe_link`, `computation.method.convergence`, `computation.method.smearing`, the object form of a descriptor's `relative_to` and the deprecated `context.transport.feed.partial_pressures` unlocked. Do not add keys of your own there: write only the fields their pages describe.
 
 For the full placement decision tree, see the Block Boundary Doctrine (Validation-Rules) and the Potential Contract (Context).

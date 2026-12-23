@@ -238,7 +238,7 @@ If you cannot give your record a one-sentence title naming exactly one sample, o
 
 Good titles:
 - "BiOBr at -1.05 V vs RHE in 1 M KHCO3 (flow cell)"
-- "BiOBr nanoplatelets, Cu K-edge XANES (ex situ, as-prepared)"
+- "BiOBr nanoplatelets, Bi L3-edge XANES (ex situ, as-prepared)"
 - "Cu(100) hollow-site OH adsorption energy (BEEF-vdW, 8-layer slab)"
 - "2nm Cu nanoislands on Au at -1.1 V vs RHE in 0.1 M KHCO3 (flow cell)"
 

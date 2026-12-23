@@ -17,7 +17,7 @@ The role of the Measurement block is to provide a machine-readable, physically m
 *   **Distinct from System**: It does not describe *with what instrument* it was measured (System Configuration).
 *   **Distinct from Descriptors**: It describes the **Observed Signal** (data), not the **Claim** (conclusion).
 
-**Normative Rule**: The Measurement block contains only **Interpreted Observables**—quantities that have been reduced, calibrated, or averaged to have physical meaning.
+**Normative Rule**: The Measurement block holds the **observables**: what was measured or simulated, reduced, calibrated or averaged as far as it needs to have physical meaning. What is concluded from them (an edge position, a Faradaic efficiency) is a descriptor.
 
 ## 3. Normative Object Structure
 
@@ -41,33 +41,46 @@ The `series` array defines the observable schema (axes + signals), not experimen
 
 Each entry in `series` represents a coherent dataset and must contain:
 
-*   **`series_id`**: (String, Required) Unique identifier for this data series.
+*   **`series_id`**: (String, Required) Identifier of this data series, unique within the record.
 *   **`independent_variables`**: (List<Object>, Required) Defines the domain.
     *   *Constraint*: v1.05 recommends exactly one, but allows multiple. Order is meaningful (primary axis first).
     *   `name`: (String) e.g., "energy", "time".
     *   `unit`: (String) e.g., "eV", "s".
     *   *Example (2D)*: `[{"name": "energy", "unit": "eV"}, {"name": "delay", "unit": "ps"}]` for time-resolved spectra.
     *   **`values`**: (List<Number>, Optional) The curated data vector.
+    *   `notes`: (String, Optional) What name and unit do not say.
 *   **`channels`**: (List<Object>, Required) Defines the dependent variables.
     *   `name`: (String) e.g., "absorption", "current_density".
     *   `unit`: (String) e.g., "mu_normalized", "mA/cm2".
-    *   `role`: (Enum) **Closed Vocabulary** (see the generated Controlled Vocabulary section below).
-    *   **`values`**: (List<Number>, Optional) The curated data vector.
+    *   `role`: (Enum) What the channel is to the result: `primary_signal` (the curve a characterization was made for, such as the absorption in a spectrum), `measured_response` (what a test measured, such as the current at a potential), `simulated_observable` (what was computed), `derived_signal` (computed from other channels, such as a Faradaic efficiency), `auxiliary_signal` (recorded beside it, such as a beam monitor), `control_readback` (the value a controlled quantity really had), `quality_monitor`.
+    *   **`values`**: (List<Number>, Optional) The curated data vector, one number per point of the axis.
+    *   **`string_values`**: (List<String>, Optional) For a channel of labels, in place of `values`, one per point: the phase present at each potential, the reaction step each energy belongs to.
+    *   `notes`: (String, Optional) What name, unit and role do not say.
 
-**Unit Rule**: `unit` values must come from a shared unit vocabulary. Enforcement may be soft in v1.05, but hard in v1.x. Free-text units remain semantically invalid even if temporarily tolerated. Unit strings are semantic identifiers, not display labels.
+Five optional fields say where a series comes from:
+
+| Field | Meaning |
+|---|---|
+| `data_source` | Where the numbers come from, when they are not the instrument's own: `digitized_from_published_figure`, or the output file of a code (`OSZICAR`). |
+| `source_figure_refs` | (List<String>) The figures or tables of the source they were read from, as the source numbers them: `["Fig. 3a", "Table S2"]`. It says the numbers come from a publication, so the record is `source_type: literature` (`LITERATURE_SOURCE_UNDECLARED`). |
+| `source_figure_ref` | (String) The same for one figure. Prefer the list. |
+| `conditions_inherited_from` | (String) For a record cut out of a larger one: the `series_id` whose conditions this series took over. |
+| `notes` | (String) Anything else a reader needs to use the series. |
+
+**Unit Rule**: `unit` values come from the shared unit vocabulary ([Controlled-Vocabulary](Controlled-Vocabulary)). A known wrong spelling (`mA_cm-2`) is rejected with the right one named. A unit the vocabulary does not know is accepted; write it in plain ASCII and propose it. Unit strings are semantic identifiers, not display labels.
 
 **Invariance Rule**: `measurement.series` must be invariant under reprocessing of the same raw data; changes in reduction parameters or algorithms create a new record, not a new series.
 
 #### `series[].conditions` (open namespace) — the per-series operating point
 
-Each series entry may carry an optional `conditions` object recording the operating point *for that series* (distinct from the record-level `context`, which holds the conditions shared by the whole record). It is **open** — the validator accepts any key — so it adapts to any technique. This is the most-used open namespace in the corpus; the recurring keys (counts of 678) are:
+Each series entry may carry an optional `conditions` object recording the operating point *for that series* (distinct from the record-level `context`, which holds the conditions shared by the whole record). It is **open**, so it adapts to any technique. The recurring keys, with the number of records that use them (of 6,412, 2026-12-22):
 
-| Key | Count | Notes |
+| Key | Records | Notes |
 |---|---|---|
-| `control_mode` | 305 | per-series acquisition mode |
-| `electrolyte_name`, `electrolyte_concentration_M` | 292 | EC series condition |
-| `feed_gas_composition` | 254 | EC/gas-feed series |
-| `potential_setpoint_V` / `..._V_vs_RHE` | ~100 | the applied point for this series |
+| `control_mode` | 238 | per-series acquisition mode |
+| `electrolyte_name`, `electrolyte_concentration_M` | 222 | EC series condition |
+| `feed_gas_composition` | 187 | EC/gas-feed series |
+| `potential_setpoint_V` / `..._V_vs_RHE` | 101 | the applied point for this series |
 | `sweep_type`, `initial_sweep_direction`, `potential_lower_V`, `potential_upper_V`, `potential_start_V`, `scan_rate_mV_s`, `n_cycles`, `sweep_values_basis` | new | a sweep's programme when it differs between series, or a sweep that was a protocol step: the same keys and meanings as in `context.electrochemistry`, potentials on the record's `potential_scale` |
 | `potential_V_RHE`, `sweep_branch`, `cycle_number` | new | where on a sweep the series was taken: a spectrum recorded at 1.45 V_RHE on the anodic branch of cycle 2 of a CV. The same keys and meanings as in a descriptor's `at`; on a cyclic sweep a series located at `potential_V_RHE` states its branch (`SWEEP_BRANCH_UNSTATED`). A key that does not hold what it means draws `SWEEP_VALUE_INVALID` |
 
@@ -79,9 +92,12 @@ A protocol step with no result of its own (a pre-conditioning hold, a post-test 
 Describes the reduction steps applied to transform raw data into the reported payload.
 *   **`steps`**: (List<Enum>) Atomic processing steps applied, in order. Using atomic steps instead of compound strings avoids combinatorial explosion and enables precise querying (e.g., "find all records with iR_correction").
     *   Values come from the `measurement.processing.steps` controlled vocabulary (see the generated Controlled Vocabulary section below for the full authoritative list, which spans spectroscopy, electrochemistry, crystallography, and literature-mining pipelines).
-*   **`recipe_link`**: (Link) Pointer to the `processing_script` or `workflow_recipe` Asset.
+*   **`recipe_link`**: (Object, Optional) The script or workflow that did the processing: `{rel, target}`.
+    *   **`rel`**: always `processing_recipe`.
+    *   **`target`**: the `asset_id` of the `processing_script` or `workflow_recipe` asset in this record, or the address of the workflow.
+    *   It points to a file or a program. It is unrelated to the record's `links`, which join records.
 
-**Migration Note**: The former `processing.type` field used compound strings like `"averaged_background_subtracted_normalized_spectrum"`. New records should use `processing.steps` with atomic values instead. Existing records with `processing.type` remain valid but should be migrated.
+**Deprecated**: `processing.type`, a compound string such as `"averaged_background_subtracted_normalized_spectrum"`. It stays valid on stored records; new records write `steps`.
 
 ### 3.3 `measurement.qc`
 Structured flags indicating the validity of the observation.
@@ -98,13 +114,10 @@ Structured flags indicating the validity of the observation.
     *   `uploader_check` = the uploader checked the measurement against its raw data. Checking that a record transcribes its source is not a check of the measurement.
     *   `not_assessed` takes `source_flag` or no basis; `pending` takes none (`QC_BASIS_CONTRADICTS_STATUS`). Leave `basis` out when the status's origin is unknown.
 *   **`evidence`**: (String) the sentence behind the status. For `compromised` or `failed`: what and why, e.g. "Saturation observed at peak". For `not_assessed`: where that comes from, e.g. "The source database marks these screening data unassessed." For `valid`: what was checked, when known.
+*   **`assumptions`**: (List<String>) The judgment calls made while writing the record, one sentence each, so that a reader can check them: `"The axis label gives mA; read as mA/cm2, since the caption normalizes to the electrode area."` An assumption about a value never replaces the field that says so (`temperature_basis`, `pH_basis`, `uncertainty.basis`).
+*   **`notes`**: (String) Anything else about the quality of the data.
 *   **Reading the status.** Among measurements that have run (everything but `pending`), `valid` selects data someone judged usable, and `valid` with `not_assessed` selects everything not known to be compromised or failed: it leaves out `compromised`, `failed` and `pending`. The list of statuses can grow: a reader maps a status it does not know to `not_assessed` before filtering, never to `valid`.
-*   **Attachment Levels**:
-    1.  **Measurement-level**: Global validity of the entire block.
-    2.  **Series-level**: Validity of one observable series.
-    3.  **Channel-level**: Validity of a specific signal channel.
-*   **Note**: QC attachment levels are conceptual, not structural; v1.05 does not require separate QC objects per channel or series.
-*   **Precedence Rule**: Channel QC overrides Series QC, which overrides Measurement QC.
+*   **One `qc` for the whole block.** A series or a channel has no `qc` of its own: when only one of them has a defect, name it in `evidence`.
 
 ### 3.4 `measurement.energy_axis` (spectra)
 
@@ -296,8 +309,8 @@ scan ([`examples/ex_situ_xanes_cuo2_record.json`](https://isaac.slac.stanford.ed
 
 To maintain semantic stability, the Measurement block **must not contain**:
 
-1.  **Raw/Bulk Data**: Massive raw binary dumps or instrument logs belong in **Assets**. However, **Production-Level Data** (the final, curated, normalized vectors) **must** be embedded in `measurement.series` via the `values` field to enable immediate AI usage.
-2.  **Environmental Variables**: Temperature setpoints, Pressure, or Feed rates belong in **Context**.
+1.  **Raw/Bulk Data**: Massive raw binary dumps or instrument logs belong in **Assets**. However, **Production-Level Data** (the final, curated, normalized vectors) **must** be embedded in `measurement.series` via the `values` field whenever you hold them. A record from a paper whose data you do not have leaves `series` empty (section 4.1).
+2.  **Environmental Variables**: A temperature, a pressure or a feed that holds for the whole record belongs in **Context**. Only what differs from one series to the next stands in `series[].conditions`.
 3.  **Instrument Configuration**: Detector settings, Monochromator crystals, or Slit sizes belong in **System**. How the energy axis was calibrated (standard, feature, set value, shift) and the detection settings that set a spectrum's energy resolution (mode, emission line, analyzer, resolutions) are `measurement.energy_axis`.
 4.  **Scientific Claims**: "Peak position = 8980 eV" is a **Descriptor**. The Measurement block contains the data itself.
 5.  **Derived Quantities**: Faradaic efficiencies, turnover frequencies, selectivities, and other values calculated from raw observables are **Descriptors**, not Measurements. Only the raw observables from which they were derived (e.g., current vs time, GC concentrations in ppm, HPLC peak areas) belong in `measurement.series`. See the Faradaic Efficiency guidance under Example 2b for the one narrow exception (multi-point FE traces).
@@ -315,7 +328,7 @@ This is not limited to electrochemistry: an ex-situ literature XRD or XPS claim 
 ## 5. Shared Abstraction for Comparison
 
 **Rule**: Experiment and Simulation must share the same `measurement.series` abstraction.
-*   An experimental XAS spectrum and a simulated XAS spectrum must both define an `independent_variables` of "energy" (eV) and an "absorption" channel: in `mu_normalized` for a measured spectrum; a computed spectrum may carry its code's intensity unit (`ocean_intensity_au`) and is normalized before an overlay.
+*   An experimental XAS spectrum and a simulated XAS spectrum both have the photon energy in eV as their axis (`energy`, or `incident_energy` where an emission energy exists too) and an `absorption` channel: in `mu_normalized` for a measured spectrum; a computed spectrum may carry its code's intensity unit (`ocean_intensity_au`) and is normalized before an overlay.
 *   This isomorphism enables agents to automatically overlay and compare theoretical predictions with experimental reality.
 *   Overlaying them on one energy axis needs both `energy_axis` blocks: the computed spectrum's calibration and the measured spectrum's (section 3.4).
 
@@ -348,6 +361,7 @@ This is not limited to electrochemistry: an ex-situ literature XRD or XPS claim 
   "series": [
     {
       "series_id": "cv_cycle_3",
+      "conditions": { "cycle_number": 3 },
       "independent_variables": [
         { "name": "potential", "unit": "V_RHE" }
       ],
@@ -366,7 +380,7 @@ This is not limited to electrochemistry: an ex-situ literature XRD or XPS claim 
 "measurement": {
   "processing": {
     "steps": ["gc_analysis", "fe_calculation"],
-    "recipe_link": { "rel": "processing_recipe", "target": "workflow://co2rr_fe_calculator/v3.0" }
+    "recipe_link": { "rel": "processing_recipe", "target": "fe_calculation_script" }
   },
   "series": [
     {

@@ -35,31 +35,31 @@ Each entry in the `links` list must contain the following fields.
 
 A link runs from this record to its `target`: this record, the relation, then the target. `same_sample_as` is symmetric; every other relation is directed.
 
-No link is required. Most records relate to no other record in a way their source states, and such a record is complete. Do not add a link merely to say "same source" or "same specimen": a shared DOI already groups a source, and identical `sample.sample_id` values already mean one specimen (a local identifier is read within its producer). Another relation may still hold. Sharing a paper, material name, method or instrument is not a stated relation and never justifies a link. Add a link only when the source states the relation for these two records.
+No link is required. Most records relate to no other record in a way their source states, and such a record is complete. Do not add a link merely to say "same source" or "same specimen": a shared DOI already groups a source, and identical `sample.sample_id` values already mean one specimen (a local identifier is read within its institution). Another relation may still hold. Sharing a paper, material name, method or instrument is not a stated relation and never justifies a link. Add a link only when the source states the relation for these two records.
 
 | `rel` | This record... |
 |---|---|
 | `same_sample_as` | ...concerns the same physical object as the target (for a calculation, the identical model: the same structure and settings). When the cited source assigns one identifier to that object and both records can store it, write it in `sample_id` and add no link. When the cited source establishes the identity but the records cannot share one identifier (none is given, they already differ, or the other record cannot be edited), add `same_sample_as` from this record to the other, put in `notes` the shortest passage or locator that establishes the identity, and invent no identifier. If the cited source does not establish the identity, add neither. Pieces of one object, and samples prepared separately from one material, strain or rock, are different specimens. |
 | `replica_of` | ...repeats the target's measurement on the same specimen under the same documented protocol and conditions (a technical replicate). A biological replicate, or any new specimen, is not `replica_of`: leave it unlinked. A re-run of a calculation on the same inputs is no relation. |
-| `derived_from` | ...is a specimen the source says was produced from the target specimen, or a value the source says was computed from the target result. Link only the immediate parent. |
+| `derived_from` | ...is a specimen the source says was produced from the target specimen, or a value the source says was computed from the target result. Link only the immediate parent. Also: the evidence record of a plan links to its `intent` record, and a `synthesis` record links to each record it was computed from ([Record-Overview](Record-Overview), section 8). |
 | `intended_comparison_target` | ...uses the target as a control, reference or baseline that the source explicitly assigns. A shared figure is not enough. It asserts that role, not agreement. |
-| `follows` | ...is the immediately next step of one stated protocol, or the immediately next stage of one specimen. Separately prepared compositions, doses or samples are not a sequence. |
+| `follows` | ...is the immediately next step of one stated protocol, or the immediately next stage of one specimen; or an `intent` record that revises an earlier one. Separately prepared compositions, doses or samples are not a sequence. |
 | `calibration_of` | ...is the reference spectrum, standard or instrument response that the target uses for calibration (the link points from the calibration to the measurement it serves). A standard used only for comparison is `intended_comparison_target`. For a computed series, the anchor calculation links `calibration_of` to each record that uses its core offset, and each of those names the anchor in `measurement.energy_axis.gauge.anchor_record_id` (Measurement, section 3.4). |
-| `validates`, `invalidates` | ...was made to test the target result, and the source itself reports agreement (`validates`) or disagreement (`invalidates`). "Consistent with earlier work" is not enough. |
+| `validates`, `invalidates` | ...was made to test the target result, and the source itself reports agreement (`validates`) or disagreement (`invalidates`). "Consistent with earlier work" is not enough. The link repeats what the source says; the writer of the record never judges. |
 
 A material name, formula, cell line, strain, catalog number or batch code is not a `sample_id`: identical identifiers make one specimen, so a shared name written there merges different specimens. Specimens prepared from one batch are different specimens; no relation means "same batch", so describe the preparation in `sample.material`, and link two of them only when the source states a relation in this table. An identity-preserving repeat may be `replica_of` or `follows`; a new specimen made from an old one is `derived_from` only.
 
 `basis` names the kind of evidence behind a link, from the controlled vocabulary at the end of this page (for example `replicate_preparation`, `shared_reference_state`, `matched_operating_conditions`). `same_sample_id` means the two records state the same `sample.sample_id`, which already makes them one specimen, so such a link adds nothing. If no listed basis fits, use `unspecified` and say in `notes` where the source states the relation.
 
-## 5. Agent Reasoning Contract
+## 3. Agent Reasoning Contract
 
 1.  **Traversal**: Agents may traverse links to assemble comparison sets (`intended_comparison_target`), trace lineage (`derived_from`), group replicates (`replica_of`), or follow a measurement to its calibration standard (`calibration_of`) — across any domain, e.g. linking an XRD or XAS record to another spectrum of the same sample.
 2.  **Inference**: Agents **must not** infer agreement or disagreement between records unless `rel` is explicitly `validates` or `invalidates`.
-3.  **Neutrality**: A link of `intended_comparison_target` is a neutral assertion of relevance, not a judgment of similarity.
+3.  **Neutrality**: `intended_comparison_target` says that the source compares the two, not that they are alike.
 4.  **Cycles Allowed**: Graph cycles are not prohibited, so agents should not assume the graph is a Directed Acyclic Graph (DAG).
-5.  **Both Ends**: Declare a link once, on one of the two records. A record uploaded on its own can name only records that already exist, so the newer record usually carries the link; a batch that generates its IDs in advance may link either way. A link back from the other record adds nothing. Leave older records as they are: a link is part of a record's content, and editing a record makes a new version. The repository indexes each link from both ends: `GET /records/<id>/neighbors` returns the links a record declares and the links other records declare to it, each marked with the side that declared it (see [[Query-API]]).
+5.  **Both Ends**: Declare a link once, on one of the two records. A record uploaded on its own can name only records that already exist, so the newer record usually carries the link; a batch that generates its IDs in advance may link either way. Do not add a second link back from the other record. A link reads from the record that declares it to its target, so it is never turned around: when only the older record can state the relation (a standard measured before the spectrum it is `calibration_of`), its owner adds the link there. That edit makes a new version; otherwise leave older records as they are. The repository indexes each link from both ends: `GET /records/<id>/neighbors` returns the links a record declares and the links other records declare to it, each marked with the side that declared it (see [[Query-API]]).
 
-## 6. Minimal Examples
+## 4. Minimal Examples
 
 ### Example 1: Simulation Comparing to Experiment
 ```json
@@ -109,7 +109,7 @@ If the plan is revised before execution, the revised intent links to the origina
 ]
 ```
 
-## 7. Design Principles
+## 5. Design Principles
 
 1.  **Links Build the Graph; Descriptors Make the Claims**: Use Links to connect records; use Descriptors to interpret the nodes. If you can query it (e.g., "value > 5"), it belongs in Descriptors, not Links.
 2.  **Strict Typing**: Every link must have a strictly typed `rel`.

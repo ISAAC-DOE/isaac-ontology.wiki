@@ -14,7 +14,7 @@ timestamps, sample, system, context, measurement, links, assets,
 descriptors, computation, attribution, tags
 ```
 
-Do not invent a top-level `literature`, `notes`, `paper`, or any other block. If you need to attach citation metadata to a literature record, place it inside an `assets[]` entry with `content_role: "auxiliary_reference"`, the DOI as the `uri`, and a `citation` sub-object alongside the standard `asset_id`/`sha256`/`media_type` fields.
+Do not invent a top-level `literature`, `notes`, `paper`, or any other block. If you need to attach citation metadata to a literature record, place it inside an `assets[]` entry with `content_role: "documentation"`, the DOI as the `uri`, and a `citation` sub-object that states its `relation`, alongside the standard `asset_id`/`sha256`/`media_type` fields ([Assets](Assets)).
 
 ### Anti-pattern descriptor names
 
@@ -42,16 +42,18 @@ A descriptor name is a lowercase class plus optional dot-qualifiers. The validat
 
 ### The `at:` object on descriptors
 
-`descriptors[].at` states the condition at which a value holds, as numbers with the unit in the key. It is closed: any other key is rejected.
+`descriptors[].at` states the condition at which a value holds, with the unit in the key. It is closed: any other key is rejected.
 
 **Coordinates inside a series**, allowed on any record:
 - `time_s` (time within a stability or chronoamperometry series)
 - `temperature_K` (when the value holds at a temperature different from `context.temperature_K`)
 - `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`
+- `cycle_number` (the cycle the value was read in, counted from 1; an integer)
 
-**Read-out points on a sweep**, allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (`AT_READOUT_WITHOUT_SWEEP` otherwise):
+**Read-out points on a sweep**, allowed only when `context.electrochemistry.control_mode` is `potentiodynamic`, or `mixed` for a record that holds a sweep beside something else (`AT_READOUT_WITHOUT_SWEEP` otherwise):
 - `current_density_mA_cm2` (geometric area) and `current_density_ECSA_mA_cm2` (per electrochemically active area): the current density at which the value was read, e.g. the overpotential needed to reach 10 mA/cm2. Signed by ADR-001: negative for cathodic reactions (`SIGN_CONVENTION`).
 - `potential_V_RHE`: the potential at which the value was read, e.g. the mass activity at 0.9 V_RHE.
+- `sweep_branch`: on a cyclic sweep, the branch the value was read on: `anodic`, `cathodic`, `branch_mean` or `not_reported` ([Context](Context), "Sweeps (CV, LSV)").
 
 **Never in `at`** (each is a sign that the information belongs elsewhere, or that the record should be split into one record per condition):
 - `catalyst`, `sample`, `material`, `electrode`: sample identity belongs in `sample`.
@@ -60,23 +62,25 @@ A descriptor name is a lowercase class plus optional dot-qualifiers. The validat
 
 ### Electrochemical performance records must declare an operating condition
 
-These rules apply only when a `performance` record carries a `context.electrochemistry` block. Performance and characterization records without one (e.g., a general spectrum or a non-electrochemical metric) are unaffected.
+These rules apply to records with a `context.electrochemistry` block. `control_mode` is required on performance records only. Once a control mode is stated, its setpoint is required in every domain, also on an operando spectrum. Records without the block (a general spectrum, a non-electrochemical metric) are unaffected.
 
 | `record_domain` | `context.electrochemistry` present? | `control_mode` | Required field |
 |---|---|---|---|
 | `performance` | yes | (any) | `context.electrochemistry.control_mode` |
-| `performance` | yes | `potentiostatic` | `context.electrochemistry.potential_setpoint_V` |
-| `performance` | yes | `galvanostatic` | `context.electrochemistry.current_setpoint_mA_cm2` |
+| any | yes | `potentiostatic` | `context.electrochemistry.potential_setpoint_V` |
+| any | yes | `galvanostatic` | `context.electrochemistry.current_setpoint_mA_cm2` |
+| any | yes | `potentiodynamic` | none; the window, the scan rate and `sweep_type` are expected, and not checked when all are missing ([Context](Context), "Sweeps (CV, LSV)") |
+| any | yes | `open_circuit`, `mixed` | none |
 | `performance` | no | — | no operating-condition rule fires |
 
-A `characterization` record — the canonical general-spectrum case (XRD/XPS/XAS of any material) — carries no control_mode requirement. The same goes for any `simulation` or `theory` record (a DFT slab, a microkinetic model, and so on).
+A `characterization` record — the canonical general-spectrum case (XRD/XPS/XAS of any material) — need not state a `control_mode`. The same goes for any `simulation` or `theory` record (a DFT slab, a microkinetic model, and so on).
 
 ### A potential belongs to this experiment, and the cell is described
 
 - Only the potential measured in this experiment, or reported for it by the source, goes on the axis. A `steady_state_potential`, `onset_potential` or `half_wave_potential` on an experimental record whose definition says it was stated for a model or a calculation is rejected (`POTENTIAL_FROM_OTHER_CONTEXT`).
 - A galvanostatic performance record states its potential, or states that the source reports only the current: `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` for a half cell, `"not_applicable"` for a two-electrode device (`GALVANOSTATIC_NO_POTENTIAL`).
 - An electrochemical performance record names its cell body in `cell_type` (`CELL_TYPE_MISSING`). `three_electrode` names wiring and draws a warning (`DEPRECATED_CELL_TYPE`).
-- A `gde_cell`, `mea_cell` or `zero_gap_cell` declares its feed in `context.transport.feed` (`FEED_UNDECLARED`).
+- A `gde_cell`, `mea_cell` or `zero_gap_cell` declares what it is fed in `context.transport.streams` (`FEED_UNDECLARED`; the earlier `feed` still counts on stored records).
 - An `mea_cell` or `zero_gap_cell` declares the membrane and the active area (`FULL_CELL_DESCRIPTION_INCOMPLETE`), and carries a half-cell potential only with a declared reference electrode (`HALF_CELL_POTENTIAL_IN_FULL_CELL`).
 
 See Context, "The Potential Contract" and "Full-cell electrolyzers".
@@ -85,7 +89,7 @@ See Context, "The Potential Contract" and "Full-cell electrolyzers".
 
 - Every evidence record says whether it is a measurement or a calculation in `system.domain` (`SYSTEM_DOMAIN_MISSING`).
 - The fields that say calculation (`system.domain: computational`, a computational `system.technique`, `source_type: computation`, `context.environment: in_silico`, a model `sample_form`, `provenance: theoretical`, `record_domain: simulation`) and the fields that say measurement never mix (`DOMAIN_INCONSISTENT`). A calculation reported in a paper is still a calculation.
-- A calculation declares `computation.method.family`, and the functional for DFT-type families, `"not_reported"` when the source omits it (`COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`).
+- A calculation declares `computation.method.family`, the code, and the functional for DFT-type families; the last two take `"not_reported"` when the source omits them (`COMPUTATION_METHOD_MISSING`, `COMPUTATION_METHOD_INCOMPLETE`).
 - Every evidence record names who produced the result in `attribution.produced_by` (`PRODUCED_BY_MISSING`); `uploaded_by` only records who deposited it.
 - A literature record carries its source as a citation asset with `relation: source` (`LITERATURE_CITATION_MISSING`).
 - A record whose numbers were taken from a publication is `source_type: literature` (`LITERATURE_SOURCE_UNDECLARED`), and every publication a record mentions is cited with its `relation`: `source`, `reports_this_work` or `reference` (`CITATION_RELATION_UNDECLARED`).
@@ -98,26 +102,25 @@ See Record-Overview, "Measurement or calculation, where it came from, and who pr
 
 Each descriptor must have:
 - `name`, `value`, `kind`, `source`, `uncertainty` (required)
-- `unit` (optional but recommended)
+- `unit` (with every number; a canonical class is rejected without its unit, `CLASS_UNIT_MISMATCH`)
 - `definition` (free-text scientific description)
 - `relative_to` (for differential descriptors, either a string label like `"IrO2"` or an object `{operation, record_id, reference_label}`)
 - `at` (only the controlled-vocabulary keys listed above)
+- `aggregates` (on a sum, the descriptors it adds up; see Descriptors, section 2b)
 
 No other fields are accepted. `additionalProperties: false` is enforced.
 
 ## Permissive rules (soft conventions)
 
-The schema does not enforce a closed descriptor vocabulary. Multi-level dotted names like `adsorption_energy.CO.Cu111_4x4` (theory) and `white_line_energy` / `binding_energy.Cu_2p` (spectroscopy) are accepted, as long as they match the descriptor-name pattern. Use the [[Controlled-Vocabulary]] page as the source-of-truth list of canonical classes when authoring new records, and prefer canonical names — but the validator will not block a name like `endpoint_energy.CHO_IS.xu_bilayer` if a paper genuinely requires it.
+The schema does not enforce a closed descriptor vocabulary. Multi-level dotted names like `adsorption_energy.CO.Cu111_4x4` (theory) and `white_line_energy` / `binding_energy.Cu_2p` (spectroscopy) are accepted, as long as they match the descriptor-name pattern. Prefer the canonical classes of the [[Controlled-Vocabulary]]. When none of them is the quantity, write a short lowercase name of your own and say in `definition` what it is: the validator accepts it, and a name that others need too can be proposed for the vocabulary.
 
 ## When in doubt
 
-1. Find an existing record in the database that's structurally similar to what you're authoring (`GET /portal/api/records?limit=N`).
-2. Use that record as a template — copy its block structure, field names, and units.
-3. Run your draft through `POST /portal/api/validate` before `POST /records`. The validator returns the same errors either way, but `validate` does not persist.
+1. Start from an example: `GET /portal/api/examples` returns complete records that pass every rule, one per kind of science. A stored record is a good model only if its own check is clean (`GET /portal/api/records/<id>/quality`).
+2. Run your draft through `POST /portal/api/validate`. It applies every rule and stores nothing.
+3. When a rule rejects something you believe is right, read its message and the page it names first. If the vocabulary lacks the term, propose it ([Controlled-Vocabulary](Controlled-Vocabulary#proposing-a-term)); never write a nearby one.
 
-Not every record is electrochemical. A plain ex-situ XAS record of an arbitrary material is first-class here: set `record_domain: "characterization"`, give it an `edge_position` (or `white_line_energy`) descriptor with `at: {temperature_K: 300}`, and omit the `context.electrochemistry` block entirely. No control_mode, no potential, no pH is required — those rules only fire once an electrochemistry block is present.
-4. If a legitimate descriptor name fails the pattern, ask before resorting to `custom.*` — the canonical vocabulary might just be missing it.
-
+Not every record is electrochemical. A plain ex-situ XAS record of an arbitrary material is first-class here: `record_domain: "characterization"`, an `edge_position` (or `white_line_energy`) descriptor, `context` with `environment: "ex_situ"` and its `temperature_K`, and no `context.electrochemistry` at all. No control mode, potential or pH is asked for: those rules apply only once an electrochemistry block is present.
 
 ## Your stored records when the rules tighten
 
@@ -125,20 +128,21 @@ The rules on this page tighten over time. A record stored under earlier rules is
 
 1. `GET /portal/api/records/attention` lists your records (submitted or co-authored) that do not meet the current rules, each with every error and the message that names its fix. `?code=<RULE>` narrows the list to one rule. The portal's Saved Records page shows the same list when you sign in.
 2. `GET /portal/api/records/<id>`, correct the record, and `POST /portal/api/validate` until it passes.
-3. `PUT /portal/api/records/<id>` with a `change_note`. The previous version is kept in the record's history.
+3. `PUT /portal/api/records/<id>` with a `change_note`. The previous version is kept in the record's history ([Query-API](Query-API#correcting-a-record)).
 
 An agent that maintains a lab's records runs these three steps after each change to the rules; no one needs to be told what to fix.
 
-**Warnings on stored records.** A new warning also reaches records stored before it existed. The same response counts them apart from the errors: `warnings_by_code` gives each warning code its tier (`hold` or `warning`), the number of your records that pass every rule and carry it, and up to three example records; `stored_with_hold_warning` counts the records whose warning would hold a new upload. `?code=<WARNING>` or `?tier=hold` lists those records. These counts are not a work queue and may stay above zero. Send a new version only when the source, or your own data, states a value the record lacks or contradicts. When you cannot point to that statement, leave the record as it is; a warning that stays is an accepted outcome. A usual value written to remove a warning (a functional, a temperature, a unit) is an error in the record. Make all fixes to one record in one edit, since every edit is a new version that each discovery project citing the record is asked to re-check.
+**Warnings on stored records.** A new warning also reaches records stored before it existed. The same response counts them apart from the errors: `warnings_by_code` gives each warning code its tier (`hold` or `warning`), the number of your records that pass every rule and carry it, and up to three example records; `stored_with_hold_warning` counts the records whose warning would hold a new upload. `?code=<WARNING>` or `?tier=hold` lists those records. These counts are not a work queue and may stay above zero. Send a new version only when the source, or your own data, states a value the record lacks or contradicts. When you cannot point to that statement, leave the record as it is; a warning that stays is an accepted outcome. A usual value written to remove a warning (a functional, a temperature, a unit) is an error in the record. Make all fixes to one record in one edit: every edit is a new version, and discovery projects that cite the record check it again when its scientific content changed.
 
-## The Warnings Tier (live 2026-06-12)
+## Errors, warnings, notes
 
-Validation responses now carry three severities:
+A validation response sorts what it finds:
 
 | Tier | Field | Effect |
 |---|---|---|
 | Errors | `schema_errors` / `vocabulary_errors` / `semantic_errors` | **Block ingestion** (400) |
-| Warnings | `warnings[]` | Record IS accepted (201) — each warning names the gap and the fix |
+| Hold warnings | `hold[]` | The record is stored privately and **not published** (409 `held`) until its author repairs it |
+| Warnings | `warnings[]` | The record is published (201); each warning names the gap and the fix |
 | Info | `info[]` | Suggestions (vocabulary growth signals, anti-pattern notes) |
 
 The complete list of codes, with the tier of each, is generated from the validator in the table below; it is the authoritative list.

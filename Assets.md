@@ -5,13 +5,13 @@
 ### 1.1 Definition
 The **Assets Block** contains references to external, immutable objects that support the record. It is the bridge between the semantic graph (the JSON record) and the archival storage that holds the underlying files.
 
-Assets are **never** interpreted directly by agents during semantic reasoning. They exist to provide:
+An agent never needs to open a file to understand the record. What an asset says about its file (the citation, the database entry, how a figure was read) is part of the record; the file itself exists to provide:
 *   **Reproducibility**: The raw measurement files and processing scripts (or, for computation, the inputs and code).
 *   **Auditability**: The full raw evidence backing the claims.
 *   **Provenance**: The lineage of data transformation.
 
 ### 1.2 Separation of Concerns
-Assets are distinct from all other blocks — they never hold data payloads, descriptors, or context. The full distinction is laid out in the Boundaries table in [Section 3](#3-boundaries-asset-vs-record).
+Assets are distinct from all other blocks — they never hold data payloads, descriptors, or context. The full distinction is laid out in the Boundaries table in [Section 3](#3-boundaries-asset-vs-record). The one exception to "files stay outside" is the text of a small input file, in `content` (section 2.2).
 
 **Normative Rule**: A record must remain syntactically valid and scientifically interpretable even if all referenced Assets are offline or unreachable. The record contains the *Meaning*; the Assets contain the *Evidence Files*.
 
@@ -25,7 +25,8 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 *   **`asset_id`**: (String) A record-unique, stable identifier (e.g., `raw_scans`, `vis_structure`).
 *   **`content_role`**: (Enum) The semantic role of the file (see the [Controlled Vocabulary](#controlled-vocabulary-generated-from-datavocabularyjson-schema-v105) section below).
 *   **`uri`**: (String) Where the file lives. Only `https://` and DOIs are public: anyone can open them. Other schemes and paths (`repo://my-workflow/v1`, `nersc://scratch/job1`, `s3://bucket/data.h5`, `file://...`) name a location only some people can reach; ISAAC resolves none of them, so a file a reader needs also travels as `content` (below).
-    *   *Examples*: `https://doi.org/10.1234/dataset`, `doi:10.1234/dataset`, `nersc://scratch/job1`
+    *   *Examples*: `https://doi.org/10.1234/dataset`, `nersc://scratch/job1`
+    *   Any DOI counts as a cited publication, your own dataset's included: give the asset a `citation` with its `relation`, for your own data `reports_this_work` (below).
 *   **`sha256`**: (String) The SHA-256 of the bytes the asset's `uri` returns, or of `content` (as UTF-8 bytes) when the asset carries its text inline, ensuring strict fixity and integrity. A paper cited by its DOI takes `not_available_literature_source`, even when you hold a PDF or a text extract of it. Any other resource you do not hold, or cannot hash, takes `not_available`. A string of zeros reads as a real checksum; do not use it. A URI may need sign-in (a file server, object store or shared file system the record's readers can open); a path that exists only on the writing machine is no asset.
 
 ### 2.2 Recommended / Optional Fields
@@ -60,7 +61,7 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 *   **`redistribution`**: (Enum) `restricted` when the file's license forbids copying it (a VASP POTCAR); `open`, the default when absent, otherwise. See `content` below.
 *   **`media_type`**: (String) The IANA Media Type (MIME type) of the resource (e.g., `application/x-hdf5`, `text/plain`). Strongly recommended for every asset, but **not** schema-required.
 *   **`notes`**: (String) Human-readable description. Not for machine interpretation.
-*   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi, relation: "source"}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`. A paper cited only as a `reference` is not the record's source.
+*   **The source of a literature record (required, `LITERATURE_CITATION_MISSING`)**: a record with `source_type: literature` carries at least one asset that identifies the paper: `citation {authors, title, journal, year, doi, relation: "source"}` with `uri: "https://doi.org/<doi>"` and `content_role: documentation`. A source without a DOI gives `citation.title` and `citation.year`, and as `uri` the page where it can be found. `sha256` is `not_available_literature_source` in both cases when you do not hold the file. A paper cited only as a `reference` is not the record's source.
 *   **How a cited publication relates to the record (`citation.relation`, enforced 2026-09-27)**. Every publication a record mentions, by a DOI anywhere in the record, is cited by an asset whose `citation` says how it relates:
 
     | `relation` | Meaning | Then |
@@ -79,8 +80,17 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
      "database_entry": {"database": "Catalysis-Hub", "entry_id": "452799",
                         "collection": "PasumarthiDoubleLayer2023"}}
     ```
-*   **Literature-asset fields**: Assets ingested from a publication may also carry `citation`, `caption_verbatim`, `caption_highlights`, `figure_label`, `page`, and `paper_conclusions_about_figure` to preserve the bibliographic and figure context of the source. These are generic to *any* literature-sourced record (a spectrum digitized from a paper, a reported synthesis yield), not catalysis-specific.
-    *   **`caption_highlights`** (open object) is the structured digitization context for a figure. Recurring sub-keys in the corpus (counts of 678): `panel_scope` (335), `series` (323), `error_bars` (243), `axes`/`x_axis`/`y_axis` (~160), `digitization_rule` (44), `source_panels`, `figure_label`, plus technique-specific caveats (`potential_caveat`, `glyoxal_caveat`, …). Reuse these before inventing a synonym. Use it to record *how* a value was read off a plot (which panel, which trace, whether error bars were captured) so an agent can trust the digitized number.
+*   **Literature-asset fields**: an asset that is a figure or a table of a publication may say which one and what the publication writes about it. They serve *any* literature-sourced record.
+
+    | Field | Meaning |
+    |---|---|
+    | `citation` | The publication: `authors`, `title`, `journal`, `year`, `volume`, `pages`, `doi`, and `relation` (above). |
+    | `figure_label` | The figure or table as the publication numbers it, `"Fig. 3a"`. |
+    | `page` | The page it is on. |
+    | `caption_verbatim` | Its caption, word for word. |
+    | `caption_highlights` | How the figure was read (below). |
+    | `paper_conclusions_about_figure` | (Array) What the authors conclude from it, as quotes. They are the authors' words, never the curator's reading. |
+    *   **`caption_highlights`** (open object) is the structured digitization context for a figure. Recurring sub-keys: `panel_scope`, `series`, `error_bars`, `axes` or `x_axis` and `y_axis`, `digitization_rule`, `source_panels`, plus technique-specific caveats (`potential_caveat`, `glyoxal_caveat`, …). Reuse these before inventing a synonym. Use it to record *how* a value was read off a plot (which panel, which trace, whether error bars were captured) so an agent can trust the digitized number.
 
 ### 2.3 Prohibitions
 1.  **No embedded bulk, binary or restricted data**: Binary blobs (Base64), inline arrays, large files, licensed files (a VASP POTCAR) and credentials are not stored in the Asset block. The text of a small file you may publish, such as a structure or an input file, goes in `content` (above).
@@ -95,17 +105,17 @@ The schema requires exactly four fields on every asset: `asset_id`, `content_rol
 | **Format** | Strictly Structured JSON | Any (Binary, Text, Proprietary) |
 | **Size** | Low-latency structured JSON | High-latency bulk objects |
 | **Access** | Instant (Value in Schema) | Fetch required |
-| **Agent Visibility**| Visible | Opaque |
+| **Agent Visibility**| Visible | Its description is visible, its bytes are not |
 
 **Rule**: If an agent needs to filter by a value (e.g., "Find records with T > 300K"), that value **must** be in Context or Descriptors. It cannot be buried in an Asset.
 
 ### 3.1 Cross-Block References
-Other blocks (Measurement, Computation) may reference assets by their `asset_id` (e.g., `measurement.processing_recipe` pointing to an asset). This creates a linkage trace but does not import the asset's content or semantics into the block.
+Another block may name an asset by its `asset_id`: `measurement.processing.recipe_link.target` names the script that processed the data. This creates a linkage trace but does not import the asset's content or semantics into the block.
 
 ## 4. Immutability and Versioning
 
 *   **Immutable**: An Asset represents a static file. If the file changes, it is a *new* Asset with a new SHA256 (and potentially a new URI) — updating a referenced URI without updating its `sha256` invalidates the record's integrity.
-*   **Versioning**: Version control happens at the Asset level, not the Record level.
+*   **Versioning**: A new version of a file is a new asset. The record keeps its own versions, which the repository stores ([Query-API](Query-API#correcting-a-record)).
     *   *Example*: A record may point to `processing_script_v1.py` and `processing_script_v2.py` as two distinct assets if both are relevant.
 
 ## 5. Content-Role Mapping by File Type
@@ -120,7 +130,7 @@ Assets are general: the canonical case is a raw measured spectrum of any sample 
 | Detector image or micrograph | `supplementary_image` |
 | Calibration or reference scan | `calibration_reference` |
 | Auxiliary lookup or reference file | `auxiliary_reference` |
-| Method notes, README, protocol docs | `documentation` |
+| A cited paper, or one of its figures or tables; method notes, README, protocol docs | `documentation` |
 | Captured run/environment metadata | `metadata_snapshot` |
 | DFT/MD input structure (`POSCAR`, `.cif`, `input.xyz`) | `input_structure` |
 | Input decks + run scripts (`INCAR`, `KPOINTS`) | `workflow_recipe` |
@@ -164,7 +174,8 @@ A computation record points at its inputs, bulk outputs, and reduced results:
     "content_role": "input_structure",
     "uri": "repo://materials/cu_slab/poscar_v1",
     "media_type": "text/plain",
-    "sha256": "not_available"
+    "sha256": "<SHA-256 of the content>",
+    "content": "Cu(111) 3x3 slab, CO on top\n1.0\n<the rest of the file, unchanged>"
   },
   {
     "asset_id": "vasp_output_full",
@@ -186,7 +197,7 @@ A computation record points at its inputs, bulk outputs, and reduced results:
 ## 7. Common Anti-Patterns
 
 > [!WARNING] Common Mistakes
-> *   **Leaking Provenance**: Putting synthesis notes, history, or preparation details in assets (belongs in **Sample Provenance**).
+> *   **Leaking Provenance**: Putting how the sample was made only in an asset: the short account belongs in `sample.material.notes`, where agents read it; the full protocol may be an asset.
 > *   **Hiding Data or QC**: Putting processed results or "pass/fail" decisions *only* in assets, where agents can't see them — see Prohibitions 1 and 2 in Section 2.3. Results belong in Descriptors/Measurement; QC logs belong in Measurement QC.
 
 <!-- BEGIN GENERATED:vocab -->

@@ -6,13 +6,18 @@
 
 The fastest path to a valid record: copy the example below (it is CI-validated on every schema change), replace the values, validate, submit.
 
-## The flow (3 calls)
+## The flow
 
-0. `GET /portal/api/contract` (no sign-in needed): what one record is, the procedure for deciding what goes in it, what is never a record, and worked examples, as data. It is the same text as [What an ISAAC record is](Record-Granularity); every validation response points to it.
-1. `POST /portal/api/validate`: a dry run. Its `outcome` says what a submission would do: `publish`, `hold` or `reject`. Errors reject the record. **Hold warnings** (listed in `hold`) keep it private until fixed. Other warnings are accepted, and each names its fix.
-2. `POST /portal/api/records`: submit. **201**: published (the response echoes remaining warnings). **409 `held`**: stored privately and not published. It is not visible to anyone else, in search results, or to discovery agents. Fix the fields the response names. Send a version without hold warnings with `POST` or `PUT /portal/api/records/<id>`; it is then published. Stop a batch at the first held record. **400**: rejected. `GET /portal/api/records/held` lists your held records; at 20, further records that would be held are refused and not stored (records with no hold warnings still publish) until you fix or discard a held record.
-3. `GET /portal/api/records/<id>/quality` — recheck any record's current warnings at any time.
-4. `GET /portal/api/records/attention`: your stored records that no longer meet the current rules, each error with its fix, and the warnings your stored records carry, counted apart (Validation-Rules, "Your stored records when the rules tighten").
+Every call needs your key ([Query-API](Query-API)): `Authorization: Bearer <key>`.
+
+1. **Read** `GET /portal/api/contract`: what one record is, the procedure for deciding what goes in it, what is never a record, and worked examples, as data. It is the same text as [What an ISAAC record is](Record-Granularity); every validation response points to it.
+2. **Check** with `POST /portal/api/validate`: a dry run. Its `outcome` says what a submission would do: `publish`, `hold` or `reject`. Errors reject the record. **Hold warnings** (listed in `hold`) keep it private until fixed. Other warnings are accepted, and each names its fix.
+3. **Submit** with `POST /portal/api/records`. **201**: published (the response echoes remaining warnings). **409 `held`**: stored privately and not published. It is not visible to anyone else, in search results, or to discovery agents. Fix the fields the response names. Send a version without hold warnings with `POST` or `PUT /portal/api/records/<id>`; it is then published. Stop a batch at the first held record. **400**: rejected. `GET /portal/api/records/held` lists your held records; at 20, further records that would be held are refused and not stored (records with no hold warnings still publish) until you fix or discard a held record.
+Afterwards:
+
+- `PUT /portal/api/records/<id>` corrects a record of yours; the earlier version is kept ([Query-API](Query-API#correcting-a-record)).
+- `GET /portal/api/records/<id>/quality` rechecks any record's current warnings at any time.
+- `GET /portal/api/records/attention`: your stored records that no longer meet the current rules, each error with its fix, and the warnings your stored records carry, counted apart (Validation-Rules, "Your stored records when the rules tighten").
 
 Rejections TEACH: unknown-field errors list the allowed fields at that exact location. Trust them over any prose.
 
@@ -429,12 +434,14 @@ Rejections TEACH: unknown-field errors list the allowed fields at that exact loc
 Notes on this example:
 
 - `sample_id` is the identifier the source gives one specimen or, for a calculation, one model (the same structure and settings); if the source gives none, leave it out and invent none. Here the specimen is the electrode `GDE-CuNP-2025-042`. Every other record of that specimen repeats it and needs no `same_sample_as`. A material name, formula, cell line, strain, catalog number or batch code is not a `sample_id`: `CuNP-batch-2025-07` stays in `sample.material.identifiers`. Specimens prepared from one batch, pieces of one object, and samples prepared separately from one material, strain or rock are different specimens: never `same_sample_as`, and linked only by a relation their source states ([Links](Links)).
+- The four Faradaic efficiencies add up to 0.866. The block does not say why, so the validator adds a note. In your own record say what is missing: `"completeness": {"quantified": "major_components_only", "unquantified": ["formate"]}` beside `descriptors` ([Descriptors](Descriptors), section 2b).
 - The record has no `links`, because its source states no relation to another record. When a source states one, write it once, on the record the relation names. A comparison the source assigns goes on the record that uses the reference, for example `{"rel": "intended_comparison_target", "target": "<the reference record_id>", "basis": "matched_operating_conditions", "notes": "<the passage that assigns the comparison>"}` ([Links](Links)).
 - The files of this example are not available here, so each `sha256` is `not_available`. For a file you hold, write the SHA-256 of its bytes, 64 hexadecimal characters (`shasum -a 256 <file>`). A cited paper whose file you do not hold takes `not_available_literature_source`. Never zeros.
+- `tags` are an optional convenience, and a record without them is complete. `lbnl-cu-au` names a set of records; `co2rr-flowcell` only repeats the reaction and the cell, which their own fields already say, so a new record leaves such a tag out ([Record-Overview](Record-Overview#tags-an-optional-convenience)).
 
 ## When the source does not report something
 
-- **Temperature**: state it as the source states it, and never fill in a default. A temperature the source does not give is `temperature_K: null` with `temperature_basis: "not_reported"`; "room temperature" in the source is `298.15` with `temperature_basis: "room_temperature"`. For a calculation, only an electronic energy with no thermal correction (or a 0 K enthalpy that adds only the zero-point energy) takes `temperature_K: 0`; molecular dynamics, Monte Carlo and microkinetic results, and free energies, take the temperature the source states, or `null` with `"not_reported"`. Never apply this to a measured value.
+- **Temperature**: state it as the source states it, and never fill in a default. A temperature the source does not give is `temperature_K: null` with `temperature_basis: "not_reported"`; "room temperature" in the source is `298.15` with `temperature_basis: "room_temperature"`. For a calculation, only an electronic energy with no thermal correction (or a 0 K enthalpy that adds only the zero-point energy) takes `temperature_K: 0`, without a `temperature_basis`; molecular dynamics, Monte Carlo and microkinetic results, and free energies, take the temperature the source states, or `null` with `"not_reported"`. Never apply this to a measured value.
 - **Acquisition dates**: only `created_utc` is required; omit `acquired_*` rather than inventing placeholders (placeholders are rejected).
 - **Instrument unknown** (literature): omit `instrument_name` rather than writing "unknown" — `system.domain` + `technique` suffice.
 - **Potential** (a run at fixed current whose source reports only the current): `potential_vs_RHE {value_V: null, rhe_basis: "not_reported"}` with the complete cell description. Never a potential the source states for a model or another experiment (Context, "When the source reports only the current").
@@ -455,4 +462,4 @@ Notes on this example:
 
 ## Non-electrochemistry records
 
-The `context` block requires only `environment` + `temperature_K` — `electrochemistry` is an optional modality sub-block. An ex-situ XAS pellet record uses `sample_form: pellet`, dilution in `sample.composition` (`CuO_wt_fraction: 0.01`), thickness in `sample.geometry`, atmosphere in `context.thermodynamics` — and no electrochemistry at all.
+The `context` block requires only `environment` and `temperature_K`; `electrochemistry` is an optional part of it. An ex-situ XAS pellet record uses `sample_form: pellet`, dilution in `sample.composition` (`CuO_wt_fraction: 0.01`), thickness in `sample.geometry`, atmosphere in `context.thermodynamics`, and no electrochemistry at all. `GET /portal/api/examples` lists complete, valid records from other sciences; start from the nearest one.

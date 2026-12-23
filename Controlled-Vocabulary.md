@@ -4,7 +4,7 @@
 
 # Controlled Vocabulary (ISAAC v1.05+)
 
-This document is the source of truth for descriptor naming conventions. Descriptors are how ANY interpreted result — an XAS edge position, an XRD phase fraction, a DFT band gap, or an electrocatalytic Faradaic efficiency — gets a canonical, queryable name. The general descriptor model comes first; the faradaic_efficiency / partial_current_density product apparatus is the electrocatalysis specialization layered on top. The validator checks descriptor names, units, and `at:` sub-field keys against the tables below (see the Schema enforcement table for the exact tier of each rule).
+This page explains the controlled vocabulary: how values are named, which units they take, and how a missing term is added. The terms themselves live in `data/vocabulary.json`, which the validator reads and `GET /portal/api/ontology` returns; every list at the end of a wiki page is printed from it. Descriptors are how ANY interpreted result — an XAS edge position, an XRD phase fraction, a DFT band gap, or an electrocatalytic Faradaic efficiency — gets a canonical, queryable name. The general descriptor model comes first; the faradaic_efficiency / partial_current_density product apparatus is the electrocatalysis specialization layered on top. See the Schema enforcement table below for what the validator does with names, units and `at:` keys.
 
 ## Descriptor naming pattern
 
@@ -12,11 +12,13 @@ This document is the source of truth for descriptor naming conventions. Descript
 {descriptor_class}[.{species_or_target}]
 ```
 
-The class is a controlled enum. The optional suffix names a species or target and is **required only for per-species reaction or spectroscopy descriptors** (e.g. `faradaic_efficiency.CO`, `binding_energy.Cu_2p3`, `oxidation_state.Cu`). Global metrics carry **no suffix** (e.g. `band_gap`, `cell_voltage`, `white_line_energy`, `work_function`). When a suffix is used, the species comes from the products enum. **Do not** put sample identity in the descriptor name — that goes in `sample.material.name`.
+The class comes from the canonical list where that has the quantity, and is otherwise a short lowercase name of your own. The optional suffix names a species or target and is **required only for per-species reaction or spectroscopy descriptors** (e.g. `faradaic_efficiency.CO`, `binding_energy.Cu_2p3`, `oxidation_state.Cu`). Global metrics carry **no suffix** (e.g. `band_gap`, `cell_voltage`, `white_line_energy`, `work_function`). For the product classes (`faradaic_efficiency`, `partial_current_density`, `production_rate`) the suffix comes from the products enum. **Do not** put sample identity in the descriptor name — that goes in `sample.material.name`.
 
 Operating conditions go in `context`. For electrochemistry, potential/current setpoints go in `context.electrochemistry`; for any record, temperature/pressure and other physical conditions go in `context` (or the descriptor's `at:` for an operating point within a series).
 
-### Descriptor classes (enum)
+### The most used descriptor classes
+
+The complete list, with the unit each class takes, is on the [Descriptors](Descriptors) page (`descriptors.class_units`).
 
 | Class | Example name | Unit | Notes |
 |---|---|---|---|
@@ -32,28 +34,28 @@ Operating conditions go in `context`. For electrochemistry, potential/current se
 | `tafel_slope` | `tafel_slope.HCOO` | `mV/dec` | Optional per product |
 | `overpotential` | `overpotential.HCOO` | `V` | At a defined j |
 | `exchange_current_density` | `exchange_current_density` | `mA/cm2` | |
-| `mass_activity` | `mass_activity.C2H4` | `mA/mg` | |
+| `mass_activity` | `mass_activity.C2H4` | `A/mg`, `A/mg_Pt` | Per mass of catalyst, or per mass of platinum |
 | `specific_activity` | `specific_activity.C2H4` | `mA/cm2` | Normalized to ECSA |
 | `ecsa` | `ecsa` | `cm2` | Electrochemically active surface area |
 | `roughness_factor` | `roughness_factor` | `dimensionless` | |
 | `electron_transfer_number` | `electron_transfer_number.HCOO` | `dimensionless` | n |
 | `stability_retention_percent` | `stability_retention_percent.C2H4` | `percent` | Only place percent is canonical |
-| `cell_voltage` | `cell_voltage` | `V` | Full cell |
+| `cell_voltage` | `cell_voltage` | `V_cell` | Between the two electrodes of a full cell |
 | `energy_efficiency` | `energy_efficiency.HCOO` | `fraction` | |
 | `adsorption_energy` | `adsorption_energy.CO` | `eV` | DFT |
 | `activation_barrier` | `activation_barrier.OCCO` | `eV` | DFT |
-| `pourbaix_stability` | `pourbaix_stability` | `eV` | DFT (per-atom convention noted in record) |
+| `pourbaix_stability` | `pourbaix_stability.stable_phase` | none | The stable phase as a category, or an energy above the hull in `eV` (say in `definition` per what) |
 | `band_gap` | `band_gap` | `eV` | |
 | `surface_energy` | `surface_energy` | `J/m^2` | DFT |
 | `white_line_energy` | `white_line_energy` | `eV` | XANES |
-| `edge_shift` | `edge_shift` | `eV` | XANES relative to reference |
+| `edge_shift` | `edge_shift` | `eV` | XANES, `differential`, with `relative_to` |
 | `d_band_center` | `d_band_center` | `eV` | DFT |
 | `work_function` | `work_function` | `eV` | DFT |
-| `oxidation_state` | `oxidation_state` | `dimensionless` | From XANES/XPS |
+| `oxidation_state` | `oxidation_state.Cu` | `dimensionless` | From XANES/XPS, per element |
 
 ### Products enum (suffix after `.`)
 
-The products enum applies only when a descriptor's suffix names a **reaction product or species** (per-species CO2RR/CORR/NRR descriptors). A general record — `band_gap`, `white_line_energy`, `oxidation_state`, `phase_fraction` of an arbitrary material — takes no product suffix at all (or, for spectroscopy, an element/level/phase suffix; see the spectroscopy table below).
+The products enum applies only when a descriptor's suffix names a **reaction product or species** (per-species CO2RR/CORR/NRR descriptors). Other classes take no product suffix (`band_gap`, `white_line_energy`), or an element, level or phase (`oxidation_state.Cu`; see the spectroscopy table below).
 
 **Canonical tokens are formula-style** (Decision B, 2026-06-11). Single species use molecular formulas; class tokens cover category-level measurements; two trivial names are pragmatic exceptions where no practical formula exists.
 
@@ -82,13 +84,11 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 | `total_C2plus` | `C2plus` |
 | `C2plus_alcohol` | `C2plus_alcohols` |
 
-The production records were migrated to canonical tokens on 2026-06-11, and the wiki→DB vocabulary sync keeps the corpus canonical on every subsequent ingest (run `tools/generate_wiki_vocab.py`).
-
 **DFT intermediates** (free-form, NOT a closed enum — common examples): `CO`, `OH`, `O`, `OOH`, `H`, `H2O`, `OCCO`, `CHO`, `COH`, `CHOH`, `CH2O`, etc.
 
 ## Unit grammar (Decision A, 2026-06-11)
 
-**Slash-form is canonical**: `mA/cm2`, `V_RHE`, `umol/cm2/h`, `mmol/s/cm2`, `mol/L`, `eV`, `fraction`, `percent`, `dimensionless`, `arb`, `angstrom^-1`. Every canonical unit is listed in the generated appendix at the end of this page (sections `units.electrochemistry`, `units.spectroscopy`, `units.general`, the deprecated spellings in `units.aliases`, and `units.definitions`, which says what a code- or project-specific unit means, for example `ocean_intensity_au` and `e`). `data/vocabulary.json` and `GET /portal/api/ontology` are the machine-readable source. A unit not in these lists is accepted with an information note; propose it so the next reader knows what it means.
+**Slash-form is canonical**: `mA/cm2`, `V_RHE`, `umol/cm2/h`, `mmol/s/cm2`, `mol/L`, `eV`, `fraction`, `percent`, `dimensionless`, `arb`, `angstrom^-1`. Every canonical unit is listed in the generated appendix at the end of this page (sections `units.electrochemistry`, `units.spectroscopy`, `units.general`, the deprecated spellings in `units.aliases`, and `units.definitions`, which says what a code- or project-specific unit means, for example `ocean_intensity_au` and `e`). `data/vocabulary.json` and `GET /portal/api/ontology` are the machine-readable source. A unit not in these lists is accepted, with a note when it is the unit of a descriptor; propose it so the next reader knows what it means.
 
 **Deprecated spellings — REJECTED by the validator:**
 
@@ -110,7 +110,7 @@ The production records were migrated to canonical tokens on 2026-06-11, and the 
 
 ## `at:` sub-field controlled vocabulary
 
-The `at:` sub-field is allowed ONLY for describing the operating point of a descriptor within a series. Never for catalyst identity.
+The `at:` sub-field says where in the record's own data a value holds: at which time, temperature or cycle of a series, or at which point of a sweep it was read. Never which catalyst.
 
 ### Allowed `at:` keys
 
@@ -125,8 +125,10 @@ The `at:` sub-field is allowed ONLY for describing the operating point of a desc
 | `current_density_mA_cm2` | number | `-10` | Read-out point on a sweep (geometric area), e.g. the overpotential needed to reach 10 mA/cm2; negative for cathodic reactions. Sweep records only |
 | `current_density_ECSA_mA_cm2` | number | `0.5` | As above, per electrochemically active area. Sweep records only |
 | `potential_V_RHE` | number | `0.9` | Read-out potential on a sweep, e.g. the mass activity at 0.9 V_RHE. Sweep records only |
+| `sweep_branch` | term | `anodic` | The branch of a cyclic sweep a value was read on: `anodic`, `cathodic`, `branch_mean`, `not_reported`. Sweep records only |
+| `cycle_number` | integer | `3` | The cycle a value was read in, counted from 1 |
 
-> This list is schema-enforced (`descriptors…at` is `additionalProperties:false`). These nine keys are the complete allowed set. The three read-out keys are accepted only when `context.electrochemistry.control_mode` is `potentiodynamic` (`AT_READOUT_WITHOUT_SWEEP`).
+> This list is schema-enforced (`descriptors…at` is `additionalProperties:false`). These eleven keys are the complete allowed set. The four read-out keys (the two current densities, the potential and the branch) are accepted only when `context.electrochemistry.control_mode` is `potentiodynamic` or `mixed` (`AT_READOUT_WITHOUT_SWEEP`).
 
 ### Forbidden `at:` keys (validator error)
 
@@ -146,10 +148,11 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Same descriptor name twice in one output block with the same `at` | **error** (`DUPLICATE_DESCRIPTOR_NAME`) |
 | Deprecated class spelling (`descriptors.class_aliases`) | **error**, replacement named (`DESCRIPTOR_CLASS_ALIAS`) |
 | Canonical class reported in a unit other than its canonical unit (`descriptors.class_units`) | **error** (`CLASS_UNIT_MISMATCH`) |
-| Descriptor class outside the canonical lists | accepted; request a vocabulary addition if it generalizes |
+| Descriptor class outside the canonical lists | accepted; propose it if others will need it |
+| Uncertainty basis outside its list, or an empty `uncertainty` object | accepted today; write `{"basis": "not_reported"}` when the source gives none |
 | Product suffix of `faradaic_efficiency.*`, `partial_current_density.*`, `production_rate.*` is in the products list | **error** (deprecated aliases are rejected with the canonical token named) |
 | `faradaic_efficiency.*` or `total_faradaic_efficiency` value in **[0, 1.5]** (FE is a fraction; >1.5 reads as percent-encoded) | **error** |
-| `at:` key outside the nine allowed keys | **error** (schema) |
+| `at:` key outside the eleven allowed keys | **error** (schema) |
 | `at:` read-out key on a record that is not a sweep | **error** (`AT_READOUT_WITHOUT_SWEEP`) |
 | Unit is a known deprecated spelling (`units.aliases`) | **error**, canonical spelling named |
 | Unit is neither canonical nor a known alias | info (`UNIT_NOT_IN_VOCABULARY`) |
@@ -178,29 +181,27 @@ What the validator does, rule by rule. The authoritative, generated list of ever
 | Database record without `database_entry {database, entry_id}` | **error** (`DATABASE_ENTRY_MISSING`) |
 | Code of a calculation outside `computation.method.code` | **error** (`CODE_OUTSIDE_METHOD`) |
 
-## Vocabulary Expansion v2 (2026-06-12)
+## Names for spectroscopy and diffraction
 
-**Reaction enum** gains `NO3RR` and `urea_synthesis` (co-electrosynthesis from CO2 + nitrate). The 34 urea records previously force-labeled `CO2RR` are migrated to `urea_synthesis` — CO2RR queries no longer return urea false-positives.
-
-**Cell type enum** gains `scanning_droplet_cell` — the JCAP/HTE workhorse, previously inexpressible (records fell back to the uninformative `three_electrode`).
-
-**Performance descriptor classes** gain `steady_state_potential` (V_RHE — the galvanostatic counterpart of steady_state_current_density), `production_rate` (umol/cm2/h), and `work_function` (eV).
-
-**NEW spectroscopy descriptor namespace** — canonical names for knowledge claims derived from spectra (the spectra themselves live in `measurement.series`):
+The curve itself lives in `measurement.series`. What was read from it is a descriptor:
 
 | Technique | Canonical descriptors |
 |---|---|
-| XAS | `edge_position`, `white_line_energy`, `white_line_intensity`, `inflection_point_energy`, `edge_shift` (kind=differential + relative_to), `oxidation_state.{element}` |
+| XAS | `edge_position`, `white_line_energy`, `white_line_intensity`, `inflection_point_energy`, `edge_shift` (`differential`, with `relative_to`), `oxidation_state.{element}`, `coordination_number.{pair}`, `bond_length.{pair}` |
 | XPS | `binding_energy.{level}`, `spin_orbit_splitting.{level}` |
-| XRD | `phase_fraction.{phase}`, `lattice_parameter.{phase}`, `peak_position.{reflection}`, `peak_intensity.{reflection}` |
+| XRD | `phase_fraction.{phase}`, `lattice_parameter.{axis}`, `peak_position.{reflection}`, `peak_intensity.{reflection}` |
 
-**HTE library membership** — `sample.library` block (`plate_id`, `sample_no`, `position_x_mm`, `position_y_mm`) locates a sample on a composition-spread plate, making plate coordinates queryable instead of buried in asset URIs.
+## Terms that are easily confused
 
-**Computation** — `computation.method.code` + `code_version` are schema fields. Since 2026-09-27 the code is free text (any code is accepted) and its only home.
+*   **A reactor test is not gas chromatography.** `catalytic_reactor_test` is the technique of an activity measurement in a reactor; the chromatograph is how its products were counted. In the same way battery cycling is `galvanostatic_cycling`, not `chronopotentiometry`. DEMS and OLEMS are `mass_spectrometry`.
+*   **A cell the source does not describe** is `cell_type: not_reported`, never a guess and never `three_electrode`, which names wiring.
+*   **Urea made from CO2 and nitrate** is `urea_synthesis`, not `CO2RR`, so that a search for CO2 reduction does not return it.
+*   **A fit is processing.** `exafs_fitting`, `linear_combination_fitting`, `peak_fitting` and `equivalent_circuit_fitting` are steps in `measurement.processing`. A measurement that declares `computation.method` draws the warning `COMPUTATION_ON_MEASUREMENT`; a computed result of its own is a separate calculation record.
+*   **The code of a calculation** is free text in `computation.method.code` (any code is accepted), and that is its only home.
 
 ## Proposing a term
 
-Descriptor names, units and the keys of `system.configuration` are open: when the vocabulary has no entry, write the source's own term, and the validator accepts it with an information note. Every other controlled field takes one term from a fixed list; `GET /portal/api/ontology` returns them all. Never write a nearby term. When an optional field has no right term, leave it out and name the gap in the notes. When a required field has none, the record waits for the term: propose it with `POST /portal/api/vocabulary/proposals` and a JSON body `{section, category, term, description}` (the description says what the term means and where it is used), or in the portal's Ontology Editor. An admin reviews it; `GET /portal/api/vocabulary/proposals` shows your proposals and their decisions. Store the record once the term is added. Report each waiting result with the records you deliver: its value, the field and the term it waits for. Never drop it silently. Every error for an unknown term says the same.
+Descriptor names, units and the keys of `system.configuration` are open: when the vocabulary has no entry, write the source's own term. The validator accepts it, and for the unit of a descriptor it adds a note. Most other controlled fields take one term from a fixed list and reject any other; a few (the species of a supply, the driven variable of a modulation, the detection mode of a spectrum, the basis of an uncertainty) accept another term without a word, so check those yourself. `GET /portal/api/ontology` returns every list. Never write a nearby term. When an optional field has no right term, leave it out and name the gap in the notes. When a required field has none, the record waits for the term: propose it with `POST /portal/api/vocabulary/proposals` and a JSON body `{section, category, term, description}` (the description says what the term means and where it is used), or in the portal's Ontology Editor. An admin reviews it; `GET /portal/api/vocabulary/proposals` shows your proposals and their decisions. Store the record once the term is added. Report each waiting result with the records you deliver: its value, the field and the term it waits for. Never drop it silently. Every error for an unknown term says the same.
 
 ## Vocabulary expansion (2026-09-27)
 

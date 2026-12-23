@@ -12,7 +12,7 @@ The Sample block is strictly separated from other domains:
 *   **Execution (System)**: What hardware/code is probing it.
 *   **Evidence (Assets)**: The files containing the data.
 
-**Normative Rule**: A valid Sample block must define both a **Material Identity** and a **Realization Form**. Omission of either renders the sample definition ambiguous and invalid.
+**Normative Rule**: A valid Sample block defines both a **Material Identity** (`material`) and a **Realization Form** (`sample_form`). The validator rejects a block without either.
 
 ## 2. Normative Object Structure
 
@@ -21,30 +21,34 @@ The minimal universal sample is `material` (Identity) + `sample_form` (Realizati
 ### 2.1 `sample.material` (Identity)
 The intrinsic chemical identity of the substance.
 
-*   **`name`**: (String, Required) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab").
-    *   *Constraint*: If no conventional name exists, use a concise intent-based label (e.g., "Cu slab model").
+*   **`name`**: (String, expected on every record) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab"). It names one material: no conditions, no preparation, no paper, no second sample.
+    *   *Constraint*: If no conventional name exists, use a short descriptive label (e.g., "Cu slab model").
     *   *Phase Rule*: Phase names (e.g., "Anatase", "Rutile") may appear here **only if** they are intended defining polymorphs. If the phase is expected to evolve, coexist, or be uncertain during measurement, it must not be encoded in Identity; use Descriptors instead.
-*   **`formula`**: (String, Required) A semantic composition label (e.g., "Pt/C", "LiFePO4", "NiFeOx").
-    *   *Constraint*: Represents a conventional or community-accepted composition label. Must **not** be interpreted as an exact stoichiometric ratio unless explicitly stated elsewhere.
+*   **`formula`**: (String, expected on every record) A semantic composition label (e.g., "Pt/C", "LiFePO4", "NiFeOx").
+    *   *Constraint*: Represents a conventional or community-accepted composition label. It is **not** an exact stoichiometric ratio; a measured or nominal ratio goes in `composition`.
 *   **`identifiers`**: (List<Object>, Optional) External references for cross-linking.
     *   `scheme`: (Enum) `doi`, `inchi`, `cas`, `materials_project`, `internal`, `ase_db`.
     *   `value`: (String) The identifier string.
     *   *Note*: Identifiers are references, not assertions of strict equivalence. Absence does not invalidate the record.
-*   **`provenance`**: (Enum, Optional) `commercial`, `synthesized`, `fabricated`, `theoretical`, `literature`, `natural`.
-    *   *Constraint*: Do not include synthesis parameters (temperatures, precursors) here. Use **Links** or **Assets** for extensive history.
+    *   A batch code or a device number goes here, with `scheme: "internal"`; the identifier of the one physical object is `sample_id` (2.6).
+*   **`provenance`**: (Enum, expected on every record) Where the material came from: `commercial`, `synthesized`, `fabricated` (made by patterning or assembling), `natural`, or `theoretical` for a model. For a sample from a paper write what the paper says of it; `literature` only when it does not say.
+    *   *Constraint*: One of these words and nothing else. How the sample was made goes in `notes`.
+*   **`notes`**: (String, Optional) **The home of the preparation.** How this sample was made and treated before the measurement, and what its name and formula do not say: the route, the precursors, the support, the loading method, an anneal or a reduction in H2 with its temperature and duration, a pre-treatment in the cell that recorded no trace. Facts as the source states them, values with units, no interpretation.
+    *   A full protocol is a file: attach it as an asset (`content_role: documentation`). When the specimen this one was made from has its own record, link to it with `derived_from`.
+    *   Example: `"Electrodeposited from 0.1 M CuSO4 on carbon paper, then annealed in air at 350 C for 2 h."`
 
 ### 2.2 `sample.sample_form` (Realization)
 Defines the physical or logical manifestation of the specimen.
 
 *   **Type**: Enum (**Mandatory** for all records).
-*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model`, `cluster_model`, `unit_cell` (any periodic simulation cell, including a molecular-dynamics box), `molecule_model` (a molecular complex, as in homogeneous catalysis), `continuum_model` (a microkinetic or continuum model with no atomistic structure).
+*   **Values** (authoritative list in the generated vocab block below): Physical — `powder`, `pellet`, `film`, `monolith`, `liquid`, `gas`, `single_crystal`, `nanoparticle`, `membrane_electrode_assembly`, `fluids`; Computational — `slab_model` (a periodic surface), `cluster_model` (a finite piece of a solid or a nanoparticle), `unit_cell` (any periodic simulation cell, including a molecular-dynamics box), `molecule_model` (a molecular complex, as in homogeneous catalysis), `continuum_model` (a microkinetic or continuum model with no atomistic structure).
 *   **Consistency Rule (enforced, `DOMAIN_INCONSISTENT`)**: a calculation uses a computational form and a measurement a physical one. `slab_model` with `system.domain: experimental`, or `film` on a DFT record, is rejected. The same holds for `provenance`: `theoretical` is the provenance of a model, and `commercial`, `synthesized`, `fabricated` and `natural` are provenances of a physical material. A calculation reported in a paper uses the model form and `theoretical`.
 
 ### 2.3 `sample.electrode_type` (Optional, electrochemistry layer)
 Defines the electrode or substrate configuration when the sample is part of an electrochemical device. For a general ex-situ spectrum (XRD/XPS/XAS of an arbitrary material) this field is simply absent.
 
 *   **Type**: Enum (Optional).
-*   **Values**: `GDE`, `thin_film`, `patterned_film`, `nanoparticle`, `foil`, `mesh`, `RDE`, `RRDE`, `pellet`, `single_crystal`, `MEA`, `flow_field_plate`.
+*   **Values**: in the list at the end of this page, e.g. `GDE`, `foil`, `foam`, `RDE`, `MEA`. A rotating cylinder (`RCE`) states its outer diameter and immersed length in `sample.geometry`.
 *   **Distinction from `sample_form`**: `sample_form` describes the material morphology (e.g., `film`), while `electrode_type` describes the functional electrode assembly (e.g., `GDE`). A catalyst `film` can be on a `GDE` or an `RDE`.
 *   **Token overlap warning**: `pellet`, `single_crystal`, and `nanoparticle` appear in BOTH the `electrode_type` and `sample_form` enums with different meanings — `sample_form: single_crystal` is the material morphology, `electrode_type: single_crystal` is the electrode assembly. Do not conflate them.
 
@@ -52,26 +56,27 @@ Defines the electrode or substrate configuration when the sample is part of an e
 Defines uniform loading or ratios specific to this realization.
 
 *   **Structure**: `composition` is a flat object containing scalar, unit-qualified fields (e.g., `loading_wt_percent`). It is an **open namespace** — any unit-qualified key is accepted.
-*   **Rule**: `composition` describes material ratios or loadings; `geometry` describes physical dimensions or normalization areas. No field may appear in both.
+*   **Rule**: `composition` describes material ratios or loadings; `geometry` describes physical dimensions or normalization areas. Write a quantity in one of them, never in both.
 *   **Constraint**: Dynamic or measured composition changes belong in **Descriptors**, not Sample.
-*   **Observed keys (corpus snapshot 2026-06-24, reuse before inventing):** loading per area — `catalyst_loading_mg_cm2` (141), `catalyst_loading_nmol_mm2` (100), per-element `loading_nmol_{El}_mm2`; atomic fractions — `{El}_at_fraction` (e.g. `Au_at_fraction` 97, `Cu_at_fraction` 66); these generalize to any multi-element material. Always carry the unit in the key name (`_mg_cm2`, `_at_fraction`) so the value is self-describing.
+*   **Keys in use (6,412 records, 2026-12-22; reuse before inventing):** loading per area: `catalyst_loading_mg_cm2` (133 records), `catalyst_loading_nmol_mm2` (1,101), per element `loading_nmol_{El}_mm2`; atomic fractions `{El}_at_fraction` (`Au_at_fraction` 97, `Cu_at_fraction` 66), which extend to any element; atoms in a model cell `n_{El}` (`n_O` 515). Always carry the unit in the key name (`_mg_cm2`, `_at_fraction`) so the value is self-describing.
 
 ### 2.5 `sample.geometry`
 Defines macroscopic physical dimensions relevant to the measurement, for ANY sample (e.g. `particle_size_nominal_nm` for an XRD powder). For electrochemical records this also carries electrode/device geometry — there is no separate Device block.
 
-*   **Allowed**:
+*   **Structure**: a flat object and an **open namespace**: a dimension without a key below gets a key of its own with its unit (`Cu_line_width_um`, `outer_diameter_mm`).
+*   **Canonical keys**:
     *   `geometric_area_cm2` — Projected exposed area. The current-density normalization area in electrochemistry, or the relevant exposed/illuminated area otherwise.
-    *   `loading_mg_cm2` — Catalyst or active material loading per unit area.
+    *   `loading_mg_cm2` — Loading per unit area. Prefer `composition.catalyst_loading_mg_cm2`, the key the records use, so that one search finds them all.
     *   `thickness_um` — Film or layer thickness.
     *   `particle_size_nominal_nm` — Nominal particle size.
-*   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. These belong in **Assets** (`input_structure`) or **Computation Results**.
+*   **Prohibition**: Atomic coordinates, relaxed structures, bond lengths, or optimized geometries **must not** appear in Sample. The structure is an **Asset** (`input_structure`); a bond length is a **Descriptor**.
 
 ### 2.6 `sample.sample_id` (Optional)
 Stable identifier of the **physical** sample or electrode. Two records share a `sample_id` if and only if they measured the same physical object: this is the basis that gives `same_sample_as` links their meaning (e.g. a plain XRD record and an XPS record of the SAME powder). The format is free (lab convention) but must be stable across all records of that object.
 
-State the `sample_id` on the first record of an object and repeat it on every later record of the same object, including every record of a batch. Records that share it are grouped in any upload order, and no record needs to know another record's ID, as a `same_sample_as` link does. One value per record replaces a link between every pair of records.
+State the `sample_id` on the first record of an object and repeat it on every later record of the same object, including every record of one upload. Records that share it are grouped in any upload order, and no record needs to know another record's ID, as a `same_sample_as` link does. One value per record replaces a link between every pair of records.
 
-Use a value that is unique beyond your lab whenever the object may be measured elsewhere: a UUID, an IGSN, a URI or a DOI. Such a value groups records from any lab. A local value such as `S1` groups only the records of one organization (or, where no organization is stated, one research group), because two labs that both write `S1` mean two objects. When another facility measures your object, its record states the same globally unique value, or links to one of your records with `same_sample_as`; a local value the facility gives the object then stands as another name for it. Two different values from one issuer in one group (two globally unique ids, or two local ids of one organization) contradict each other, and the group stays unresolved until one is corrected.
+Use a value that is unique beyond your lab whenever the object may be measured elsewhere: a UUID, an IGSN, a URI or a DOI. Such a value groups records from any lab. A local value such as `S1` groups only the records of one organization (or, where no organization is stated, one research group), because two institutions that both write `S1` mean two objects. Start a local value with something that names your group (`smithlab-cu-foil-07`), so that it cannot meet another group's. When another facility measures your object, its record states the same globally unique value, or links to one of your records with `same_sample_as`; a local value the facility gives the object then stands as another name for it. Two different values from one issuer in one group (two globally unique ids, or two local ids of one organization) contradict each other, and the group stays unresolved until one is corrected.
 
 This is the practice of physical-sample identifier systems such as IGSN: one identifier per object, stated in every record that measures it, and a new identifier for each portion cut or split from it, since a portion is another object.
 
@@ -84,7 +89,7 @@ High-throughput library membership: locates this sample on a composition-spread 
 
 For records where `system.domain = "computational"`:
 
-*   **Identity**: Describes the *intent* of the simulation (e.g., "Cu(111) Surface").
+*   **Identity**: Names the system that was modelled (e.g., "Cu(111) slab"), never why.
 *   **Authoritative Definition**: The actual atomic coordinates are defined in the **Assets** block (e.g., `input_structure` pointing to a POSCAR file).
 *   **Sample Block Role**: Provides the searchable abstractions (Formula, Form) that agents use to group simulations with experiments.
 
@@ -92,7 +97,7 @@ For records where `system.domain = "computational"`:
 
 The Sample block **must not contain**:
 
-1.  **Synthesis Parameters**: "Calcined at 400C" belongs in **Links** (lineage) or **Assets** (documentation), not Sample. `material.provenance` is a closed origin enum and must NOT hold free-text synthesis steps.
+1.  **Preparation in the wrong field**: "Calcined at 400 C" goes in `material.notes`. It is no part of the `name` or the `formula`, and `material.provenance` is a closed list of origins.
 2.  **Environmental Conditions**: "In 0.1M KOH" at "-0.6 V vs RHE" is **Context**, not Sample — bias and environment belong there.
 3.  **Global Registries**: Do not assume or require a global sample registry for validity.
 
@@ -129,27 +134,28 @@ A plain XRD/XPS powder. Only the universal core (`material` + `sample_form`) plu
     ]
   },
   "sample_form": "slab_model"
-  // Model dimensions are defined in the input_structure asset.
 }
 ```
+The model's dimensions are in its `input_structure` asset and in `computation.slab_model`.
 
 ### Example 3: Experimental Catalyst Film (Electrode)
 ```json
 "sample": {
   "material": {
-    "name": "Pt/C on RDE",
+    "name": "Pt/C",
     "formula": "Pt/C",
     "provenance": "commercial",
     "identifiers": [{"scheme": "internal", "value": "Dev-2025-PtC-005"}],
-    "notes": "40% Pt on Carbon. Commercial catalyst layer on RDE disk."
+    "notes": "Commercial 40 wt% Pt on carbon, cast as a layer on the disk of a rotating disk electrode."
   },
   "sample_form": "film",
   "composition": {
-    "loading_wt_percent": 40.0
+    "loading_wt_percent": 40.0,
+    "catalyst_loading_mg_cm2": 0.5
   },
+  "electrode_type": "RDE",
   "geometry": {
-    "geometric_area_cm2": 1.0,
-    "loading_mg_cm2": 0.5
+    "geometric_area_cm2": 0.196
   }
 }
 ```

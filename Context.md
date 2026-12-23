@@ -13,7 +13,7 @@ The Context block normalizes the environment across diverse domains. Whether a t
 
 ### 2.2 Scope
 *   **Record-Scoped**: The Context applies to the specific temporal window or logical scope of the record. It does not describe the history of the sample (Provenance) or the global state of the facility (System).
-*   **Normative**: Optional, but when present it is the authoritative source for environmental conditions.
+*   **Normative**: Expected on every evidence record, with `environment` and `temperature_K` at the least (the validator rejects a Context without them). It is the authoritative source for environmental conditions.
 *   **Separation**: Context parameters must be strictly separated from:
     *   **Sample**: What the material *is* (Identity).
     *   **Measurement**: What was *observed* (Response).
@@ -34,7 +34,12 @@ The high-level category of the environment.
     *   `in_silico`: Purely computational/theoretical environment.
 *   **Enforcement Rules**:
     *   If `in_silico`: The `electrochemistry` block describes model intent (e.g., Computational Hydrogen Electrode conditions), not physical cell state.
-    *   If `operando`: at least one active driving condition must be specified — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`) or sweep (`control_mode` `potentiodynamic` with its window, see "Sweeps (CV, LSV)"), OR a non-electrochemical one (a reactive `transport.feed`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
+    *   If `operando`: state at least one active driving condition — an electrochemical setpoint (`potential_setpoint_V` / `current_setpoint_mA_cm2`) or sweep (`control_mode` `potentiodynamic` with its window, see "Sweeps (CV, LSV)"), OR a non-electrochemical one (a reactive gas in `transport.streams`, an elevated `temperature_K`). Operando is not exclusively electrochemical: an operando XRD under reactive gas flow, or operando heating with no applied potential, is a valid first-class record.
+
+### 3.1a `context.temperature_K`
+The temperature of the sample during the measurement or the calculation, at the top level of Context. The validator rejects a Context without it.
+*   **`temperature_K`**: (Number or `null`, **Required**) `null` only when the source does not state it, with `temperature_basis` `not_reported`. An electronic energy with no thermal correction has 0, unless the source states another temperature; a free energy, a molecular-dynamics or a microkinetic result has the temperature the source states.
+*   **`temperature_basis`**: (Enum, optional) Where `temperature_K` comes from: `stated` (the source or the instrument gives the number), `room_temperature` (the source says room temperature without a number: store 298.15 K), `not_reported` (the source does not say: `temperature_K` is `null`). `temperature_K` may be `null` only with `not_reported`, and `not_reported` requires `null`. A calculated electronic energy at 0 K leaves `temperature_basis` out. A default is never a stated temperature: the ambient 298.15 K written in for a reactor run at 673 K is the error this field exists to prevent.
 
 ### 3.1b `context.reaction` (the one home of the reaction, for every kind of chemistry)
 The chemical transformation the record is about. It serves every kind of catalysis and chemistry, not only electrochemistry. **Required on performance records** (`MISSING_REACTION`); optional elsewhere (a spectrum of a pellet has no reaction).
@@ -60,7 +65,7 @@ Macroscopic state variables imposed on the system.
 *   **`pressure_Pa`**: Total pressure (Scalar).
 *   **`atmosphere`**: Composition of the externally imposed bulk gas phase (e.g., "Air", "Ar", "UHV") (String), for a sample outside a reaction: an anneal, a spectrum in air, a sample under vacuum.
     *   *Constraint*: A gas at the catalyst during a reaction, consumed or not, is a `context.transport.supply` entry (role `reactant`, `atmosphere` or `carrier`), with its partial pressure there.
-    *   *Note*: `temperature_K` is NOT in thermodynamics — it is the top-level required field `context.temperature_K` (see 3.3).
+    *   *Note*: The temperature is not here: it is `context.temperature_K` (3.1a).
 
 ### 3.3 `context.electrochemistry`
 For records involving electrochemical cells or half-cell simulations.
@@ -74,18 +79,21 @@ For records involving electrochemical cells or half-cell simulations.
     *   **`name`**: (String, Required) Chemical name of the electrolyte (e.g., "KHCO3", "HClO4").
     *   **`concentration_M`**: (Scalar, Required) Molar concentration.
     *   **`co_reactant`**: (Object, Optional) A second solute the electrolyte carries for the reaction, `{name, concentration_M, notes}`: 1 M KOH + 0.33 M urea is `{"name": "KOH", "concentration_M": 1.0, "co_reactant": {"name": "urea", "concentration_M": 0.33}}`.
+    *   **`notes`**: (String, Optional) What name and concentration do not say: a buffer, an additive, the solvent of a non-aqueous electrolyte, the purity.
     *   *Prohibition*: Free-text composition strings (e.g., "1.0 M KHCO3") are not permitted. Use the structured `name` + `concentration_M` fields.
+*   **`anolyte`**: (Object, Optional) The liquid at the counter electrode of a divided cell or a two-electrode device, when it differs from the catholyte: `{name, concentration_M, notes}`. `electrolyte` is then the liquid at the working electrode.
+*   **`membrane`**: (String, Optional) The membrane or separator between the two sides, e.g. `Nafion_117`, `Selemion_AEM`. Required on an `mea_cell` or `zero_gap_cell` (see "Full-cell electrolyzers" below).
 *   **`pH`**: (Scalar) Acid-base scale.
     *   **`pH_basis`**: (Enum) `measured`, `nominal`, `buffered_assumed`.
+    *   **`pH_notes`**: (String) What the number does not say: how it was estimated, a local pH the source discusses, that the source gives none.
     *   *Prohibition*: pH estimated from simulation post-processing is a **Descriptor**, not Context.
-*   **`temperature_K`**: (Number or `null`, **REQUIRED whenever context is present**) — lives at the context TOP LEVEL (`context.temperature_K`), not inside thermodynamics. `null` only when the source does not state it, with `temperature_basis` `not_reported`.
-*   **`temperature_basis`**: (Enum, optional) Where `temperature_K` comes from: `stated` (the source or the instrument gives the number), `room_temperature` (the source says room temperature without a number: store 298.15 K), `not_reported` (the source does not say: `temperature_K` is `null`). `temperature_K` may be `null` only with `not_reported`, and `not_reported` requires `null`. A default is never a stated temperature: the ambient 298.15 K written in for a reactor run at 673 K is the error this field exists to prevent.
 *   **`reference_electrode`**: (Object) Structured specification of the physical reference: `{type, filling_solution, offset_V_vs_SHE, offset_basis, model}`. See "The Potential Contract" below. The old free-text string form is deprecated and rejected.
 *   **`potential_scale`**: (Enum) The scale of the reported potentials, as the source states it.
     *   Aqueous: `RHE`, `SHE`, `NHE`, `Ag/AgCl`, `SCE`, `Hg/HgO`, `Hg/HgSO4`. `NHE` is kept as the source writes it: most authors mean SHE, while strictly the two differ by a few millivolts. A conversion to RHE that treats NHE as SHE is `derived_nominal`, with `offset_V_vs_SHE_used` 0, `offset_basis_used` `assumed`, and the assumption in `formula`.
     *   Non-aqueous: `Ag/Ag+`, a silver wire in a non-aqueous Ag⁺ solution. Ag/AgNO3 and Ag⁺/Ag are the same couple. The salt, its concentration and the solvent go in `reference_electrode.filling_solution`, and potentials on two different fillings are not comparable without a ferrocene calibration.
     *   Non-aqueous: `Fc/Fc+`, the ferrocene couple used as an internal standard, also written Fc⁺/Fc. The electrode that actually measured goes in `reference_electrode`: a `pseudo_reference`, an `Ag/Ag+`, or another electrode.
     *   Non-aqueous: `Li/Li+` and `Na/Na+`, also written Li⁺/Li and Na⁺/Na.
+    *   When the scale names an electrode (`Ag/AgCl`, `SCE`, `Hg/HgO`, `Hg/HgSO4`, `Ag/Ag+`, `Li/Li+`, `Na/Na+`), `reference_electrode.type` is the same term; anything else is rejected. If the electrode in the cell was another one, calibrated to that scale (a bare silver wire on the `Li/Li+` scale), say so in `reference_electrode.model`. With `RHE`, `SHE`, `NHE` and `Fc/Fc+` the type is the electrode that was used.
     *   A non-aqueous scale governs, even when an aqueous double-junction reference measured the potential. Its potential has no RHE value (`rhe_basis` `not_applicable`, `value_V` null), unless the source calibrated the reference against RHE in that medium. That case is `derived_calibrated`, with the calibration in `conversion`. Any other RHE tier on a non-aqueous scale draws `NON_AQUEOUS_SCALE_ON_RHE`.
     *   A rotating electrode is not a cell. An RDE, RRDE or rotating cylinder (`sample.electrode_type` `RCE`) sits in a cell body named by `cell_type`. Its rotation is `liquid_flow` mode `rotating_electrode` with `rotation_rpm`. A rotating cylinder's mass transfer depends on its size, so it states its outer diameter and immersed length in `sample.geometry`.
 *   **`potential_setpoint_V`**: (Scalar) The applied potential vs the declared scale.
@@ -98,12 +106,18 @@ For records involving electrochemical cells or half-cell simulations.
 *   **`initial_sweep_direction`**: (Enum, Optional) `anodic` (positive-going, potential increasing) or `cathodic` (negative-going). On a linear sweep it is the only direction; on a cyclic sweep it is the branch that came first.
 *   **`potential_lower_V`**, **`potential_upper_V`**: (Scalar or `null`, Optional) The lower and upper limits of a sweep, on `potential_scale`, whatever the direction. They are the applied potential, as programmed or read back, and never iR-corrected. `null` means the source states no such limit: a window with one known limit writes the other as `null` rather than leaving it out (`SWEEP_LIMITS_INCONSISTENT`, `SWEEP_LIMITS_WITHOUT_SCALE`). A sweep's limits go here, never in `potential_setpoint_V`.
 *   **`potential_start_V`**: (Scalar, Optional) Where the sweep started, on `potential_scale`: inside the window or at one of its limits (a CV may start at the open-circuit potential).
-*   **`n_cycles`**: (Integer ≥ 1, Optional) How many cycles the protocol ran: sweep cycles of a cyclic sweep (one cycle is one sweep up and one down), or charge–discharge cycles of a galvanostatic cycling protocol. It is a count, never an index. The cycle a value or a series comes from is `cycle_number`, in the descriptor's `at` or in `series[].conditions`: a file holding cycle 2 of a CV has `cycle_number` 2, and `n_cycles` is the number of cycles that were run. A linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`). Cycles run before this measurement, such as an accelerated durability test before an LSV, are the sample's history, not this record's `n_cycles`. A record that also carries `context.modulation` for the same drive states the same number in both.
+*   **`n_cycles`**: (Integer ≥ 1, Optional) How many cycles the protocol ran: sweep cycles of a cyclic sweep (one cycle is one sweep up and one down), or charge–discharge cycles of a galvanostatic cycling protocol. It is a count, never an index. The cycle a value or a series comes from is `cycle_number`, in the descriptor's `at` or in `series[].conditions`: a file holding cycle 2 of a CV has `cycle_number` 2, and `n_cycles` is the number of cycles that were run. A linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`). Cycles run before this measurement, such as an accelerated durability test before an LSV, are the sample's history (`sample.material.notes`), not this record's `n_cycles`. A record that also carries `context.modulation` for the same drive states the same number in both.
 *   **`sweep_values_basis`**: (Enum, Optional) Where the sweep's programme values (limits, start, scan rate, cycles) come from: `programmed` (set on the potentiostat, or stated by the source as the programme), `measured_readback` (derived from the recorded potential and time), `not_reported`.
     *   These fields describe a sweep. On a record whose `control_mode` is not `potentiodynamic` or `mixed` they draw `SWEEP_FIELDS_WITHOUT_SWEEP` (`n_cycles` excepted, since it also counts charge–discharge cycles). A sweep that was a protocol step with no result of its own (a conditioning CV before a hold) is a series of its own, with these keys in its `series[].conditions`; it makes that series a sweep, not the record. When the sweep differs between series, each series states it there under the same keys, on the record's `potential_scale` unless the series states its own `potential_scale` in its conditions (a protocol step measured on another scale, as in [Record-Granularity](Record-Granularity.md#multi-step-protocols)).
 *   **`ir_compensation`**: (Object, Optional) iR compensation applied during measurement.
     *   **`method`**: (Enum) `none`, `automatic`, `manual`, `post_hoc`, `EIS_based`.
     *   **`percent`**: (Scalar) Percentage of iR compensation applied (e.g., 85).
+    *   **`cell_resistance_ohm`**: (Scalar) The uncompensated resistance the correction used, in ohm, e.g. from impedance.
+    *   **`applied_to_reported_potential`**: (Boolean) `true` when `potential_setpoint_V` already contains the correction, `false` when it is the potential as applied. For the value on RHE the same question is answered by `potential_vs_RHE.ir_corrected`.
+    *   **`notes`**: (String) Anything else about the correction.
+*   **`potential_vs_RHE`**: (Object) The potential on the RHE scale, with how it was obtained. See "The Potential Contract" below.
+*   **`reaction_notes`**: (String, Optional) A detail of the electrode reaction that the token cannot express. New records write `context.reaction.notes`.
+*   **`notes`**: (String, Optional) What no field above holds: a pre-conditioning step that recorded no trace, a detail of the cell or the protocol. Never a value that has a field.
 
 ### 3.4 `context.transport`
 How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-diffusion electrode reaches the catalyst from the gas phase; bubbled into the electrolyte it reaches it dissolved, and CO dissolves about 30 times less than CO2. A Faradaic efficiency is comparable with another only when both routes are known. Three questions, three lists. **Read `supply` first**: it is the statement about the catalyst.
@@ -124,7 +138,7 @@ How reactants and liquids reach the catalyst. CO2 or CO passed through a gas-dif
     *   **`path`** and **`arrival_phase`** (Required unless source is `none`, which has neither). Path: `porous_electrode` (from the gas side of a porous electrode: a GDE, an MEA, the porous electrode of a solid-oxide cell), `sparged_in_cell`, `presaturated_liquid`, `headspace`, `membrane_contactor`, `bulk_gas_flow`, `bulk_liquid`, `not_reported`. Arrival phase at the catalyst: `gas`, `dissolved` (any solute: CO2(aq), nitrate, urea), `liquid` (the species is the liquid itself, such as water as the solvent), `not_reported`.
     *   **Bubbled, saturated or circulated.** A gas bubbled through the liquid in the cell during the measurement is `sparged_in_cell`. A gas bubbled only before it (and perhaps kept above the liquid as a blanket), or an "X-saturated" electrolyte with no more detail, is `presaturated_liquid`. A gas-saturated electrolyte circulated through a flow cell is a closed loop: the gas is bubbled into a reservoir, and the liquid is pumped through the cell and back to it. That is `liquid_flow` `recirculating`, the stream entering the `reservoir`, and the path `presaturated_liquid`. All of these arrive `dissolved`.
     *   **`side`**: `cathode` or `anode`. An entry without a side is read as at the working electrode; a species consumed at the counter electrode (OH- at the anode of a CO2 electrolyzer) states its side.
-    *   **`partial_pressure`** `{value, unit}` (absolute); **`dissolved_concentration`** `{value, unit: M | mM | uM, basis: measured | stated_by_source}`; **`dissolved_concentration_estimate`** `{value, unit, method, inputs, reference, estimated_by}`, kept apart so an estimate is never read as a measurement and can be recomputed from its inputs.
+    *   **`partial_pressure`** `{value, unit}` (absolute, in `bar`, `kPa`, `Pa` or `atm`); **`dissolved_concentration`** `{value, unit: M | mM | uM, basis: measured | stated_by_source}`; **`dissolved_concentration_estimate`** `{value, unit, method, inputs, reference, estimated_by}`, kept apart so an estimate is never read as a measurement and can be recomputed from its inputs.
     *   **`generated_by`**: what makes an `intermediate` or a `generated_in_situ` species ("Au stripes").
 
 **Checks** (all warnings unless noted; tables in [Validation-Rules](Validation-Rules.md)):
@@ -240,7 +254,7 @@ When the new fields are written, the earlier ones, `flow_mode_notes` included, a
 For `in_silico` records, the model-level handling of physical conditions.
 *   **`solvation_model`**: (Enum) `none`, `implicit`, `explicit` — the ONLY field defined in v1.05.
 
-*   *Prohibition*: Numerical/engine parameters (dielectric constant, applied field, thermostat, barostat, time steps, k-point meshes, energy cutoffs, smearing widths) belong in **Computation.method**, not Context. They are not Context fields in v1.05; if intended as such, the schema must be amended first.
+*   *Prohibition*: Numerical and engine parameters are not Context. K-points, cutoffs and smearing have fields in `computation.method`, the dielectric constant of the solvent in `computation.potential_method`; a thermostat, a barostat, a time step or an applied field goes in `computation.method.notes`.
 
 ### 3.6 `context.modulation`
 A control variable **driven periodically** rather than held constant. One structure serves a
@@ -319,7 +333,7 @@ These fields are optional but strongly recommended; omitting them limits agent r
 *   `context.electrochemistry.pH` (if aqueous)
 
 ### 4.2 In Silico
-*   `context.temperature_K` (0 for static DFT)
+*   `context.temperature_K` (0 for an electronic energy; section 3.1a)
 *   `context.simulation_assumptions.solvation_model`
 
 ## 5. Prohibitions
@@ -327,14 +341,14 @@ These fields are optional but strongly recommended; omitting them limits agent r
 To maintain semantic clarity, the Context block **must not contain**:
 
 1.  **Hardware Details**: "Heater Model 3000" or "Beamline Slit Size" belongs in the **System** block or **Assets** metadata. Context records the *Temperature*, not the *Heater*.
-2.  **Sample Preparation History**: "Calcined at 400C" is **Sample Provenance**, not Context. Context describes the state *during* the record's acquisition, not prior to it.
+2.  **Sample Preparation History**: "Calcined at 400 C" goes in `sample.material.notes`, not Context. Context describes the state *during* the record's acquisition, not prior to it.
 3.  **Measured Responses**: Use the **Measurement Payload** for dependent variables. Do not put the *measured* current in Context if it was the response to a voltage step; only the voltage *setpoint* belongs in Context.
 4.  **Method Parameters**: DFT cutoffs, basis sets, or integration times belong in **Computation.method** or **Measurement.series**, not Context. Context describes the *physical system's state*, not the *probe's parameters*.
 
 ## 6. Design Principles
 
-1.  **Agent-Centric**: Context fields are strictly scalar or categorical to support easy SQL-like filtering by agents (e.g., `WHERE context.temperature_K = 300` or `WHERE context.electrochemistry.pH > 7`).
-2.  **No Vectors**: Context **must not** contain vectors, arrays, or time-series data. Any dynamic condition is either a Measurement Payload (if observed) or an Asset (if complex protocol).
+1.  **Agent-Centric**: A condition is a number or a term in a field of its own, to support easy SQL-like filtering by agents (e.g., `WHERE context.temperature_K = 300` or `WHERE context.electrochemistry.pH > 7`).
+2.  **No Data**: Context holds no measured vector and no time series. A condition that was recorded over time is a series in Measurement; a periodic one is described by `modulation`; a complex protocol is an Asset. The lists Context does hold (`transport.liquid_flow`, `streams`, `supply`, `modulation.levels`) describe the set-up, one entry per compartment, inlet, species or level.
 3.  **Minimalism**: Only include conditions that actively define the thermodynamic or physical state relative to the scientific claim; omit irrelevant factors.
 4.  **Composability**: Sub-blocks can be mixed. A "heated electrochemical flow cell" record will contain `thermodynamics`, `electrochemistry`, and `transport` blocks simultaneously.
 
@@ -348,7 +362,7 @@ To maintain semantic clarity, the Context block **must not contain**:
 |---|---|---|
 | PRIMARY | `potential_setpoint_V` + `potential_scale` (and descriptor/channel potentials via their unit token) | Exactly as measured/reported. Never altered. |
 | REFERENCE SPEC | `reference_electrode` {type, filling_solution, offset_V_vs_SHE, offset_basis, model} | Required when `potential_scale` names a physical electrode. The filling solution is the INTERNAL liquid inside the reference electrode body — not the cell electrolyte (that is `electrolyte`). It sets the reference potential via the Cl⁻ activity at the Ag/AgCl wire: sat. KCl → 0.197 V, 3 M → 0.210 V, 1 M → 0.235 V vs SHE. Vendor naming "Ag/AgCl (3 M KCl)" refers to this filling. |
-| DERIVED | `potential_vs_RHE` {value_V, lower_V, upper_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` may be null only with an explicit `not_*` rhe_basis, so records can never silently fall off the potential axis, or on a sweep, which has no single potential and states its window on RHE in `lower_V` and `upper_V` (below). |
+| DERIVED | `potential_vs_RHE` {value_V, lower_V, upper_V, rhe_basis, uncertainty_V, ir_corrected, conversion} | The canonical query axis. `value_V` is null only with an explicit `not_*` rhe_basis, so that no record silently falls off the potential axis, or on a sweep, which has no single potential and states its window on RHE in `lower_V` and `upper_V` (below). The validator does not catch a null under another basis. |
 
 ### Trust tiers (`rhe_basis`)
 
@@ -416,7 +430,7 @@ Many papers on gas-diffusion and membrane-electrode-assembly cells run at a fixe
 - `potential_vs_RHE: {value_V: null, rhe_basis: "not_reported"}` for a half cell, or `"not_applicable"` for a two-electrode device, with `cell_voltage` in `V_cell` when the source gives it;
 - the complete cell description: `cell_type`, what it is fed (`context.transport.streams` and `supply`), the electrolyte and any anolyte, the temperature, and for a two-electrode device the membrane, the active area and the catalyst and loading on each side.
 
-A galvanostatic performance record that says nothing about its potential is rejected (`GALVANOSTATIC_NO_POTENTIAL`). A record that states the potential was not reported is complete: it stays off the potential axis and is found by its current, its cell and its products.
+A galvanostatic half-cell performance record that says nothing about its potential is rejected (`GALVANOSTATIC_NO_POTENTIAL`). A record that states the potential was not reported is complete: it stays off the potential axis and is found by its current, its cell and its products.
 
 Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
 
@@ -436,7 +450,28 @@ Example, a literature CO2RR record at a fixed current in a gas-diffusion cell:
 }
 ```
 
+### The fields of `potential_vs_RHE`
+
+| Field | Meaning |
+|---|---|
+| `value_V` | The operating potential on RHE: the setpoint of a potentiostatic hold, the steady measured potential of a galvanostatic one. `null` on a sweep and with a `not_*` tier. |
+| `lower_V`, `upper_V` | The window of a sweep on RHE. |
+| `rhe_basis` | (Required) The trust tier, above. |
+| `uncertainty_V` | The estimated uncertainty of the value on RHE, in V: the reference offset and the pH together. |
+| `ir_corrected` | `yes`, `no` or `unknown`: whether the RHE value contains an iR correction. It may differ from the primary potential. |
+| `conversion` | How the value was computed (next). |
+
 ### Conversion provenance
+
+| Field of `conversion` | Meaning |
+|---|---|
+| `input_path` | Which value of the record was converted: `context.electrochemistry.potential_setpoint_V`, `descriptors:steady_state_potential`, or on a sweep the potential axis of the series. |
+| `from_scale` | The scale it was on, e.g. `Ag/AgCl`. |
+| `formula` | The formula used, e.g. `E_RHE = E_meas + offset_V_vs_SHE + 0.0591*pH`; the source's own when it gives one. |
+| `offset_V_vs_SHE_used`, `offset_basis_used` | The reference's offset against SHE that went into the formula, and where it comes from (`tabulated`, `vendor_spec`, `calibrated`, `reported_by_source`, `assumed`). |
+| `pH_used`, `pH_basis_used` | The pH that went into the formula, and whether it was `measured`, `nominal` or `buffered_assumed`. |
+| `rhe_conversion_offset_V` | One calibrated constant in place of offset and pH (below). |
+| `converted_by`, `converted_utc` | Who or which program converted it, and when. |
 
 `conversion` snapshots its inputs (`pH_used`, `offset_V_vs_SHE_used`) even though they duplicate context fields — deliberately, so a later context edit cannot silently invalidate the derivation. The validator recomputes derived values from their own frozen inputs and rejects records where value and provenance disagree by more than 5 mV.
 
@@ -450,14 +485,14 @@ The validator follows the SIGN in `conversion.formula`, so you may keep the sour
 
 This single additive value includes both the electrode offset and the Nernst pH term, corrected for individual-electrode drift. Records using it carry `rhe_basis: derived_calibrated` — the trust tier meta-analyses filter for. The as-measured value remains untouched, always.
 
-### Deprecated by this contract (validator rejects on new writes)
+### Deprecated by this contract (rejected in the block named)
 
 | Old | New home |
 |---|---|
-| `scale_is_converted` | gone — primaries are by definition unconverted; conversion status lives in `potential_vs_RHE` |
+| `context.electrochemistry.scale_is_converted` | gone — primaries are by definition unconverted; conversion status lives in `potential_vs_RHE` |
 | free-text `system.configuration.reference_electrode` | structured `context.electrochemistry.reference_electrode` |
 | formula strings in `system.configuration.potential_conversion` | `potential_vs_RHE.conversion.formula` |
-| `actual_iR_corrected_potential_V_vs_RHE` | `potential_vs_RHE` with `ir_corrected: "yes"` |
+| `context.electrochemistry.actual_iR_corrected_potential_V_vs_RHE` | `potential_vs_RHE` with `ir_corrected: "yes"` |
 
 Descriptor potentials declare scale by unit token only: `V_RHE`, `V_SHE`, `V_ref` (requires the reference_electrode block), `V_cell` (full-cell, never on the RHE axis).
 

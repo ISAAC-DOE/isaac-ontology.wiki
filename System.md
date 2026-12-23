@@ -14,13 +14,13 @@ The System block captures the **infrastructure used to execute the record**, dis
 *   **Not Measurement**: Does not describe the observed signals (Response).
 *   **Not Assets**: Does not contain the raw files or data objects (Evidence).
 
-**Normative Rule**: Information belongs in System only if removing it does not change the scientific meaning or validity of the record's claims. If removal would render the record scientifically ambiguous (e.g., removing temperature), it belongs in Context.
+**Normative Rule**: System says how the sample was looked at: by which technique, where, with what. What the sample itself was under (temperature, potential, gas) belongs in Context.
 
 ## 2. Normative Object Structure
 
-The System block structure is strictly defined. Ad-hoc fields are prohibited.
+The fields below are fixed, and an unknown one is rejected. The one open place is `system.configuration` (section 2.5).
 
-**Validation Rule**: A valid System block must include `system.domain` and `system.technique`. At least one of `system.facility` or `system.instrument` should also be present. `system.configuration` is optional.
+**Validation Rule**: A valid System block must include `system.domain` and `system.technique`. A record should also say where the work was done (`system.facility`) and, for a measurement, on what (`system.instrument`), as far as the source says; without them nobody finds it by facility or instrument. `system.configuration` and `system.session` are optional.
 
 ### 2.1 `system.domain`
 *   **Type**: Enum (Required)
@@ -122,12 +122,13 @@ The System block structure is strictly defined. Ad-hoc fields are prohibited.
 ### 2.3 `system.facility`
 Describes the physical or organizational location of the system.
 *   **`facility_name`**: (String) Named facility or center, e.g., "Stanford Synchrotron Radiation Lightsource", "NERSC".
-*   **`organization`**: (String) e.g., "SLAC National Accelerator Laboratory", "DOE".
+*   **`organization`**: (String) The institution that runs it, e.g., "SLAC National Accelerator Laboratory", in the spelling of `system.organizations` ([[Controlled-Vocabulary]]).
 *   **`site`**: (String, Optional) Synchrotron/lab site, e.g., "SSRL", "ESRF".
 *   **`endstation`**: (String, Optional) Endstation identifier.
 *   **`laboratory`**: (String, Optional) Laboratory name.
 *   **`beamline`**: (String, Optional) Specific beamline identifier (e.g., "15-2").
 *   **`cluster`**: (String, Optional) Logical compute cluster name (e.g., "Perlmutter").
+*   **`notes`**: (String, Optional) What the fields above do not say.
 
 ### 2.4 `system.instrument`
 Describes the hardware that made a measurement. **A calculation has no instrument** (`CODE_OUTSIDE_METHOD`): its code is `computation.method.code` and the computer it ran on is `system.facility` (section 3).
@@ -142,51 +143,43 @@ Describes the hardware that made a measurement. **A calculation has no instrumen
     *   `nmr_spectrometer`
 *   **`instrument_name`**: (String) Local name or ID (e.g., "HiQ", "Station 1", "Titan").
 *   **`vendor_or_project`**: (String, Optional) Manufacturer (e.g., "Thermo Fisher", "BioLogic").
+*   **`notes`**: (String, Optional) What the fields above do not say.
 
 **Constraint**: Logical subsystems (detectors, monochromators, electrodes) must not be elevated to instrument; they belong in `system.configuration`.
 **Prohibition**: No active settings (e.g., voltage, scan range) in this block.
 
 ### 2.5 `system.configuration`
-Describes static or semi-static hardware/software configuration identifiers.
-*   **Structure**: Flat object containing categorical keys.
-*   **Validation Rule**: Numeric values that could reasonably be scanned, optimized, or swept are **prohibited**. Only identifiers and categorical labels are allowed.
-*   **Stability Rule**: Configuration keys must be stable across repeated executions of the same setup; run-specific variations are prohibited.
-*   **Allowed**:
+The settings of the station that have no field of their own. It is the open place of the System block: the validator accepts any key, so every technique can write its specifics here. It is not an electrochemistry field.
+*   **Structure**: one key, one value: a string, a number, or true or false. Keep it flat; a setting inside a nested object is hard to find.
+*   **Unit in the key**: a number carries its unit in its name: `pass_energy_eV`, `entrance_slit_um`.
+*   **What goes here**: the fixed set-up of the instrument during this record: detector, monochromator crystal, slits, pass energy, photon energy of a fixed-energy measurement, GC column, channel, counter electrode, compute architecture.
+*   **Canonical keys**, used for these things and no others:
     *   `detector_model`
     *   `monochromator_crystal` (e.g., "Si(311)")
     *   `spectrometer_geometry` (e.g., "Von Hamos")
-    *   `compute_architecture` (e.g., "NVIDIA A100 GPU")
-    *   `code_version` (for software)
-    *   `container_image` (A pinned container or environment identifier, e.g., Docker/Singularity image tag or digest)
-    *   `channel_id`
-    *   `electrode_configuration` (e.g., "RDE", "three_electrode")
-    *   ~~`reference_electrode`~~ — MOVED (2026-06-13): the structured home is `context.electrochemistry.reference_electrode`; the validator rejects it here
-    *   `counter_electrode` (e.g., "CFP", "Pt_wire")
-    *   ~~`membrane`~~ — MOVED: structured home is `context.electrochemistry.membrane`; the validator rejects it here.
-    *   `gc_column_type` (e.g., "PLOT_Q", "Hayesep D")
-    *   `gc_model`
-    *   `cell_geometry` (e.g., "1cm2_exposed")
-    *   ~~`anolyte`~~ — MOVED: structured home is `context.electrochemistry.anolyte`; the validator rejects it here (and it carries a numeric concentration, which configuration forbids).
-    *   `product_detection_gas` (e.g., "online_GC")
-    *   `product_detection_liquid` (e.g., "HPLC", "NMR")
     *   `beam_attenuator`
-*   **Prohibited**:
-    *   Slit sizes
-    *   Voltages / Energies
-    *   Temperatures
-    *   Scan ranges / Time steps
-    *   Convergence thresholds
-*   **Has a field of its own**: the scan rate of a potential sweep is `context.electrochemistry.scan_rate_mV_s`, with the rest of the sweep ([Context](Context.md#sweeps-cv-lsv)). Written here it draws `CONFIG_KEY_HAS_A_FIELD`.
+    *   `channel_id`
+    *   `electrode_configuration` (the wiring, e.g., "three_electrode"; the cell body is `context.electrochemistry.cell_type`)
+    *   `counter_electrode` (e.g., "CFP", "Pt_wire")
+    *   `cell_geometry` (a feature of the cell that `cell_type` does not say; the exposed area is `sample.geometry.geometric_area_cm2`)
+    *   `gc_column_type` (e.g., "PLOT_Q", "Hayesep D"), `gc_model`
+    *   `product_detection_gas` (e.g., "online_GC"), `product_detection_liquid` (e.g., "HPLC", "NMR")
+    *   `compute_architecture` (e.g., "NVIDIA A100 GPU")
+    *   `container_image` (a pinned container, e.g., a Docker image tag or digest)
+    *   `code_version`: the version of the acquisition software of a measurement. On a calculation it is rejected (`CODE_OUTSIDE_METHOD`): write `computation.method.code_version`.
+*   **What has a field of its own goes there, not here**:
 
-#### Observed configuration keys by domain (corpus snapshot 2026-06-24)
+    | Setting | Its home |
+    |---|---|
+    | temperature, pressure, atmosphere | `context.temperature_K`, `context.thermodynamics` |
+    | applied potential or current, scan rate, sweep limits | `context.electrochemistry` (`CONFIG_KEY_HAS_A_FIELD` for the scan rate) |
+    | cell body, reference electrode, membrane or separator, anolyte, a potential conversion | `context.electrochemistry` (`cell_type`, `reference_electrode`, `membrane`, `anolyte`, `potential_vs_RHE.conversion`; each is rejected here, `WRONG_BLOCK`) |
+    | gas and liquid flows | `context.transport` |
+    | how a spectrum was detected and its energy axis calibrated | `measurement.energy_axis` |
+    | what was scanned | the axis of the series, `measurement.series[].independent_variables` |
+    | code, functional, cutoffs, k-points | `computation.method` |
 
-`system.configuration` is an **open namespace** — the validator accepts any categorical/identifier key here (subject to the numeric-scan prohibition above). It is **not** an electrochemistry field: the same namespace carries each technique's station specifics. Reuse an existing key before inventing a synonym. Counts are out of 678 records and indicate convention strength, not a requirement.
-
-*   **X-ray photoelectron / absorption spectroscopy:** `analyzer`, `analyzer_slit_um`, `pass_energy_eV`, `pass_energy_basis`, `photon_energy_eV`, `excitation_energy_eV`, `entrance_slit`, `exit_slit`, `sample_position_xyz` (~95 each).
-*   **Electrochemistry station:** `counter_electrode` (221), `product_detection_gas` (229), `product_detection_liquid` (224), `electrode_configuration` (101), `instrument_id`/`channel_id`/`booster_amps` (100).
-
-The XPS cluster and the EC cluster sharing one open namespace is the schema working as intended: a fixed spine, domain-specific leaves.
-
+*   **Keys in use (6,412 records, 2026-12-22; reuse before inventing):** X-ray photoelectron spectroscopy: `analyzer`, `analyzer_slit_um`, `pass_energy_eV`, `pass_energy_basis`, `photon_energy_eV`, `excitation_energy_eV`, `entrance_slit`, `exit_slit`, `sample_position_xyz` (about 95 records each). Electrochemistry: `electrode_configuration`, `channel_id`, `instrument_id`, `booster_amps` (1,101 each), `product_detection_gas` (343), `product_detection_liquid` (338), `counter_electrode` (334). X-ray absorption: `monochromator_crystal` (52). Diffraction: `wavelength_angstrom`.
 
 ### 2.6 `system.session`
 The measurement **sitting** a record came from: one continuous period under one calibration, on
@@ -198,8 +191,8 @@ one instrument. Optional.
 *   **`notes`**: (String).
 *   *Why it exists*: two records from one session share calibration, drift and setup, so they
     are **not independent confirmations of each other** however separately they are stored. The
-    discovery engine reads this when deciding what corroborates what — see
-    [[Ecosystem]].
+    discovery engine reads this when deciding what corroborates what; see
+    [Ecosystem](Ecosystem#when-two-records-are-independent-evidence).
 *   *Constraint*: for a COMPUTED record there is no session to declare. The equivalent shared
     cause is the calculational setup, which lives in `computation.method` (`code`,
     `code_version`, `functional_name`, `pseudopotential`) — see [[Computation]]. Do not
@@ -219,15 +212,15 @@ For `domain = "computational"`:
 
 ## 4. Updates and Versioning
 
-**Rule**: Changes to System fields do not imply a new scientific record unless accompanied by changes in Measurement, Context, or Descriptors. A new detector model string is a metadata update, not a new scientific observation.
+**Rule**: Correcting how an instrument was described is an edit of the same record. A measurement with another technique or on another instrument is another record.
 
 ## 5. Prohibitions
 
 To maintain semantic clarity, the System block **must not contain**:
 
 1.  **Environmental Conditions**: Temperature, Pressure, pH, or Applied Potential belong in **Context**.
-2.  **Sample Preparation**: Synthesis history or preparation steps belong in **Sample.provenance** or **Links** (lineage).
-3.  **Method Parameters**: Active scan parameters, integration times, or simulation constraints belong in **Measurement** or **Computation**.
+2.  **Sample Preparation**: How the sample was made belongs in `sample.material.notes`.
+3.  **Method Parameters**: The scanned range and the settings of one series belong in **Measurement** (`series[].independent_variables`, `series[].conditions`), those of a calculation in **Computation**.
 4.  **File References**: Paths to raw data or logs belong in **Assets**.
 5.  **Scientific Claims**: Interpretation of the instrument's quality or performance belongs in **Descriptors**.
 
@@ -235,7 +228,7 @@ To maintain semantic clarity, the System block **must not contain**:
 
 1.  **Infrastructure-based filtering**: Agents may use `system.technique` and `system.facility` to route records to specialized parsers or validators and to flag known hardware issues (e.g., "Flag records from Detector X during outage Y").
 2.  **Cross-domain discovery**: Agents may query `system.technique` to find both experimental and computational records for the same physical observable (e.g., XAS measurements and DFT simulations of the same edge).
-3.  **Provenance**: Agents may use System to audit the lineage of infrastructure (e.g., "Find all records produced by VASP 5.4.4").
+3.  **Provenance**: Agents may use System to audit the lineage of infrastructure (e.g., "Find all records from beamline 15-2"). For a calculation the code and its version are in `computation.method`.
 4.  **No Scientific Inference**: Agents **must not** infer scientific equivalence based on System similarity (e.g., two records from the same beamline are not necessarily comparable).
 
 ## 7. Minimal Examples
@@ -248,7 +241,7 @@ To maintain semantic clarity, the System block **must not contain**:
   "facility": {
     "facility_name": "Stanford Synchrotron Radiation Lightsource",
     "site": "SSRL",
-    "organization": "SLAC",
+    "organization": "SLAC National Accelerator Laboratory",
     "beamline": "15-2"
   },
   "instrument": {
@@ -296,7 +289,7 @@ To maintain semantic clarity, the System block **must not contain**:
   },
   "configuration": {
     "channel_id": "1",
-    "electrode_configuration": "RDE"
+    "electrode_configuration": "three_electrode"
   }
 }
 ```

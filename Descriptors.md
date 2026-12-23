@@ -8,13 +8,13 @@ Descriptors are distinct from metadata, which describes context (temperature, da
 
 **Rule**: If a quantity can be directly used in reasoning, comparison, or modeling without further processing, it belongs in a descriptor.
 
-**Claim Grounding**: Every descriptor implicitly asserts a claim grounded in either the current record’s Measurement or an explicit cross-record reference. Descriptors must not exist without a grounding path, even if that path is implicit.
-*   **Grounding Pathways**: Satisfied by (1) Implicit grounding in the current record's **Measurement** (default), (2) Explicit grounding via a cross-record reference (`relative_to`), or (3) Imported grounding when `source = imported` (e.g., literature).
+**Claim Grounding**: Every descriptor rests on something the record names. A value without such a ground must not be written.
+*   **What it can rest on**: the record's **Measurement** (the usual case); its **Computation**, for a calculated value; the cited paper or database entry, for a value taken from there (`source: imported`); another record, for a difference (`relative_to`).
 *   **Note**: Grounding does not require a pointer to raw data, only to an interpreted Measurement context.
 
 Descriptors are the primary unit of belief used by autonomous agents. Descriptors **MUST NOT** duplicate raw vectors or payload data.
 
-The same envelope applies regardless of domain: whether the claim is a catalytic `turnover_frequency`, an XRD `phase_fraction`, or an XAS `edge_position`, it is the same machinery. Characterization claims (spectra of any material) are first-class descriptors, not a subordinate case of electrochemistry.
+The same envelope applies regardless of domain: whether the claim is a catalytic `turnover_frequency`, an XRD `phase_fraction`, or an XAS `edge_position`, it is the same machinery. What was read from a spectrum of any material is as much a descriptor as a catalytic rate; the spectrum itself stays in `measurement.series`.
 
 ## 2. Descriptor Envelope
 
@@ -24,29 +24,30 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 
 *   `name`: The quantity, and nothing else: a lowercase class, optionally followed by dot-qualifiers (`half_wave_potential`, `adsorption_energy.CO`, `layer_thickness.CuOx`). Never a reaction, a technique, a condition or a sample. See Section 8; the validator enforces it.
 *   `kind`: Enumerated type classification (see Section 3).
-*   `source`: Origin type (`auto` | `manual` | `imported`).
+*   `source`: How the value came into the record: `auto` (a program computed it from the data), `manual` (a person or an agent determined it from the data), `imported` (taken from a paper, a database or another file, also when read off a figure).
 *   `value`: The asserted quantity. Allowed types are:
     *   **scalar numeric**
     *   **scalar string** (categorical)
     *   **boolean**
     *   **small fixed-length numeric vectors** (model parameters only)
-    Nested JSON objects are **forbidden** inside `value`.
-*   `uncertainty`: Quantitative confidence or error bounds (see Section 4).
+    Never `null` (rejected) and never a nested object: a value inside an object is found by no query.
+*   `uncertainty`: Quantitative confidence or error bounds, or the statement that the source gives none (see Section 4).
 
 **Optional**:
 
-*   `unit`: Physical unit. By convention, required whenever `value` is numeric (a convention, not a schema constraint).
+*   `unit`: Physical unit, given with every number; `dimensionless` or `fraction` when it has none. For a canonical class the validator requires the canonical unit (Section 8).
 *   `definition`: Operational definition of the quantity (not narrative).
 *   `relative_to`: Reference state for `differential` descriptors (see Section 3).
+*   `aggregates`: Which descriptors of the same block this one sums (see Section 2b).
 *   `at`: The condition at which this value holds, with the unit in the key. Values are numbers, except `sweep_branch` (a term) and `cycle_number` (a whole number). Two kinds:
     *   **A coordinate inside a series**: `time_s`, `temperature_K`, `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`. Example: `cell_voltage` at `time_s` = 3600.
     *   **A read-out point on a sweep**: `current_density_mA_cm2` (geometric area), `current_density_ECSA_mA_cm2` (per electrochemically active area), `potential_V_RHE`. Example: `overpotential` = 0.32 V with `at.current_density_mA_cm2` = 10 is "the overpotential needed to reach 10 mA/cm2"; `mass_activity` with `at.potential_V_RHE` = 0.9 is "the mass activity at 0.9 V_RHE". Read-out keys are allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (a sweep) or `mixed` (a protocol of holds and sweeps); a record held at one potential or one current states that operating point once, in context (`potential_setpoint_V` + `potential_vs_RHE`, or `current_setpoint_mA_cm2`). Read-out current densities follow the IUPAC sign convention (ADR-001): negative for cathodic reactions, so the HER overpotential at 10 mA/cm2 carries `current_density_mA_cm2` = -10. A current density the source prints without a sign is stored with the sign of its current (negative for a reduction), and the definition says the source printed a magnitude. A current density that locates a value is the reaction's current and follows the reaction's sign (`SIGN_CONVENTION`), while a `current_density` value is the current measured at its point and carries that sign, positive in the anodic region of a CV of a cathodic reaction.
     *   **The branch of a cyclic sweep**: `sweep_branch`, one of `anodic` (the positive-going sweep), `cathodic` (the negative-going sweep), `branch_mean` (read off the current-averaged curve, j_mean(E) = (j_anodic(E) + j_cathodic(E))/2) or `not_reported` (the source does not say). The mean cancels the double-layer charging current, which adds on one branch and subtracts on the other; it does not cancel a redox wave that differs between the branches. A potential at a current on `branch_mean` is where the averaged curve reaches that current, never the mean of two potentials read off the two branches. A capacitive or background subtraction is processing (`measurement.processing`), not a branch. On a Ni oxide the anodic branch at 3 mA/cm2 can read about 90 mV lower than the branch mean because of the Ni oxidation wave, while at 10 mA/cm2 the two agree. On a cyclic sweep, state the branch on every value read at a point and on every value of a class read off the curve (`descriptors.sweep_curve_classes`: a Tafel slope, an onset potential), and follow the source's convention when it states one (`SWEEP_BRANCH_UNSTATED`, warning). A linear sweep has one branch, its direction (`context.electrochemistry.initial_sweep_direction`), and no branch mean (`BRANCH_CONTRADICTS_SWEEP`). Like the other read-out keys, only on a sweep.
-    *   **The cycle**: `cycle_number`, the cycle a value was read in, counted from 1 at the start of the protocol: a CV cycle, or a charge–discharge cycle. It is an index, at most `context.electrochemistry.n_cycles` (the number of cycles run, `CYCLE_NUMBER_EXCEEDS_CYCLES`), and a linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`): a half-wave potential measured after 10,000 durability cycles carries those cycles as the sample's history. Unlike the read-out keys it is allowed on any record, since cycling protocols are not all sweeps: a capacity retention after 200 charge–discharge cycles carries `cycle_number` 200.
+    *   **The cycle**: `cycle_number`, the cycle a value was read in, counted from 1 at the start of the protocol: a CV cycle, or a charge–discharge cycle. It is an index, at most `context.electrochemistry.n_cycles` (the number of cycles run, `CYCLE_NUMBER_EXCEEDS_CYCLES`), and a linear sweep has none (`CYCLES_ON_A_LINEAR_SWEEP`): durability cycles run before a sweep are the sample's history and go in `sample.material.notes`. Unlike the read-out keys it is allowed on any record, since cycling protocols are not all sweeps: a capacity retention after 200 charge–discharge cycles carries `cycle_number` 200.
 
 **Not descriptor fields**: `generated_utc` and `generated_by` are **not** part of the descriptor object — they belong to the enclosing **Descriptor Output** (see Section 6).
 
-**Constraint**: Descriptors without explicit uncertainty are invalid.
+**Constraint**: A descriptor without the `uncertainty` object is rejected.
 
 
 ## 2b. Component Sets, Aggregates and Completeness
@@ -61,8 +62,9 @@ adsorption energy, a band gap, a barrier, an MLIP force.
 sums. Two consequences, both arithmetic:
 *   The aggregate is excluded from any closure sum, so it is not counted alongside its own
     members.
-*   Where the members are present, their sum is checked against the aggregate
-    (`AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` beyond 0.02).
+*   Where the members are present, their sum should equal the aggregate. The validator checks
+    it when the aggregate's own name belongs to a component family, such as
+    `faradaic_efficiency.C2plus` (`AGGREGATE_DISAGREES_WITH_ITS_MEMBERS` beyond 0.02).
 
 For common families the aggregation is already known from
 `descriptors.aggregate_descriptors` in the [[Controlled-Vocabulary]]; a record's own
@@ -79,8 +81,9 @@ Does the block report ALL the components, or only some?
 Calibration to better than ~10% is difficult and minor species routinely go unquantified, so a
 slate that does not close is **normal science**. The closure band is symmetric at ±10% and
 nothing inside 0.90–1.10 is flagged. What a machine cannot do is tell an undeclared gap from a
-measurement that failed to balance — so declaring `completeness` silences the advisory
-entirely, while over-closure still warns because it has no benign reading.
+measurement that failed to balance. A block that says `major_components_only` or `partial`, or
+names what is missing in `unquantified`, is therefore not flagged. A sum above the total is
+always flagged.
 
 ```json
 "completeness": {"quantified": "major_components_only",
@@ -100,11 +103,11 @@ Intrinsic quantitative properties of the system — any domain. Covers spectrosc
 ### `differential`
 Quantities defined relative to a specific reference state or record.
 *   **Value Type**: Numeric.
-*   **Required Field**: `relative_to`. The schema accepts **either** a bare string label (e.g., `"pure_Cu"`, `"IrO2"`) **or** a structured object containing:
+*   **Goes with it**: `relative_to`. The schema accepts **either** a bare string label (e.g., `"pure_Cu"`, `"IrO2"`) **or** a structured object containing:
     *   `record_id`: ULID of the reference record.
     *   `reference_label`: Human-readable name of the reference state.
     *   `operation`: The comparison operation (e.g., `subtract`, `ratio`, `delta`).
-*   **Constraint**: A `differential` claim must name the reference state it is measured against. For machine-traceable comparisons, prefer the structured object with an explicit `record_id` (ULID) over a bare label.
+*   **Constraint**: A `differential` claim names the reference state it is measured against; without it the number means nothing (the validator does not check this yet). For machine-traceable comparisons, prefer the structured object with an explicit `record_id` (ULID) over a bare label.
 
 ### `categorical`
 Discrete classifications or labels assigned to the system.
@@ -121,7 +124,7 @@ Claims about distance, similarity, or nearest neighbors in a feature space.
 ### `model`
 Parameters derived from fitting physical or statistical models.
 *   **Value Type**: Numeric or Vector.
-*   **Encoding**: The descriptor object permits no `model_id` slot (`additionalProperties: false`). Identify the model in `definition`, and reference the fitting code/workflow via `asset_ids` on the parent record.
+*   **Encoding**: The descriptor object permits no `model_id` slot (`additionalProperties: false`). Identify the model in `definition`, and attach the fitting code or workflow as an asset (`content_role: processing_script` or `workflow_recipe`).
 *   **Example**: `coordination_number_fit`, `diffusion_coefficient`.
 
 ### `theoretical_metric`
@@ -141,37 +144,43 @@ Key theoretical outcomes from computational studies.
 
 ## 4. Uncertainty Model
 
-As stated in the envelope (Section 2), uncertainty is mandatory; "unknown" or omitted uncertainty is not allowed. The `uncertainty` object has `additionalProperties: false` — the **only** permitted keys are `sigma`, `unit`, `confidence`, `basis`, `notes`, and `bounds`. Uncertainty represents confidence in the descriptor value, not raw measurement noise.
+As stated in the envelope (Section 2), the `uncertainty` object is mandatory. When the source gives no uncertainty, say so: `"uncertainty": {"basis": "not_reported"}`. The **only** permitted keys are `sigma`, `unit`, `confidence`, `basis`, `notes`, and `bounds`. Uncertainty represents confidence in the descriptor value, not raw measurement noise.
 
 ### Numeric
 *   `sigma` (+ `unit`): Standard deviation (normal distribution assumption). Preferred form.
 *   `bounds`: `[lower, upper]` interval (alternative to `sigma`).
-*   `confidence`: Confidence level for an interval (e.g., `0.95`).
+*   `confidence`: How often the interval in `bounds` is meant to hold the true value (`0.95` for a 95% interval).
 
 ### Categorical
-*   `confidence`: Probability score [0.0 - 1.0] for the assigned label.
+*   `confidence`: How probable the assigned label is, from 0 to 1.
 
 ### Provenance of the uncertainty
-*   `basis`: Where the uncertainty came from (`reported` | `digitization_estimate` | `assumed` | `not_reported`). Do **not** encode "not reported" as `sigma: 0`.
+*   `basis`: Where the uncertainty came from: `reported` (the source gives it), `digitization_estimate` (reading a value off a figure), `propagated` (computed from the uncertainties of the inputs), `method` (the known error of the method), `assumed`, `exact` (a counted or defined number), `not_reported`. Do **not** encode "not reported" as `sigma: 0`: a zero says the value is exact.
 *   `notes`: Optional free-text qualifier.
 
 ## 5. Provenance and Method
 
-Traceability is enforced at the **Descriptor Output** level (not on the individual descriptor) via the `generated_by` field and an optional `method` string.
+Who or what produced a value, how, and from which figure is stated once per output block, not on each descriptor (Section 6). Code, scripts and workflows are never embedded in a descriptor: attach them as assets, and name the one that processed the data in `measurement.processing.recipe_link`.
 
-*   `generated_by`: An object on the output `{agent, version, author, notes}` identifying the agent (e.g., `isaac_xas_agent`) and version, or the human reviewer.
-*   `method`: A descriptive summary of the extraction logic on the output. This is **descriptive**, not executable.
+## 6. Descriptor Outputs
 
-Code, scripts, and workflows are never embedded in the descriptor. They must be referenced via `asset_ids` in the parent record if reproducibility is required.
+`descriptors.outputs[]` holds one block for each pass that generated values: one analysis run, one reading of a paper, one expert's review.
 
-## 6. Descriptor Outputs and Versioning
+| Field of an output block | Meaning |
+|---|---|
+| `label` | (Required) A short name for the block, unique in the record: `steady_state_metrics`, `fig_3a_readings`. |
+| `generated_utc` | (Required) When the values were generated, `2026-06-11T14:30:00Z`. For a value read in a paper, when it was read. Placeholders are rejected. |
+| `generated_by` | (Required) `{agent, version, author, notes}`: the program, pipeline or person that generated the values, its version, who ran it, and anything else. Give at least `agent`. |
+| `method` | How the values were obtained from the data, in words: `"Gas chromatography of the cathode outlet gas, mean of the last three injections"`. Descriptive, not executable. |
+| `source_figure_refs` | (Array) For values read from a paper: the figures and tables they were read from, as the paper numbers them, `["Fig. 3a", "Table S2"]`. It says that the numbers come from a publication, so the record is `source_type: literature` (`LITERATURE_SOURCE_UNDECLARED`). |
+| `source_figure_ref` | (String) The same for one figure. Prefer the list. |
+| `note` | Anything a reader needs to use the values of this block. |
+| `completeness` | Whether the block reports all the parts of a whole (Section 2b). |
+| `descriptors` | (Required) The values, each with the envelope of Section 2. |
 
-Descriptors are grouped into **Descriptor Outputs**.
-*   Each output represents a single generation pass (e.g., "Auto-Analysis Run 1", "Expert Review 2").
-*   Descriptors are **immutable** once published.
-*   Corrections or improved analyses must appear as **new descriptors** in a new Descriptor Output.
-*   Historical descriptors are never deleted or overwritten.
-*   Descriptor names must be unique *within* a single output block.
+*   A descriptor name is unique within a block for each `at` (Section 8, rule 4).
+*   **Correcting a value**: the owner sends a corrected record, which becomes its next version; the earlier version stays in the history ([Query-API](Query-API#correcting-a-record)).
+*   **A second analysis of the same data** that gives other values, both worth keeping, is a second output block with its own `label`, `generated_by` and `method`.
 
 ## 7. Explicit Prohibitions
 
@@ -182,11 +191,11 @@ To maintain integrity and performance, Descriptors **must not contain**:
 4.  **Free-Text Interpretations**: No unstructured paragraphs without a keyed value.
 5.  **Hardware Details**: No motor positions or valve states (metadata, not descriptors).
 6.  **Ungrounded Claims**: Encoding `edge_position = 8980 eV` without uncertainty or grounding is invalid.
-7.  **Null Values**: A descriptor with `"value": null` is not a scientific claim. The validator rejects evidence records where every descriptor has a null value. If measurements have not been performed yet, do not create the record until results are available.
+7.  **Null Values**: A descriptor with `"value": null` is not a scientific claim, and the validator rejects it. If the work has not been done yet, wait for the result, or write the plan as an `intent` record.
 
 **Note on intent records**: Records with `record_type = "intent"` may omit the `descriptors` block entirely, since no measurement or calculation has been performed. The schema enforces descriptors only for `record_type = "evidence"`.
 
-**Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records use the same `computation.output_quantity (and corrections_applied)`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
+**Note on `theoretical_metric` descriptors**: When comparing `theoretical_metric` descriptors (e.g., `activation_barrier`) across records, agents must verify that both records state the same `computation.output_quantity`, `corrections_applied` and `energy_reference`. A raw DFT barrier and a grand canonical free energy barrier are fundamentally different quantities and must not be compared without correction. See the Computation page, Section 7.4 for details.
 
 ## 8. Naming Policy
 
@@ -197,8 +206,8 @@ A name says **what quantity** is claimed. Every other fact about the value alrea
 2.  **No reaction, technique or method in the name** (`PREFIX_IN_DESCRIPTOR_NAME`). The reaction is stated in context, the technique in `system.technique`, and experimental vs computational in `system.domain`. The forbidden leading tokens are listed in `descriptors.name_prefix_tokens` below.
 3.  **No condition in the name** (`CONDITION_IN_DESCRIPTOR_NAME`). A current density, potential, temperature, time or "at" point goes in `at` (Section 2) or in context. A second condition is a second descriptor or a second record, never a longer name.
 4.  **One name, one value per condition** (`DUPLICATE_DESCRIPTOR_NAME`): the same name twice in one output block needs a different `at` (the same quantity read at two conditions); the same name with the same `at` is a duplicate.
-5.  **One class, one unit** (`CLASS_UNIT_MISMATCH`). Each canonical class has a single canonical unit, listed in `descriptors.class_units` below. Convert the value; never relabel the unit, and never create a new descriptor for another unit. Known unit respellings (`mV_per_dec`, `per_s`, `Å`) are rejected with the canonical spelling named.
-6.  **Use the canonical class when one exists.** Deprecated spellings (`activation_energy`, `d_band_centre`, `tof`, ...) are rejected with the replacement named (`DESCRIPTOR_CLASS_ALIAS`, map `descriptors.class_aliases`). When no canonical class fits, request a vocabulary addition. A quantity specific to one facility or group may use an organization namespace, `<organization>.<topic>.<quantity>` (`lbnl.xps.elements_detected`); organization namespaces are not affected by rule 2.
+5.  **One class, one unit** (`CLASS_UNIT_MISMATCH`). Each canonical class has its unit, listed in `descriptors.class_units` below; a few accept more than one, because a conversion would need something the source may not give (`V_RHE`, `V_SHE`) or only changes the scale (`mV/h`, `uV/h`). Convert the value; never relabel the unit, and never create a new descriptor for another unit. Known unit respellings (`mV_per_dec`, `per_s`, `Å`) are rejected with the canonical spelling named.
+6.  **Use the canonical class when one exists.** Deprecated spellings (`activation_energy`, `d_band_centre`, `tof`, ...) are rejected with the replacement named (`DESCRIPTOR_CLASS_ALIAS`, map `descriptors.class_aliases`). When no canonical class fits, write a short lowercase name of your own, say in `definition` what the quantity is, and propose the name if others will need it ([Controlled-Vocabulary](Controlled-Vocabulary#proposing-a-term)). A quantity specific to one facility or group may use an organization namespace, `<organization>.<topic>.<quantity>` (`lbnl.xps.elements_detected`); organization namespaces are not affected by rule 2.
 7.  **No free text.** Names are structured keys, not sentences or claims (`ecsa_normalisation_holds_then_fails` is a sentence).
 
 | Written as | Why it is rejected | Write instead |
@@ -212,7 +221,7 @@ A name says **what quantity** is claimed. Every other fact about the value alrea
 | `tafel_slope` in `mV_per_dec` | unit respelling | `tafel_slope` in `mV/dec` |
 | two `faradaic_efficiency.C2H4` in one block, same `at` | duplicate name | one value per condition: give the second its own `at`, or make it a second record |
 
-> **Instrument-derived names in active use (corpus snapshot 2026-09-27).** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (97 — XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (1,100 each, from one high-throughput OER screen; the values are means over the whole recorded trace, which is 0.6 to 3.9 s long, so they include the initial transient and are not steady-state quantities; on a sweep, the potential and current where the scan ended describe the acquisition, not a result, see [Context](Context.md#sweeps-cv-lsv)), `binding_site.{species}` (38 — DFT site occupancy), `reaction_energy.dE` (38). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
+> **Instrument-derived names in active use.** Names outside the canonical class tables below are valid when namespaced or instrument-derived (tier 3). Common ones an agent will meet: `lbnl.xps.elements_detected` (XPS elemental survey, the de-facto home until a canonical spectroscopy descriptor is adopted), `i_mean_final` / `ewe_mean_final` (from one high-throughput OER screen; the values are means over the whole recorded trace, which is 0.6 to 3.9 s long, so they include the initial transient and are not steady-state quantities; on a sweep, the potential and current where the scan ended describe the acquisition, not a result, see [Context](Context.md#sweeps-cv-lsv)), `binding_site.{species}` (DFT site occupancy), `reaction_energy.dE` (Catalysis-Hub imports). These are recognized, not deprecated; where a canonical class exists (e.g. spectroscopy `edge_position`, `oxidation_state`), prefer it so claims are cross-queryable.
 
 ### 8.1 Characterization (Spectroscopy / Scattering) Descriptor Names
 
@@ -229,8 +238,8 @@ For a plain ex-situ spectrum of **any** material — with no electrochemistry at
 | `binding_energy.{level}` | Core-level binding energy (XPS) | `eV` |
 | `spin_orbit_splitting.{level}` | Spin-orbit splitting of a level (XPS) | `eV` |
 | `phase_fraction.{phase}` | Weight/mole fraction of a phase (XRD) | `fraction` |
-| `lattice_parameter.{phase}` | Lattice constant of a phase (XRD) | `angstrom` |
-| `peak_position.{reflection}` | Diffraction peak position (XRD) | `degree` or `1/angstrom` |
+| `lattice_parameter.{axis}` | Lattice constant (XRD, or a relaxed cell): `lattice_parameter.a`, `lattice_parameter.c`. With several phases the phase comes first: `lattice_parameter.anatase.a` | `angstrom` |
+| `peak_position.{reflection}` | Diffraction peak position (XRD) | `degree` or `angstrom^-1` |
 | `peak_intensity.{reflection}` | Diffraction peak intensity (XRD) | `dimensionless` |
 
 ### 8.2 Faradaic Efficiency Product Naming Convention
@@ -249,6 +258,9 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 | `C2H5OH` | Ethanol | C₂H₅OH |
 | `n_C3H7OH` | n-Propanol | C₃H₇OH |
 | `CH3OH` | Methanol | CH₃OH |
+| `NH3` | Ammonia | NH₃ |
+| `urea` | Urea | CO(NH₂)₂ |
+| ... | the other accepted products are in the list at the end of this page (`descriptors.faradaic_efficiency_products`) | |
 | `C1` | Total C1 products | (sum) |
 | `C2plus` | Total C2+ products | (sum) |
 
@@ -271,9 +283,11 @@ Faradaic efficiency descriptors **MUST** use the pattern `faradaic_efficiency.{P
 
 For electrochemical performance records, descriptor names **SHOULD** use the canonical keys below. Using standard names enables cross-record queries like "find all records with onset_potential < 0.9 V" without name normalization.
 
+**Signs.** Current densities carry the sign of the current: a reduction is negative. An overpotential, a Tafel slope, an exchange current density, an area and a turnover frequency are stored as positive magnitudes, whatever sign the source prints (`NEGATIVE_MAGNITUDE`, vocabulary `descriptors.magnitude_classes`); the reaction gives the direction.
+
 | Key | Description | Canonical Unit |
 |-----|-------------|----------------|
-| `onset_potential` | Potential at which measurable current begins | `V_RHE` |
+| `onset_potential` | Potential at which measurable current begins; the criterion (the current density or the method used) goes in `definition` | `V_RHE` |
 | `half_wave_potential` | Potential at half the limiting current density | `V_RHE` |
 | `limiting_current_density` | Plateau current in mass-transport limited region | `mA/cm2` |
 | `current_density` | Total current density per geometric area at a point stated in `at`: `at.potential_V_RHE` on a sweep (with `at.sweep_branch` on a cyclic sweep), the coordinate it was read at in a hold (`at.time_s`) (`VALUE_POINT_UNSTATED` without one). The steady value of a hold is `steady_state_current_density`. It carries the sign measured at its point (IUPAC: anodic positive), so a CV of a cathodic reaction has positive values in its anodic region | `mA/cm2` |
@@ -288,11 +302,15 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `electron_transfer_number` | Average electrons transferred per reaction | `dimensionless` |
 | `overpotential` | Deviation from thermodynamic equilibrium potential | `V` |
 | `cell_voltage` | Full cell potential difference (two-electrode device) | `V_cell` |
-| `energy_efficiency` | Product of voltage and Faradaic efficiency | `fraction` |
+| `energy_efficiency` | Share of the electrical energy that ends up in the product: voltage efficiency times Faradaic efficiency | `fraction` |
 | `turnover_frequency` | Catalytic cycles per active site per second | `1/s` |
 | `stability_retention_percent` | Current retained after duration (specify in definition) | `percent` |
 | `total_faradaic_efficiency` | Sum of all measured product FEs | `fraction` |
 | `partial_current_density.{product}` | Product-specific current density (FE x total j) | `mA/cm2` |
+| `production_rate.{product}` | Amount of a product made per time and geometric area | `umol/cm2/h` |
+| `steady_state_potential` | The steady working-electrode potential of a galvanostatic hold | `V_RHE`, `V_SHE`, `V_ref` |
+| `degradation_rate` | Change of the cell voltage per time at constant current | `uV/h`, `mV/h` |
+| `operating_duration` | How long the device ran | `h` |
 
 **Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`.
 

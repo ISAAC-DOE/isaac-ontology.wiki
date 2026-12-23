@@ -1,10 +1,35 @@
 # ISAAC Record Ecosystem
 
+How records belong together, when two of them count as independent evidence, and an example of five records.
+
+## How records belong together
+
+| What the records share | Where a record states it | How to find the others |
+|---|---|---|
+| One physical specimen, or one identical model | the same `sample.sample_id`; a `same_sample_as` link when the two cannot carry one identifier | `GET /records/<id>/cluster?by=sample` |
+| One paper, or one database collection | the DOI of the cited source, or the database entry, on an asset | `GET /records?study=<DOI>` |
+| One group, one institution | `attribution.produced_by` | `GET /records?lab=...`, `GET /records?organization=...` |
+| One facility and instrument | `system.facility`, `system.instrument` | `GET /records/<id>/cluster?by=setup` |
+| One computational method | `computation.method` | `GET /records/<id>/cluster?by=method` |
+| One sitting, under one calibration | `system.session.session_id` | SQL ([Query-API](Query-API)) |
+| A relation the source states | `links` | `GET /records/<id>/neighbors` |
+| A named set: a campaign, a dataset | `tags`, optional | SQL ([Query-API](Query-API)) |
+
+All but the last two follow from fields a complete record carries anyway. Fill those fields the same way in every record, and nobody has to connect records by hand.
+
+## When two records are independent evidence
+
+Two results support a statement independently when they could be wrong for different reasons. Two records of one specimen, or two records taken in one session on one instrument under one calibration, are wrong together, so they count as one measurement however separately they are stored. Two calculations with the same code, functional and pseudopotentials share their errors in the same way. Results of one group share its methods and habits. A result from another group, on another specimen, with another technique, is worth much more, above all when it agrees.
+
+The fields that let a reader judge this are `sample.sample_id` and the links `same_sample_as` and `replica_of`, `system.session`, `system.instrument`, `computation.method` and `attribution.produced_by`. A field left out does not make two results independent; it only hides that they may not be.
+
+## An example of five records
+
 This graph shows how five example records relate. Records of any domain (a plain ex-situ XRD/XPS spectrum, a characterization measurement, a performance run, or a simulation) are first-class nodes. A link is optional. Write one only when the source states that relation for these two records, and write it once, on the record the relation names ([Links](Links)). Every relation except `same_sample_as` has a direction. An isolated record is complete on its own.
 
 The vocabulary defines five `record_domain` values in total: `characterization`, `performance`, and `simulation` appear below; `theory` and `derived` are equally first-class and simply do not happen to be in this example set.
 
-## Example Knowledge Graph
+### Example Knowledge Graph
 
 ```mermaid
 graph TD
@@ -27,7 +52,7 @@ graph TD
     classDef Sim fill:#f3e5f5,stroke:#4a148c,stroke-width:2px;
 ```
 
-## Record Identities
+### Record Identities
 
 | Label | Domain | Record ID | Description |
 | :--- | :--- | :--- | :--- |
