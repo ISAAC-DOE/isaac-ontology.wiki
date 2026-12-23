@@ -105,7 +105,7 @@ For records involving electrochemical cells or half-cell simulations.
     *   *Constraint*: When `potential_scale` names a physical electrode, the structured `reference_electrode` object is required. (`scale_is_converted` no longer exists — conversion status lives in `potential_vs_RHE`.)
     *   *Prohibition*: Open Circuit Potentials (OCP) are **Measured Responses** and belong in the Measurement Payload, not Context.
 *   **`current_setpoint_mA_cm2`**: (Scalar or `null`) The applied current density. Required for `control_mode` `galvanostatic`; `null` only when the source does not give it, with `setpoint_basis: not_reported`.
-*   **`setpoint_basis`**: (Enum, Optional) `stated` or `not_reported`. See "When the source does not give the setpoint". May be left out when the setpoint is a number.
+*   **`setpoint_basis`**: (Enum, Optional) `stated` or `not_reported`. See "When the source does not give the setpoint". `stated` needs a hold and its number. May be left out when the setpoint is a number.
 *   **`scan_rate_mV_s`**: (Scalar, Optional) Potential sweep rate of a sweep (CV, LSV), in mV/s, positive whatever the direction (`SWEEP_VALUE_INVALID`). Essential for interpreting kinetic vs capacitive contributions.
 *   **`sweep_type`**: (Enum, Optional) `cyclic` (back and forth between the limits, `n_cycles` times) or `linear` (one sweep in one direction, an LSV). Stated whatever technique recorded the data: an operando XAS or Raman record taken during a CV is `cyclic`.
 *   **`initial_sweep_direction`**: (Enum, Optional) `anodic` (positive-going, potential increasing) or `cathodic` (negative-going). On a linear sweep it is the only direction; on a cyclic sweep it is the branch that came first.
