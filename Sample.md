@@ -21,7 +21,7 @@ The minimal universal sample is `material` (Identity) + `sample_form` (Realizati
 ### 2.1 `sample.material` (Identity)
 The intrinsic chemical identity of the substance.
 
-*   **`name`**: (String, expected on every record) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab"). It names one material: no conditions, no preparation, no paper, no second sample.
+*   **`name`**: (String, expected on every record) Common name (e.g., "Platinum on Carbon", "Cu(111) Slab"). It names one material: no conditions of the measurement, no paper, no second sample. A step of the preparation may stand in it when it tells two samples apart; the full account goes in `notes`.
     *   *Constraint*: If no conventional name exists, use a short descriptive label (e.g., "Cu slab model").
     *   *Phase Rule*: Phase names (e.g., "Anatase", "Rutile") may appear here **only if** they are intended defining polymorphs. If the phase is expected to evolve, coexist, or be uncertain during measurement, it must not be encoded in Identity; use Descriptors instead.
 *   **`formula`**: (String, expected on every record) A semantic composition label (e.g., "Pt/C", "LiFePO4", "NiFeOx").
@@ -32,7 +32,7 @@ The intrinsic chemical identity of the substance.
     *   *Note*: Identifiers are references, not assertions of strict equivalence. Absence does not invalidate the record.
     *   A batch code or a device number goes here, with `scheme: "internal"`; the identifier of the one physical object is `sample_id` (2.6).
 *   **`provenance`**: (Enum, expected on every record; a measured sample without it draws the warning `MISSING_PROVENANCE`) Where the material came from: `commercial`, `synthesized`, `fabricated` (made by patterning or assembling), `natural`, `theoretical` for a model, or `not_reported`. For a sample from a paper write what the paper says of it.
-    *   *When the source does not say*: write `not_reported`. The record is accepted with a warning that keeps the gap visible (see "When nobody says" below). `literature` says only that the sample is described in a paper, not where its material came from. Stored records keep it; in its place write one of the other terms, or `not_reported`.
+    *   *When the source does not say*: write `not_reported`. The record is accepted with a warning that keeps the gap visible (see "When nobody says" below). `literature` says only that the sample is described in a paper, not where its material came from. It draws the same warning as an empty field. Stored records keep it; in its place write one of the other terms, or `not_reported`.
     *   *Constraint*: One of these words and nothing else. How the sample was made goes in `notes`.
 *   **`notes`**: (String, Optional) **The home of the preparation.** How this sample was made and treated before the measurement, and what its name and formula do not say: the route, the precursors, the support, the loading method, an anneal or a reduction in H2 with its temperature and duration, a pre-treatment in the cell that recorded no trace. Facts as the source states them, values with units, no interpretation.
     *   A full protocol is a file: attach it as an asset (`content_role: documentation`). When the specimen this one was made from has its own record, link to it with `derived_from`.
@@ -110,7 +110,7 @@ High-throughput library membership: locates this sample on a composition-spread 
 *   **A paper or a database entry** (`source_type` `literature` or `database`): `NOT_REPORTED_BY_THE_SOURCE`. Search the whole work first: text, methods, tables, figure captions and supporting information.
 *   **Any other record**: `NOT_REPORTED_ON_OWN_DATA`. Whoever made the sample or the measurement can be asked. Ask, and write the answer. Keep `not_reported` only when nobody can tell any more, and say why in the notes.
 
-A likely value in place of the gap is worse than the gap: no check can find it later. A calculation never has these gaps, because its environment is `in_silico`, its material `theoretical` and its form the kind of model (`DOMAIN_INCONSISTENT`).
+A likely value in place of the gap is worse than the gap: no check can find it later. A calculation never has the first three gaps, because its environment is `in_silico`, its material `theoretical` and its form the kind of model (`DOMAIN_INCONSISTENT`). Its technique is known to whoever ran it.
 
 ## 3. Computational Samples
 
@@ -124,7 +124,7 @@ For records where `system.domain = "computational"`:
 
 The Sample block **must not contain**:
 
-1.  **Preparation in the wrong field**: "Calcined at 400 C" goes in `material.notes`. It is no part of the `name` or the `formula`, and `material.provenance` is a closed list of origins.
+1.  **Preparation in the wrong field**: "Calcined at 400 C" goes in `material.notes`. A short form may stand in the `name` when it tells two samples apart ("Cu2O, annealed at 400 °C"); it is no part of the `formula`, and `material.provenance` is a closed list of origins.
 2.  **Environmental Conditions**: "In 0.1M KOH" at "-0.6 V vs RHE" is **Context**, not Sample — bias and environment belong there.
 3.  **Global Registries**: Do not assume or require a global sample registry for validity.
 
@@ -247,7 +247,7 @@ commercial, synthesized, fabricated, theoretical, literature, natural, not_repor
 powder, pellet, film, bulk_solid, monolith, membrane, liquid, gas, single_crystal, nanoparticle, membrane_electrode_assembly, slab_model, cluster_model, unit_cell, fluids, molecule_model, continuum_model, not_reported
 ```
 
-**`sample.sample_form_definitions`** — What each sample form means. The form is that of the material the record is about, as it was measured: a catalyst layer on a foil is film, the bare foil is bulk_solid.
+**`sample.sample_form_definitions`** — What each sample form means. The form is that of the material the record is about, as it was measured: a catalyst layer on a foil or a foam is film, the bare foil is bulk_solid.
 | sample form | meaning |
 |---|---|
 | `bulk_solid` | One dense, solid piece of material that stands on its own: a foil, sheet, plate, disk, rod, wire or ingot. A single crystal is single_crystal; a layer on such a piece is film; pressed powder is pellet. |
@@ -263,7 +263,7 @@ powder, pellet, film, bulk_solid, monolith, membrane, liquid, gas, single_crysta
 | `monolith` | One open body that the fluid passes through: a honeycomb, a foam. A woven gauze or mesh is filed here too, although it is made of wire. |
 | `nanoparticle` | Nanometre-sized particles studied one by one or as a colloid: in suspension, on a grid, in a beam. As a dry catalyst powder they are powder. |
 | `not_reported` | The source does not say in what form the material was measured. |
-| `pellet` | A powder pressed into a solid body. |
+| `pellet` | A powder pressed into a solid body, also when it was sintered afterwards. |
 | `powder` | Loose particles, used or measured in bulk. A supported catalyst is a powder also when its metal is nanoparticles (Pt/C). |
 | `single_crystal` | One crystal, whatever its size or the face studied. |
 | `slab_model` | Calculation: a surface as a periodic slab. |

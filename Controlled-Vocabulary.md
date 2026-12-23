@@ -64,7 +64,7 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 **Any other product** is its molecular formula (`CO2`, `H2O`, `O2`, `H2O2`, `Cl2`, `C3H8`), accepted with an information note. The list above fixes one spelling where a product has several; it is not the set of products that exist.
 - One formula, no brackets: `C6H6O2`. Two products are two descriptors.
 - In front only an isomer letter (`n_C4H9OH`; `i_`, `s_`, `t_` for the chain, `o_`, `m_`, `p_` for the ring), a position (`1_C4H8`) or an isotope label (`15NH3`).
-- A group the list lacks is written by its carbon number and noted as a group: `C3` (exactly three), `C5plus` (five or more), `C2_C4` (two to four). The definition says which products it counts.
+- A group the list lacks is written by its carbon number and noted as a group: `C3` (exactly three), `C5plus` (five or more), `C2_C4` (two to four). The definition says which products it counts. One output block holds one value per group: the olefins and the paraffins of `C2_C4` cannot stand side by side yet, so give the products one by one or request the group's name.
 - A bare metal or the sample's own formula (`faradaic_efficiency.Cu` on copper) draws `PRODUCT_NAME_DOUBTFUL`, unless the definition says that it was deposited, dissolved or formed.
 - `turnover_frequency.{product}` uses the same names. How the sites were counted goes in the definition.
 

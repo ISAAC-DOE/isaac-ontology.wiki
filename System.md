@@ -82,7 +82,7 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - laser_induced_temperature_jump: Potential or current transient after a laser pulse heats the interface
 ```
 
-**Pulse and square-wave methods need no control mode or sweep type of their own.** Both are `control_mode: potentiodynamic`, with the window in `potential_lower_V` and `potential_upper_V`. A square-wave or differential-pulse voltammogram has a base ramp in one direction, so its `sweep_type` is `linear`, and the technique term is what tells it from a linear sweep; the superposed wave goes in `context.modulation`, or in `system.configuration` when only its amplitude and frequency are known (`amplitude_mV`, `frequency_Hz`). A series of separate pulses to different potentials has no `sweep_type`. One pulse potential repeated, whose value the record reports, is `potentiostatic` at that potential.
+**Pulse and square-wave methods need no control mode or sweep type of their own.** Both are `control_mode: potentiodynamic`, with the window in `potential_lower_V` and `potential_upper_V`. A square-wave or differential-pulse voltammogram has a base ramp in one direction, so its `sweep_type` is `linear`, and the technique term is what tells it from a linear sweep; the superposed wave goes in `context.modulation`, or in `system.configuration` when only its amplitude and frequency are known (`amplitude_mV`, `frequency_Hz`). A series of separate pulses to different potentials has no `sweep_type`. One pulse potential repeated, whose value the record reports, is `potentiostatic` at that potential, with the pulse and the rest potential in `context.modulation`. Say how the amplitude is counted (half of peak to peak is usual in square-wave voltammetry).
 
 #### Microscopy / Surface
 ```yaml
@@ -151,7 +151,7 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 ```yaml
 - not_reported:           The source gives a result and not the method behind it (a surface area without its method)
 ```
-`not_reported` is accepted with a warning (Sample, "When nobody says"). Never write the usual method for such a result: a surface area is not `physisorption` because most are.
+`not_reported` is accepted with a warning (Sample, "When nobody says"). Never write the usual method for such a result: a surface area is not `physisorption` because most are. And `not_reported` never stands for a method the source names and this list lacks: propose the term.
 
 Abbreviations with two meanings are written out: AES is `Auger_electron_spectroscopy` or, for a plasma, `ICP_OES`; TPR is `temperature_programmed_reduction` or, for a reaction followed while heating, `catalytic_reactor_test`. The table `system.technique_definitions` at the end of this page defines each term that leaves room for doubt.
 
@@ -461,7 +461,7 @@ XAS, HERFD-XAS, XES, RIXS, XRS, XPS, UPS, Auger_electron_spectroscopy, LEIS, HRE
 | `physisorption` | Uptake of a gas that condenses in pores or on the surface without binding to sites (N2 or Ar isotherms: BET area, pore size). |
 | `pulse_voltammetry` | The potential is stepped in pulses and the current or charge of each pulse is read (normal pulse and differential pulse voltammetry included). control_mode potentiodynamic; one pulse potential repeated is potentiostatic. A differential-pulse base ramp has sweep_type linear. |
 | `square_wave_voltammetry` | SWV: a square wave added to a staircase ramp. This term is what tells it from a linear sweep: control_mode is potentiodynamic and sweep_type linear for both (the base ramp); the wave goes in context.modulation or, when only its amplitude and frequency are known, in system.configuration. |
-| `surface_X_ray_scattering` | X-ray scattering from a surface, an interface or a thin film: crystal truncation rods, superstructure rods (SXS, SXRD) and reflectivity (XRR). |
+| `surface_X_ray_scattering` | X-ray scattering from a surface, an interface or a thin film: crystal truncation rods, superstructure rods (SXS, SXRD) and reflectivity (XRR). Grazing-incidence diffraction of a thin film's own peaks is XRD. |
 | `temperature_programmed_desorption` | TPD, also thermal desorption spectroscopy (TDS): a gas adsorbed beforehand leaves the sample while it is heated at a set rate. |
 | `temperature_programmed_oxidation` | TPO: the sample is heated at a set rate in an oxidizing gas and the O2 consumed or the CO2 formed is followed (coke burning, reoxidation). |
 | `temperature_programmed_reduction` | TPR: the sample is heated at a set rate in a reducing gas (H2, CO) and its consumption or the products are followed. A catalytic reaction followed while heating (temperature-programmed reaction, also written TPR) is catalytic_reactor_test. |

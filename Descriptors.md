@@ -312,7 +312,7 @@ For electrochemical performance records, descriptor names **SHOULD** use the can
 | `degradation_rate` | Change of the cell voltage per time at constant current | `uV/h`, `mV/h` |
 | `operating_duration` | How long the device ran | `h` |
 
-**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`. The list fixes the spelling of the products it names. Any other product is its molecular formula: `production_rate.CO2` for CO oxidation or the water-gas shift, `faradaic_efficiency.H2O2`, `production_rate.C3H8`. An ion is written without its charge, as `HCOO` is, and the `definition` says which it is when the formula leaves room for doubt (`NO2` for nitrite).
+**Note**: Product-specific descriptors like `partial_current_density.C2H4` follow the same product key vocabulary as `faradaic_efficiency.{product}`. The list fixes the spelling of the products it names. Any other product is its molecular formula: `faradaic_efficiency.H2O2`, `partial_current_density.O2`, `production_rate.C3H8`. A `production_rate` is per area of the electrode; the CO2 made per gram of catalyst in CO oxidation or the water-gas shift is `mass_specific_rate.CO2`. An ion is written without its charge, as `HCOO` is, and the `definition` says which it is when the formula leaves room for doubt (`NO2` for nitrite).
 
 ### 8.5 Catalytic Performance Descriptor Names (any drive)
 

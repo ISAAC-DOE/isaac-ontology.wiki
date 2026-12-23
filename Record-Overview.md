@@ -166,7 +166,7 @@ Assets are external digital objects referenced by URI. Only small text files tra
 An ISAAC record must satisfy three layers of validation before it can be persisted to the database. These rules are enforced by both the portal UI and the API.
 
 ### 7.1 Schema Validation (Structural)
-The record must conform to the JSON Schema (`isaac_record_v1.json`): field types, terms from fixed lists, times as in section 4, and no field the schema does not know. The table says what a record must carry. The third column is what every record should carry and the validator does not yet ask for: such a record is accepted, and readers who search by that field never find it.
+The record must conform to the JSON Schema (`isaac_record_v1.json`): field types, terms from fixed lists, times as in section 4, and no field the schema does not know. The table says what a record must carry. The third column is what every record should carry: a record without it is accepted, in some cases with a warning, and readers who search by that field never find it.
 
 | Part | Rejected without it | Expected; its absence is accepted today |
 |---|---|---|
