@@ -39,6 +39,7 @@ Every descriptor object carries a strict structural envelope. The descriptor obj
 *   `definition`: Operational definition of the quantity (not narrative).
 *   `relative_to`: Reference state for `differential` descriptors (see Section 3).
 *   `aggregates`: Which descriptors of the same block this one sums (see Section 2b).
+*   `conventions`: What this number refers to, where its name and unit do not say it (see Section 2c).
 *   `at`: The condition at which this value holds, with the unit in the key. Values are numbers, except `sweep_branch` (a term) and `cycle_number` (a whole number). Two kinds:
     *   **A coordinate inside a series**: `time_s`, `temperature_K`, `pressure_bar`, `feed_CO_partial_pressure_bar`, `CO_partial_pressure_bar`, `glyoxal_concentration_mM`. Example: `cell_voltage` at `time_s` = 3600.
     *   **A read-out point on a sweep**: `current_density_mA_cm2` (geometric area), `current_density_ECSA_mA_cm2` (per electrochemically active area), `potential_V_RHE`. Example: `overpotential` = 0.32 V with `at.current_density_mA_cm2` = 10 is "the overpotential needed to reach 10 mA/cm2"; `mass_activity` with `at.potential_V_RHE` = 0.9 is "the mass activity at 0.9 V_RHE". Read-out keys are allowed only when `context.electrochemistry.control_mode` is `potentiodynamic` (a sweep) or `mixed` (a protocol of holds and sweeps); a record held at one potential or one current states that operating point once, in context (`potential_setpoint_V` + `potential_vs_RHE`, or `current_setpoint_mA_cm2`). Read-out current densities follow the IUPAC sign convention (ADR-001): negative for cathodic reactions, so the HER overpotential at 10 mA/cm2 carries `current_density_mA_cm2` = -10. A current density the source prints without a sign is stored with the sign of its current (negative for a reduction), and the definition says the source printed a magnitude. A current density that locates a value is the reaction's current and follows the reaction's sign (`SIGN_CONVENTION`), while a `current_density` value is the current measured at its point and carries that sign, positive in the anodic region of a CV of a cathodic reaction.
@@ -90,6 +91,47 @@ always flagged.
                  "unquantified": ["liquid products", "carbonate crossover"],
                  "expected_total": 1.0}
 ```
+
+## 2c. What a Number Refers To
+
+### `conventions` (descriptor field)
+
+A dispersion of 40 % from chemisorption becomes 80 % when one CO is counted for two surface atoms. A mean particle size of a
+broad distribution is clearly larger when it is weighted by surface. A turnover frequency per exposed atom and one per atom of the whole
+catalyst differ by the dispersion. In each case the name and the unit are the same, so a reader compares two numbers that
+mean different things. `conventions` says which choice stands behind the number, in a key that a query finds:
+
+```json
+{
+  "name": "particle_size.Ru",
+  "kind": "absolute",
+  "source": "imported",
+  "value": 3.2,
+  "unit": "nm",
+  "definition": "Number-average Ru particle diameter after reduction, 210 particles (Table 1).",
+  "conventions": {"size_average": "number mean", "particles_counted": 210},
+  "uncertainty": {"basis": "not_reported"}
+}
+```
+
+**Rules**
+
+1.  Which key belongs to which quantity and technique is the table `descriptors.conventions` with
+    `descriptors.conventions_scope`, in the generated section below. A number without its key draws
+    `CONVENTION_NOT_STATED`, and the message names the key.
+2.  Write what the source did, in its words. No convention is preferred, and a value is never converted from one to another.
+3.  When the whole source (text, methods, captions, supporting information) does not say it, write `not_reported`. It passes
+    and stays visible. Never the usual choice in its place: "probably H:Pt = 1" is a guess that looks like a fact, and a source
+    that prints only "mean size" does not say which mean. When a part of the source could not be read, say it:
+    `not_reported: the supporting information was not read`. For your own data, ask whoever made the measurement.
+4.  When the key has no meaning for the way the number was obtained, say so with the reason: `not_applicable: read off the
+    XANES` for the S0^2 of a coordination number that no EXAFS fit gave.
+5.  Further keys are welcome where they help a reader (`particles_counted`, `energy_window_eV`). Keys are lowercase with
+    underscores, values a short text or a number.
+6.  The energy reference of a spectrum is in [`measurement.energy_axis`](Measurement.md#34-measurementenergy_axis-spectra), and
+    the condition a value was read at is in `at`. A value of kind `differential` needs no key: what it is relative to is in
+    `relative_to`.
+
 
 ## 3. Descriptor Kinds
 
@@ -448,6 +490,40 @@ conversion, selectivity, yield, mass_specific_rate, apparent_activation_energy, 
 ```
 faradaic_efficiency, mole_fraction, mass_fraction, atomic_fraction, phase_fraction, selectivity, branching_ratio, isotope_abundance
 ```
+
+**`descriptors.conventions`** — What a number must say about itself before it compares with one from another work: the key to write in the descriptor's conventions, for which quantity and technique, and why. A quantity is the descriptor's class or its end: particle_size covers ru_particle_size. The check is CONVENTION_NOT_STATED; 'not_reported' passes when the source does not say it, and 'not_applicable: ' with the reason when the key has no meaning for this number (a coordination number read off XANES has no S0^2). No convention is preferred. Other keys may be added where they help a reader (particles_counted, energy_window_eV). Extend the table through a vocabulary proposal.
+| key | meaning |
+|---|---|
+| `adsorption_stoichiometry` | how many adsorbed molecules or atoms count as one surface atom or one site; for a size or an area also the particle shape or the atoms per area. The same uptake with CO:Pd 0.5 instead of 1 gives twice the dispersion. Example: H:Ru = 1; CO:Pd = 0.67, spheres; O:Cu = 0.5 (N2O); NH3:acid site = 1. |
+| `area_method` | how the active area was measured, with the constant that turned a charge or a capacitance into an area. Example: hydrogen underpotential deposition on Pt, 210 uC/cm2; double-layer capacitance, 40 uF/cm2. |
+| `excitation_wavelength_nm` | the laser. Intensity ratios depend on it: the D to G area ratio of a nanocrystalline graphite about doubles from 532 to 633 nm. Example: 532. |
+| `extinction_coefficient` | the absorption coefficients or the calibration that turned band areas into amounts, and the probe molecule. Example: pyridine, 1.67 (Bronsted) and 2.22 (Lewis) cm/umol. |
+| `intensity_basis` | whether the ratio is one of peak heights or of fitted areas. Example: heights; areas of a four-band fit. |
+| `radiation` | the radiation or wavelength a diffraction angle belongs to, as the source gives it. Example: Cu K-alpha; 0.4137 angstrom. |
+| `s0_squared` | the amplitude reduction factor of the EXAFS fit, and whether it was fixed. The fit fixes the product of coordination number and S0^2, so 0.8 in place of 1.0 raises the coordination number by 25 %. Example: 0.84, fixed from the fit of a Pt foil; fitted, value not given. |
+| `sensitivity_factors` | the factors, cross sections or standards that turned peak areas into amounts. Example: Scofield cross sections; factors of the instrument software; scaled to MoS2 with S:Mo = 2.0. |
+| `shift_reference` | the compound the shift is relative to and the value it was given. Example: 1H, tetramethylsilane at 0 ppm; 13C, adamantane at 38.5 ppm; 57Fe, alpha-Fe at room temperature at 0. |
+| `site` | what one site is and how the sites were counted. A rate per atom of the whole metal is the rate per exposed atom times the dispersion. Example: exposed Ru atom, H2 chemisorption; every Pt atom of the catalyst, ICP; 1 mol of the complex. |
+| `size_average` | which average the size is. For a broad distribution the surface-weighted mean lies clearly above the number mean. A source that prints only 'mean' or 'average' does not say which: not_reported. Example: number mean; surface-weighted (sum d^3 / sum d^2); volume-weighted; median; most frequent; one particle. |
+| `size_method` | how the line width or the curve became a size: equation, line, shape factor, kind of width, instrument correction; for a scattering curve the model and its weighting. Example: Scherrer, (111) line, K 0.9, FWHM, instrument width removed; Rietveld; Guinier radius. |
+| `transition_type` | the transition the optical gap was read for and how it was read. Example: indirect, Tauc plot; absorption onset. |
+
+**`descriptors.conventions_scope`** — Where each key of descriptors.conventions is required: 'techniques: quantities', with 'any' for every measured record whatever its technique. Units in brackets limit a row to values in those units.
+| key | required for |
+|---|---|
+| `adsorption_stoichiometry` | `chemisorption: dispersion, exposed_fraction, particle_size, metal_surface_area, exposed_area, site_density, site_concentration` |
+| `area_method` | `any: electrochemically_active_surface_area, ecsa, ecsa_per_mass, roughness_factor`, `any: specific_activity, current_density_ecsa [mA/cm2]` |
+| `excitation_wavelength_nm` | `Raman: id_ig_ratio, intensity_ratio` |
+| `extinction_coefficient` | `FTIR: acid_site_concentration, acid_site_density` |
+| `intensity_basis` | `Raman: id_ig_ratio, intensity_ratio` |
+| `radiation` | `XRD, WAXS, SAXS, PDF, neutron_diffraction, SANS: peak_position [degree, deg]` |
+| `s0_squared` | `XAS, HERFD-XAS: coordination_number` |
+| `sensitivity_factors` | `XPS, Auger_electron_spectroscopy: surface_composition, atomic_stoichiometry, surface_atomic_fraction, atomic_ratio`, `XPS, Auger_electron_spectroscopy: content, atomic_fraction [at%]` |
+| `shift_reference` | `NMR: chemical_shift`, `Mossbauer_spectroscopy: isomer_shift` |
+| `site` | `any: turnover_frequency, turnover_number` |
+| `size_average` | `TEM, SEM, STM, AFM: particle_size, particle_diameter, grain_size, crystallite_size` |
+| `size_method` | `XRD, WAXS, SAXS, PDF, neutron_diffraction, SANS: crystallite_size, particle_size, particle_diameter, grain_size` |
+| `transition_type` | `UV_Vis: band_gap` |
 
 **`descriptors.current_density_classes`** — Which current-density class to use. All are per geometric electrode area unless named otherwise. current_density = the total current density at a point the descriptor states in `at`: at.potential_V_RHE on a sweep (with at.sweep_branch on a cyclic sweep), the coordinate it was read at in a hold (at.time_s) (VALUE_POINT_UNSTATED); its mirror for a potential is electrode_potential. steady_state_current_density = the steady value of a hold. partial_current_density.{product} = the part of the current that makes one product. limiting_current_density = the transport-limited plateau. exchange_current_density = the current density at equilibrium, from a fit, stored as a magnitude (descriptors.magnitude_classes). specific_activity = per electrochemically active surface area. mass_activity is a current per catalyst mass (A/mg), not a current density. Signs follow the IUPAC convention of ADR-001 (anodic positive, cathodic negative). steady_state_current_density and partial_current_density are reaction currents, checked against the reaction (SIGN_CONVENTION); current_density carries the sign measured at its point, which on a CV of a cathodic reaction is positive in its anodic region, so it is not checked against the reaction.
 ```

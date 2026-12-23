@@ -32,9 +32,12 @@ The Measurement block must adhere to the following structure:
 }
 ```
 
-`energy_axis` is optional and belongs to spectra (section 3.4).
+`energy_axis` belongs to spectra, and every X-ray and photoelectron spectrum states it (section 3.4).
 
-### 3.1 `measurement.series` (Mandatory)
+A record that holds results and no curve (the coordination number of an EXAFS fit, read from a table) has no `measurement`
+block, with one exception: when the results come from a spectrum, the block holds `energy_axis` alone, without `series` and `qc`.
+
+### 3.1 `measurement.series` (Mandatory, except in a block that holds `energy_axis` alone)
 The `series` array defines the observable schema (axes + signals), not experimental repetition, sequencing, or iteration.
 *   **Definition**: `series` describes the *shape* and *semantics* of the result (e.g., "This is an Energy vs Absorption dataset").
 *   **Constraint**: Repeated cycles, time steps, or modulation phases are **not** separate series entries. A CV's cycles stay in one series, in recording order; a series that holds one cycle only says which in `conditions.cycle_number`, and a value read in one cycle says it in `at.cycle_number`. Experimental repetition, cycling, or stepping is represented via **Assets** (array instances) and **Context** (temporal or state alignment), not by duplicating series entries. The one exception is a protocol step with no result of its own (a pre-conditioning or post-test hold): its trace is a series of its own, with its `role` and conditions in `conditions` ([Record-Granularity](Record-Granularity.md#multi-step-protocols)).
@@ -129,9 +132,27 @@ calculation), and it reaches that scale only through a calibration against a sta
 which of these holds and how, so a reader can tell whether two spectra may be compared and how far their energies
 can be trusted. Measured and computed spectra use the same block.
 
+**Who states it.** Every measured X-ray absorption, emission or scattering spectrum (`XAS`, `HERFD-XAS`, `XES`, `RIXS`,
+`XRS`), whatever the record takes from it, and every `XPS`, `UPS` or Auger record that holds an energy in eV or a spectrum
+on an eV axis; a width, a splitting or a shift alone needs no zero. Without it the record draws `ENERGY_AXIS_NOT_STATED`.
+Four answers pass:
+
+| The source says | Write |
+| :--- | :--- |
+| what the axis was calibrated on | `absolute_calibrated` with the `calibration`, as far as the source describes it. A part it leaves out, often the energy, is named in `calibration.notes`. |
+| only that the spectra were aligned to each other | `aligned`, and in `notes` what to |
+| that no calibration was applied | `as_recorded`, and that in `notes` |
+| nothing, in the text, the methods, the captions and the supporting information | `not_reported`. When a part could not be read, say in `notes` which. |
+
+"Calibrated with a Cu foil" without a number stays without a number: groups set the same foil to 8979.0, 8980.3 or
+8980.5 eV, and a value the source does not give would look like a fact. A calibration written in `system.configuration`
+or in a note is found by no query; it belongs here. `XES`, `RIXS` and `XRS` have a second energy: the block describes the axis
+the stored spectrum is plotted on, and the other one (the excitation energy, the elastic line that sets zero loss) goes in
+`detection` or `calibration.notes`.
+
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
-| `status` | enum, required | The state of the axis this record stores (the series energies and the energy descriptors). `as_recorded`: as the instrument or code wrote it, with no alignment or calibration stated. `aligned`: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference), comparable within it but not on the experimental energy scale. `absolute_calibrated`: placed on the experimental energy scale, in eV, by the `calibration` below and under the convention it states. |
+| `status` | enum, required | The state of the axis this record stores (the series energies and the energy descriptors). `as_recorded`: used as the instrument or code wrote it, with no alignment or calibration applied, and `notes` say so. `not_reported`: the whole source does not say which of these holds. `aligned`: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference), comparable within it but not on the experimental energy scale. `absolute_calibrated`: placed on the experimental energy scale, in eV, by the `calibration` below and under the convention it states. |
 | `detection` | object | For a measured spectrum: how it was detected, as far as that sets its energy resolution and the shape of its features (below). |
 | `calibration` | object | How the axis was placed on the experimental energy scale, and under which convention (below). |
 | `gauge` | object | For a computed spectrum: the anchor and core offset it shares with its series, and its own run settings (below). |
@@ -226,11 +247,36 @@ standard detection mode but set to different values convert by the difference of
 standard, the feature definition and the detection mode are the same; independent uncertainties combine, and a tie used
 outside its scope adds the transfer residual.
 
-**Checks** (warnings): `ENERGY_AXIS_NOT_STATED` (a computed X-ray spectrum reports an edge or peak energy and has
-no `energy_axis`), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SCOPE`, `SCREENING_GRID_TOO_SMALL`,
+**Checks** (warnings): `ENERGY_AXIS_NOT_STATED` (a measured spectrum, or a computed one that reports an edge or peak
+energy, does not say what its energies refer to), `CALIBRATION_INCOMPLETE`, `GAUGE_INCOMPLETE`, `TIE_WITHOUT_SCOPE`, `SCREENING_GRID_TOO_SMALL`,
 `TOTAL_OFFSET_ADDED_TO_AXIS`, and for the transition operator and XRS `XRS_TECHNIQUE_MISMATCH`, `XRS_WITHOUT_Q`,
 `QUADRUPOLE_WITHOUT_WAVE_VECTOR` and `Q_CONVERSION_MISMATCH` (Validation-Rules; Computation, section 7.7). When a source gives a computed energy in eV without saying
-how its axis was placed, store the value as it gives it, with status `as_recorded` and the gap named in `notes`.
+how its axis was placed, store the value as it gives it, with status `not_reported`.
+
+The spectra in the served examples are illustrations: their energies and calibrations were written for teaching. Two of them set
+a Cu foil to different energies (8979.0 and 8980.5 eV) on purpose.
+
+A photoelectron spectrum has its reference in the same block: the line or edge its binding energies were set to. Charging
+moves a spectrum by a volt or more, and groups set C 1s to 284.5, 284.8 or 285.0 eV:
+
+```json
+"energy_axis": {
+  "status": "absolute_calibrated",
+  "calibration": {
+    "standard": "adventitious carbon",
+    "feature": {
+      "name": "C 1s",
+      "definition": "maximum of the fitted C-C/C-H component"
+    },
+    "reference_value_eV": 284.8
+  }
+}
+```
+
+For a metal in contact with the spectrometer the standard is often `Fermi edge of the sample`, with `reference_value_eV` 0. The
+block says what the binding energies were finally set to. How the spectrometer itself was calibrated (Au 4f7/2, Cu 2p3/2) is a
+different step and goes in `calibration.notes`. Adventitious carbon is a convention with known limits; ISAAC records that it
+was used and does not judge it.
 
 A computed Cu K spectrum of CuO: the first inflection of the computed Cu metal anchor was set to 8979.0 eV
 ([`examples/ocean_xas_calibrated_record.json`](https://isaac.slac.stanford.edu/portal/api/examples/ocean_xas_calibrated_record.json)):
@@ -474,10 +520,22 @@ inverse_angstrom, inverse_bohr, inverse_nm
 full, half
 ```
 
-**`measurement.energy_axis.status`** — How a spectrum's energy axis stands, for the axis the record stores (the series energies and the energy descriptors). as_recorded: as the instrument or code wrote it, with no alignment or calibration stated. aligned: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference), comparable within it but not on the experimental energy scale. absolute_calibrated: placed on the experimental energy scale, in eV, by the calibration stated here and under the convention it states.
+**`measurement.energy_axis.status`** — How a spectrum's energy axis stands, for the axis the record stores (the series energies and the energy descriptors). as_recorded: used as the instrument or code wrote it, no alignment or calibration applied; notes say so. aligned: placed on an axis shared with other records (a computed series using one anchor's core offset; measured spectra aligned to a common reference, named in notes), comparable within it but not on the experimental energy scale. absolute_calibrated: placed on the experimental energy scale, in eV, by the calibration stated here and under the convention it states. not_reported: the whole source does not say which of these holds; its energies compare only within the source.
 ```
-as_recorded, aligned, absolute_calibrated
+as_recorded, aligned, absolute_calibrated, not_reported
 ```
+
+**`measurement.energy_axis.techniques`** — The techniques whose measured records state their energy axis in measurement.energy_axis (ENERGY_AXIS_NOT_STATED). An X-ray absorption, emission or scattering spectrum always states it. A photoelectron or Auger spectrum states it when the record holds an energy in eV or a spectrum on an eV axis; a composition alone does not need it. When the source does not say how the axis was calibrated, status 'not_reported' passes.
+| technique | when |
+|---|---|
+| `Auger_electron_spectroscopy` | `with an energy` |
+| `HERFD-XAS` | `always` |
+| `RIXS` | `always` |
+| `UPS` | `with an energy` |
+| `XAS` | `always` |
+| `XES` | `always` |
+| `XPS` | `with an energy` |
+| `XRS` | `always` |
 
 **`measurement.processing.publication_extraction_steps`** — Processing steps that mean the record's numbers were extracted from a publication. A record carrying one is source_type literature (LITERATURE_SOURCE_UNDECLARED).
 ```

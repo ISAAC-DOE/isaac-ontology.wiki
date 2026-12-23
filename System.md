@@ -213,7 +213,8 @@ The settings of the station that have no field of their own. It is the open plac
     | applied potential or current, scan rate, sweep limits | `context.electrochemistry` (`CONFIG_KEY_HAS_A_FIELD` for the scan rate) |
     | cell body, reference electrode, membrane or separator, anolyte, a potential conversion | `context.electrochemistry` (`cell_type`, `reference_electrode`, `membrane`, `anolyte`, `potential_vs_RHE.conversion`; each is rejected here, `WRONG_BLOCK`) |
     | gas and liquid flows | `context.transport` |
-    | how a spectrum was detected and its energy axis calibrated | `measurement.energy_axis` |
+    | how a spectrum was detected and its energy axis calibrated, also the C 1s or Fermi edge reference of a photoelectron spectrum | `measurement.energy_axis` |
+    | the choice behind a number: the average of a size, an adsorption stoichiometry, S0^2, the site of a turnover frequency, a shift reference | `conventions` of the [descriptor](Descriptors.md#2c-what-a-number-refers-to) |
     | what was scanned | the axis of the series, `measurement.series[].independent_variables` |
     | code, functional, cutoffs, k-points | `computation.method` |
 
