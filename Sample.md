@@ -50,14 +50,16 @@ Defines the physical or logical manifestation of the specimen.
     |---|---|
     | A bare metal foil, sheet, plate, disk, rod, wire or ingot | `bulk_solid` |
     | The same foil with a deposited, grown or cast layer that is the material studied | `film` |
+    | A layer grown or cast and then lifted off its substrate | `film` |
     | A catalyst ink on glassy carbon or on a gas diffusion layer | `film` |
     | One crystal with a cut face, whatever its size | `single_crystal` |
     | Powder pressed for a transmission measurement | `pellet` |
-    | Loose powder, a packed bed, a supported catalyst as made | `powder` |
-    | A honeycomb, a foam, a gauze | `monolith` |
-    | An ion-exchange membrane or a separator studied by itself | `membrane` |
+    | Loose powder, a packed bed, a supported catalyst as made (Pt/C) | `powder` |
+    | Nanoparticles in suspension or on a microscopy grid | `nanoparticle` |
+    | A honeycomb, a foam, a woven gauze or mesh | `monolith` |
+    | An ion-exchange membrane, a separator, or a palladium foil or ceramic layer studied for what it lets through | `membrane` |
 
-    The shape goes in `sample.material.name` and its size in `sample.geometry`; as an electrode, a foil also has `electrode_type: foil`. A foil that serves as the standard for a spectrum is a `bulk_solid` like any other foil.
+    The shape goes in `sample.material.name` and its size in `sample.geometry`; as an electrode, a foil also has `electrode_type: foil`. A foil that serves as the standard for a spectrum is a `bulk_solid` like any other foil. A name that describes a bare foil, wire or disk on a `film` or a `powder` draws an information note (`SOLID_PIECE_FILED_AS_LAYER`).
 *   **When the source does not say**: write `not_reported`, never the nearest form.
 
 ### 2.3 `sample.electrode_type` (Optional, electrochemistry layer)
@@ -251,18 +253,18 @@ powder, pellet, film, bulk_solid, monolith, membrane, liquid, gas, single_crysta
 | `bulk_solid` | One dense, solid piece of material that stands on its own: a foil, sheet, plate, disk, rod, wire or ingot. A single crystal is single_crystal; a layer on such a piece is film; pressed powder is pellet. |
 | `cluster_model` | Calculation: a finite cluster of atoms. |
 | `continuum_model` | Calculation: a microkinetic or continuum model with no atomistic structure. |
-| `film` | A layer on something else: deposited, grown or cast on a substrate, or a catalyst layer on an electrode. |
+| `film` | A thin layer: deposited, grown or cast on something else, or a catalyst layer on an electrode; also a layer made this way and then lifted off. A metal foil is bulk_solid. |
 | `fluids` | A flowing mixture that is neither one liquid nor one gas. |
 | `gas` | A gas or a gas mixture. |
 | `liquid` | A liquid or a solution. |
-| `membrane` | A self-standing sheet that separates two sides and lets chosen species through (an ion-exchange membrane, a separator), studied as such. With its electrodes it is membrane_electrode_assembly. |
+| `membrane` | A material studied for keeping two sides apart and letting chosen species through, self-standing or on a support: an ion-exchange membrane, a separator, a ceramic layer or a palladium foil in a permeation test. The same foil as a catalyst, an electrode or a reference is bulk_solid. With its electrodes a membrane is membrane_electrode_assembly. |
 | `membrane_electrode_assembly` | A membrane with its catalyst layers, and usually its gas diffusion layers, as one device. |
 | `molecule_model` | Calculation: a molecule or a molecular complex. |
-| `monolith` | One solid body with open pores or channels through it: a honeycomb, a foam, a gauze. |
-| `nanoparticle` | Nanometre-sized particles studied as such: a colloid, particles on a grid. |
+| `monolith` | One open body that the fluid passes through: a honeycomb, a foam. A woven gauze or mesh is filed here too, although it is made of wire. |
+| `nanoparticle` | Nanometre-sized particles studied one by one or as a colloid: in suspension, on a grid, in a beam. As a dry catalyst powder they are powder. |
 | `not_reported` | The source does not say in what form the material was measured. |
 | `pellet` | A powder pressed into a solid body. |
-| `powder` | Loose particles, supported or not, used or measured as a powder. |
+| `powder` | Loose particles, used or measured in bulk. A supported catalyst is a powder also when its metal is nanoparticles (Pt/C). |
 | `single_crystal` | One crystal, whatever its size or the face studied. |
 | `slab_model` | Calculation: a surface as a periodic slab. |
 | `unit_cell` | Calculation: any periodic simulation cell, including a molecular-dynamics box. |

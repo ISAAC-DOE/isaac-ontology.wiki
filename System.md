@@ -52,7 +52,7 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - SAXS:          Small-angle X-ray scattering
 - WAXS:          Wide-angle X-ray scattering
 - PDF:           Pair distribution function (from total scattering)
-- surface_X_ray_scattering: Surface X-ray scattering (SXS, SXRD): crystal truncation rods, superstructure rods, reflectivity
+- surface_X_ray_scattering: Surface X-ray scattering (SXS, SXRD): crystal truncation rods, superstructure rods, reflectivity (XRR)
 - X_ray_tomography: X-ray computed tomography (three-dimensional imaging, micro-CT, nano-CT)
 ```
 
@@ -82,7 +82,7 @@ The fields below are fixed, and an unknown one is rejected. The one open place i
 - laser_induced_temperature_jump: Potential or current transient after a laser pulse heats the interface
 ```
 
-**Pulse and square-wave methods need no control mode or sweep type of their own.** Both are `control_mode: potentiodynamic`, with the window in `potential_lower_V` and `potential_upper_V`. A square-wave or differential-pulse voltammogram has a base ramp in one direction, so its `sweep_type` is `linear`; the superposed wave goes in `context.modulation`, or in `system.configuration` when only its amplitude and frequency are known (`amplitude_mV`, `frequency_Hz`). A series of separate pulses to different potentials has no `sweep_type`. One pulse potential repeated, whose value the record reports, is `potentiostatic` at that potential.
+**Pulse and square-wave methods need no control mode or sweep type of their own.** Both are `control_mode: potentiodynamic`, with the window in `potential_lower_V` and `potential_upper_V`. A square-wave or differential-pulse voltammogram has a base ramp in one direction, so its `sweep_type` is `linear`, and the technique term is what tells it from a linear sweep; the superposed wave goes in `context.modulation`, or in `system.configuration` when only its amplitude and frequency are known (`amplitude_mV`, `frequency_Hz`). A series of separate pulses to different potentials has no `sweep_type`. One pulse potential repeated, whose value the record reports, is `potentiostatic` at that potential.
 
 #### Microscopy / Surface
 ```yaml
@@ -460,8 +460,8 @@ XAS, HERFD-XAS, XES, RIXS, XRS, XPS, UPS, Auger_electron_spectroscopy, LEIS, HRE
 | `not_reported` | The source gives a result and not the method that produced it (a surface area without its method). |
 | `physisorption` | Uptake of a gas that condenses in pores or on the surface without binding to sites (N2 or Ar isotherms: BET area, pore size). |
 | `pulse_voltammetry` | The potential is stepped in pulses and the current or charge of each pulse is read (normal pulse and differential pulse voltammetry included). control_mode potentiodynamic; one pulse potential repeated is potentiostatic. A differential-pulse base ramp has sweep_type linear. |
-| `square_wave_voltammetry` | SWV: a square wave added to a staircase ramp. control_mode potentiodynamic, sweep_type linear (the base ramp); the wave goes in context.modulation or, when only its amplitude and frequency are known, in system.configuration. |
-| `surface_X_ray_scattering` | X-ray scattering from an ordered surface or interface (crystal truncation rods, superstructure rods, specular reflectivity), also written SXS or SXRD. |
+| `square_wave_voltammetry` | SWV: a square wave added to a staircase ramp. This term is what tells it from a linear sweep: control_mode is potentiodynamic and sweep_type linear for both (the base ramp); the wave goes in context.modulation or, when only its amplitude and frequency are known, in system.configuration. |
+| `surface_X_ray_scattering` | X-ray scattering from a surface, an interface or a thin film: crystal truncation rods, superstructure rods (SXS, SXRD) and reflectivity (XRR). |
 | `temperature_programmed_desorption` | TPD, also thermal desorption spectroscopy (TDS): a gas adsorbed beforehand leaves the sample while it is heated at a set rate. |
 | `temperature_programmed_oxidation` | TPO: the sample is heated at a set rate in an oxidizing gas and the O2 consumed or the CO2 formed is followed (coke burning, reoxidation). |
 | `temperature_programmed_reduction` | TPR: the sample is heated at a set rate in a reducing gas (H2, CO) and its consumption or the products are followed. A catalytic reaction followed while heating (temperature-programmed reaction, also written TPR) is catalytic_reactor_test. |

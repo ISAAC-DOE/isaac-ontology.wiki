@@ -459,7 +459,7 @@ current_density, steady_state_current_density, partial_current_density, limiting
 current_density, electrode_potential, steady_state_current_density, onset_potential, half_wave_potential, limiting_current_density, tafel_slope, exchange_current_density, mass_activity, specific_activity, ecsa, roughness_factor, electron_transfer_number, overpotential, cell_voltage, energy_efficiency, turnover_frequency, stability_retention_percent, total_faradaic_efficiency, partial_current_density, steady_state_potential, production_rate, work_function, degradation_rate, operating_duration
 ```
 
-**`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. This list fixes the spelling of the products it names. Any other product is written as its molecular formula (production_rate.CO2, faradaic_efficiency.H2O2) and accepted with an information note (PRODUCT_NOT_IN_VOCABULARY). Refused: an alias in descriptors.product_aliases, a word that is no formula, and a formula that differs from a listed product or species only in its capitals (Co for CO).
+**`descriptors.faradaic_efficiency_products`** — Canonical product keys for {faradaic_efficiency|partial_current_density|production_rate}.{KEY} descriptors (Decision B, 2026-06-11: formula-style tokens). Single species use molecular formulas (CH3COO not acetate). Class tokens: C1 (all single-carbon), C1plus (all carbon products), C2plus, C3plus, C2plus_alcohols. Pragmatic-exception trivial names (no practical formula): urea, lactate. This list fixes the spelling of the products it names. Any other product is written as one molecular formula without brackets (production_rate.CO2, faradaic_efficiency.H2O2) and accepted with an information note (PRODUCT_NOT_IN_VOCABULARY). In front of it may stand an isomer letter (n_, i_, s_, t_ for the carbon chain, o_, m_, p_ for the ring), a position number (1_C4H8) or an isotope label (15NH3). A group of products that the list does not name is written by its carbon number and noted as a group: C3 (exactly three), C5plus (five or more), C2_C4 (two to four). Refused: an alias in descriptors.product_aliases, a word, two formulas joined together (H2_O2), and a formula that differs from a listed product or species only in its capitals (Co for CO). A bare metal, or the formula of the sample itself, draws PRODUCT_NAME_DOUBTFUL unless the definition says that it was deposited, dissolved or formed.
 ```
 H2, CO, CH4, HCOO, C2H4, C2H6, CH3COO, C2H5OH, C3H7OH, CH3OH, C3H6, n_C3H7OH, i_C3H7OH, CH3CHO, C3H5OH, lactate, urea, NH3, CH3NH2, C1, C1plus, C2plus, C3plus, C2plus_alcohols
 ```
@@ -500,10 +500,17 @@ auto, manual, imported
 | `acetaldehyde` | `CH3CHO` |
 | `acetate` | `CH3COO` |
 | `allyl_alcohol` | `C3H5OH` |
+| `glycerol` | `C3H8O3` |
 | `lactic_acid` | `lactate` |
 | `n_propanol` | `n_C3H7OH` |
 | `total_C1` | `C1` |
 | `total_C2plus` | `C2plus` |
+
+**`descriptors.product_word_formulas`** — The products listed by a word, with the molecular formulas that mean them. A product written as one of these formulas draws a note that names the listed word.
+| listed product | molecular formula |
+|---|---|
+| `lactate` | `C3H5O3`, `C3H6O3` |
+| `urea` | `CH4N2O` |
 
 **`descriptors.spectroscopy`** — Canonical descriptor names for spectroscopy-derived knowledge claims (added 2026-06-12). XAS: edge_position, white_line_energy, white_line_intensity, inflection_point_energy, edge_shift (kind=differential with relative_to), oxidation_state.{element}. XPS: binding_energy.{level}, spin_orbit_splitting.{level}. XRD: phase_fraction.{phase}, lattice_parameter.{phase}, peak_position.{reflection}, peak_intensity.{reflection}. Spectra themselves live in measurement.series; descriptors carry what was LEARNED from them.
 ```

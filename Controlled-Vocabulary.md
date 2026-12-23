@@ -62,6 +62,11 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 **Single species:** `H2`, `CO`, `CH4`, `C2H4`, `C2H6`, `C3H6`, `HCOO`, `CH3COO`, `C2H5OH`, `CH3OH`, `n_C3H7OH`, `i_C3H7OH`, `CH3CHO`, `C3H5OH`, `NH3`, `CH3NH2`
 
 **Any other product** is its molecular formula (`CO2`, `H2O`, `O2`, `H2O2`, `Cl2`, `C3H8`), accepted with an information note. The list above fixes one spelling where a product has several; it is not the set of products that exist.
+- One formula, no brackets: `C6H6O2`. Two products are two descriptors.
+- In front only an isomer letter (`n_C4H9OH`; `i_`, `s_`, `t_` for the chain, `o_`, `m_`, `p_` for the ring), a position (`1_C4H8`) or an isotope label (`15NH3`).
+- A group the list lacks is written by its carbon number and noted as a group: `C3` (exactly three), `C5plus` (five or more), `C2_C4` (two to four). The definition says which products it counts.
+- A bare metal or the sample's own formula (`faradaic_efficiency.Cu` on copper) draws `PRODUCT_NAME_DOUBTFUL`, unless the definition says that it was deposited, dissolved or formed.
+- `turnover_frequency.{product}` uses the same names. How the sites were counted goes in the definition.
 
 **Class tokens (sum-level measurements only):**
 - `C1` — all single-carbon products
@@ -70,7 +75,7 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 - `C3plus` — all products with three or more carbons
 - `C2plus_alcohols` — C2+ alcohols subset
 
-**Pragmatic exceptions (trivial names):** `urea`, `lactate`
+**Pragmatic exceptions (trivial names):** `urea`, `lactate`. No other word is a product name: glycerol is `C3H8O3`.
 
 **Deprecated aliases — REJECTED by the validator** (the error message names the replacement):
 
@@ -80,6 +85,7 @@ The products enum applies only when a descriptor's suffix names a **reaction pro
 | `acetate`, `CH3COOH` | `CH3COO` |
 | `n_propanol`, `1_propanol`, `C3H7OH` | `n_C3H7OH` |
 | `allyl_alcohol` | `C3H5OH` |
+| `glycerol` | `C3H8O3` |
 | `acetaldehyde` | `CH3CHO` |
 | `lactic_acid` | `lactate` |
 | `total_C1` | `C1` |
